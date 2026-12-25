@@ -1,0 +1,63 @@
+package com.rohitlko.swasthly.data.auth
+
+import com.google.android.gms.tasks.Task
+import com.google.firebase.FirebaseException
+import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.FirebaseTooManyRequestsException
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.FirebaseAuthWeakPasswordException
+import com.google.firebase.auth.FirebaseUser
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.tasks.await
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class FirebaseAuthRepository @Inject constructor(
+    private val firebaseAuth: FirebaseAuth,
+) : AuthRepository {
+
+    override val currentUser: AuthUser?
+        get() = firebaseAuth.currentUser?.toAuthUser()
+
+    override val user: Flow<AuthUser?> = callbackFlow {
+        val listener = FirebaseAuth.AuthStateListener { trySend(it.currentUser?.toAuthUser()) }
+        firebaseAuth.addAuthStateListener(listener)
+        awaitClose { firebaseAuth.removeAuthStateListener(listener) }
+    }
+
+    override suspend fun logIn(email: String, password: String): AuthError? =
+        errorOrNull { firebaseAuth.signInWithEmailAndPassword(email, password) }
+
+    override suspend fun signUp(email: String, password: String): AuthError? =
+        errorOrNull { firebaseAuth.createUserWithEmailAndPassword(email, password) }
+
+    override fun logOut() = firebaseAuth.signOut()
+
+    private suspend fun errorOrNull(request: () -> Task<*>): AuthError? =
+        try {
+            request().await()
+            null
+        } catch (e: FirebaseException) {
+            e.toAuthError()
+        }
+}
+
+private fun FirebaseUser.toAuthUser() = AuthUser(id = uid, email = email.orEmpty())
+
+internal fun FirebaseException.toAuthError(): AuthError = when (this) {
+    // Weak password is a kind of "invalid credentials", so it has to be checked first.
+    is FirebaseAuthWeakPasswordException -> AuthError.WeakPassword
+    is FirebaseAuthInvalidCredentialsException ->
+        if (errorCode == "ERROR_INVALID_EMAIL") AuthError.InvalidEmail else AuthError.WrongCredentials
+    is FirebaseAuthInvalidUserException -> AuthError.WrongCredentials
+    is FirebaseAuthUserCollisionException -> AuthError.EmailInUse
+    is FirebaseNetworkException -> AuthError.NoInternet
+    is FirebaseTooManyRequestsException -> AuthError.TooManyAttempts
+    else -> AuthError.Unknown
+}

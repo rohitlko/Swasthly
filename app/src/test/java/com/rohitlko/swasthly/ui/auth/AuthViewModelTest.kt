@@ -1,8 +1,11 @@
 package com.rohitlko.swasthly.ui.auth
 
+import android.content.ContextWrapper
 import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.auth.AuthError
 import com.rohitlko.swasthly.data.auth.FakeAuthRepository
+import com.rohitlko.swasthly.data.auth.FakeGoogleSignIn
+import com.rohitlko.swasthly.data.auth.GoogleSignInResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -21,12 +24,14 @@ import org.junit.Test
 class AuthViewModelTest {
 
     private val repository = FakeAuthRepository()
+    private val googleSignIn = FakeGoogleSignIn()
+    private val context = ContextWrapper(null)
     private lateinit var viewModel: AuthViewModel
 
     @Before
     fun setUp() {
         Dispatchers.setMain(StandardTestDispatcher())
-        viewModel = AuthViewModel(repository)
+        viewModel = AuthViewModel(repository, googleSignIn)
     }
 
     @After
@@ -127,5 +132,52 @@ class AuthViewModelTest {
         advanceUntilIdle()
 
         assertEquals(1, repository.calls.size)
+    }
+
+    @Test
+    fun `google login passes the token on, once`() = runTest {
+        googleSignIn.result = GoogleSignInResult.Success("token")
+        viewModel.continueWithGoogle(context)
+        viewModel.continueWithGoogle(context)
+        assertTrue(viewModel.state.isGoogleLoading)
+        advanceUntilIdle()
+
+        assertEquals(listOf("logInWithGoogle token"), repository.calls)
+        assertEquals(AuthFormState(), viewModel.state)
+    }
+
+    @Test
+    fun `closing the google picker shows no error and keeps the form`() = runTest {
+        fill("me@example.com", "secret123")
+        googleSignIn.result = GoogleSignInResult.Cancelled
+        viewModel.continueWithGoogle(context)
+        advanceUntilIdle()
+
+        assertTrue(repository.calls.isEmpty())
+        assertEquals(AuthFormState(email = "me@example.com", password = "secret123"), viewModel.state)
+    }
+
+    @Test
+    fun `google errors are shown, from the picker or the server`() = runTest {
+        googleSignIn.result = GoogleSignInResult.Failed(AuthError.NoGoogleAccount)
+        viewModel.continueWithGoogle(context)
+        advanceUntilIdle()
+        assertEquals(R.string.error_no_google_account, viewModel.state.formError)
+
+        googleSignIn.result = GoogleSignInResult.Success("token")
+        repository.nextError = AuthError.NoInternet
+        viewModel.continueWithGoogle(context)
+        advanceUntilIdle()
+        assertEquals(R.string.error_no_internet, viewModel.state.formError)
+    }
+
+    @Test
+    fun `email login is blocked while google login is running`() = runTest {
+        fill("me@example.com", "secret123")
+        viewModel.continueWithGoogle(context)
+        viewModel.logIn()
+        advanceUntilIdle()
+
+        assertTrue(repository.calls.isEmpty())
     }
 }

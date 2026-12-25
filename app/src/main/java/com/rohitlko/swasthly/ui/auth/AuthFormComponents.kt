@@ -9,9 +9,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -19,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -31,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentType
@@ -164,10 +169,15 @@ fun FormError(@StringRes error: Int?) {
 }
 
 @Composable
-fun SubmitButton(@StringRes text: Int, isLoading: Boolean, onClick: () -> Unit) {
+fun SubmitButton(
+    @StringRes text: Int,
+    isLoading: Boolean,
+    enabled: Boolean = !isLoading,
+    onClick: () -> Unit,
+) {
     Button(
         onClick = onClick,
-        enabled = !isLoading,
+        enabled = enabled,
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp),
@@ -176,6 +186,28 @@ fun SubmitButton(@StringRes text: Int, isLoading: Boolean, onClick: () -> Unit) 
             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
         } else {
             Text(stringResource(text))
+        }
+    }
+}
+
+@Composable
+fun GoogleButton(isLoading: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp),
+    ) {
+        if (isLoading) {
+            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+        } else {
+            Image(painterResource(R.drawable.ic_google), contentDescription = null)
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = stringResource(R.string.google_button),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
         }
     }
 }

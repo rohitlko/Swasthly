@@ -11,6 +11,7 @@ enum class AuthError {
     WeakPassword,
     NoInternet,
     TooManyAttempts,
+    NoGoogleAccount,
     Unknown,
 }
 
@@ -20,6 +21,9 @@ interface AuthRepository {
     val user: StateFlow<AuthUser?>
 
     suspend fun logIn(email: String, password: String): AuthError?
+
+    /** Logs in with Google, creating the account the first time. */
+    suspend fun logInWithGoogle(idToken: String): AuthError?
 
     /** Creates the account, logs in and sends the verification email. */
     suspend fun signUp(email: String, password: String): AuthError?

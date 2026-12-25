@@ -10,6 +10,7 @@ import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.GoogleAuthProvider
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,6 +33,14 @@ class FirebaseAuthRepository @Inject constructor(
 
     override suspend fun logIn(email: String, password: String): AuthError? =
         errorOrNull { firebaseAuth.signInWithEmailAndPassword(email, password) }
+
+    override suspend fun logInWithGoogle(idToken: String): AuthError? {
+        val error = errorOrNull {
+            firebaseAuth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null))
+        }
+        // No password was typed, so "wrong email or password" would make no sense here.
+        return if (error == AuthError.WrongCredentials) AuthError.Unknown else error
+    }
 
     override suspend fun signUp(email: String, password: String): AuthError? =
         errorOrNull {

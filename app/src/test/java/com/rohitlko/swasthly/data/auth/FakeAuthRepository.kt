@@ -17,6 +17,11 @@ class FakeAuthRepository(initialUser: AuthUser? = null) : AuthRepository {
         return finishLogin(email)
     }
 
+    override suspend fun logInWithGoogle(idToken: String): AuthError? {
+        calls += "logInWithGoogle $idToken"
+        return nextError
+    }
+
     override suspend fun signUp(email: String, password: String): AuthError? {
         calls += "signUp $email $password"
         return finishLogin(email)

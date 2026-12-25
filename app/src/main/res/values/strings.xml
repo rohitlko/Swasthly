@@ -23,6 +23,7 @@
     <string name="verify_resent">Email sent again.</string>
     <string name="verify_not_yet">Not verified yet. Open the link in the email, then try again.</string>
 
+    <string name="google_button">Continue with Google</string>
     <string name="email_label">Email</string>
     <string name="password_label">Password</string>
     <string name="confirm_password_label">Confirm password</string>
@@ -39,6 +40,7 @@
     <string name="error_weak_password">Choose a stronger password</string>
     <string name="error_no_internet">Can\'t connect. Check your internet and try again.</string>
     <string name="error_too_many_attempts">Too many attempts. Wait a while and try again.</string>
+    <string name="error_no_google_account">No Google account found. Add one in your phone\'s settings, or use email instead.</string>
     <string name="error_unknown">Something went wrong. Please try again.</string>
 
     <string name="home_logged_in_as">You\'re logged in as</string>

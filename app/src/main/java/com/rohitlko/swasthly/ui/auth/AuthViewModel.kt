@@ -1,5 +1,6 @@
 package com.rohitlko.swasthly.ui.auth
 
+import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -9,6 +10,8 @@ import androidx.lifecycle.viewModelScope
 import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.auth.AuthError
 import com.rohitlko.swasthly.data.auth.AuthRepository
+import com.rohitlko.swasthly.data.auth.GoogleSignIn
+import com.rohitlko.swasthly.data.auth.GoogleSignInResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -24,12 +27,16 @@ data class AuthFormState(
     @StringRes val confirmPasswordError: Int? = null,
     @StringRes val formError: Int? = null,
     val isLoading: Boolean = false,
-)
+    val isGoogleLoading: Boolean = false,
+) {
+    val isBusy: Boolean get() = isLoading || isGoogleLoading
+}
 
 /** Holds the form for the login and sign-up screens. Each screen gets its own copy. */
 @HiltViewModel
 class AuthViewModel @Inject constructor(
     private val authRepository: AuthRepository,
+    private val googleSignIn: GoogleSignIn,
 ) : ViewModel() {
 
     // Compose state rather than StateFlow: text fields can drop letters if updates arrive late.
@@ -78,8 +85,27 @@ class AuthViewModel @Inject constructor(
         )
     }
 
+    fun continueWithGoogle(activityContext: Context) {
+        if (state.isBusy) return
+        state = state.copy(
+            emailError = null,
+            passwordError = null,
+            confirmPasswordError = null,
+            formError = null,
+            isGoogleLoading = true,
+        )
+        viewModelScope.launch {
+            val error = when (val result = googleSignIn.pickAccount(activityContext)) {
+                is GoogleSignInResult.Success -> authRepository.logInWithGoogle(result.idToken)
+                is GoogleSignInResult.Failed -> result.error
+                GoogleSignInResult.Cancelled -> null
+            }
+            state = state.copy(formError = error?.message(), isGoogleLoading = false)
+        }
+    }
+
     private fun submit(checked: AuthFormState, request: suspend (String, String) -> AuthError?) {
-        if (checked.isLoading) return
+        if (checked.isBusy) return
 
         val isValid = checked.emailError == null &&
             checked.passwordError == null &&

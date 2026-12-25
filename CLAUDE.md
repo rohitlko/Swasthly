@@ -15,7 +15,7 @@ Kotlin, Jetpack Compose, Material 3, MVVM, Hilt, Firebase Auth, Firestore (EU re
 - Target the API level Play currently requires.
 
 ## Steps (strictly one at a time)
-Current: step 2 done. Next: step 3 (show a plan and wait for the OK first).
+Current: step 3 done. Next: step 4 (show a plan and wait for the OK first).
 
 1. Email login: sign up, log in, log out (include only the setup this needs: Git, Hilt, Firebase, basic theme)
 2. Password reset and email verification
@@ -43,3 +43,5 @@ Health Connect, home screen widget, Claude meal logging through a server, Home A
 - `app/google-services.json` is not in Git; download it from the Firebase console.
 - Kotlin stays on 2.4.x until Hilt supports 2.5.
 - Hold text field values in Compose state, not StateFlow, or fast typing can lose letters.
+- Open the release build on an emulator in every step, not just the debug one: shrinking can cause crashes that debug builds never show. Do not add R8 `packageScope` back; it crashed the app at launch.
+- Google login needs the SHA-1 of every signing key in Firebase. The Play signing key must be added in step 17.

@@ -1,0 +1,56 @@
+rules_version = '2';
+
+// Anything not mentioned here is blocked.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(userId) {
+      return request.auth != null
+        && request.auth.uid == userId
+        && request.auth.token.email_verified == true;
+    }
+
+    // birthDate looks like "1990-05-31". 6573 days is 18 years, less a day or two for time zones.
+    function isAdult(birthDate) {
+      let parts = birthDate.split('-');
+      return birthDate.matches('^(19|20)[0-9]{2}-[0-9]{2}-[0-9]{2}$')
+        && timestamp.date(int(parts[0]), int(parts[1]), int(parts[2]))
+          + duration.value(6573, 'd') <= request.time;
+    }
+
+    function isWeight(kg) {
+      return kg is number && kg >= 30 && kg <= 300;
+    }
+
+    function hasValidGoal(p) {
+      return (p.goal == 'maintain' && !p.keys().hasAny(['targetWeightKg', 'weeklyPaceKg']))
+        || (p.goal in ['lose', 'gain']
+          && p.keys().hasAll(['targetWeightKg', 'weeklyPaceKg'])
+          && isWeight(p.targetWeightKg)
+          && p.weeklyPaceKg in [0.25, 0.5, 0.75]
+          && (p.goal == 'lose' ? p.targetWeightKg < p.weightKg : p.targetWeightKg > p.weightKg));
+    }
+
+    function isValidProfile(p) {
+      return p.keys().hasAll(['birthDate', 'sex', 'heightCm', 'weightKg', 'activityLevel',
+            'goal', 'units', 'updatedAt'])
+        && p.keys().hasOnly(['firstName', 'birthDate', 'sex', 'heightCm', 'weightKg',
+            'activityLevel', 'goal', 'targetWeightKg', 'weeklyPaceKg', 'units', 'updatedAt'])
+        && (!('firstName' in p)
+            || (p.firstName is string && p.firstName.size() > 0 && p.firstName.size() <= 50))
+        && p.birthDate is string && isAdult(p.birthDate)
+        && p.sex in ['female', 'male']
+        && p.heightCm is number && p.heightCm >= 100 && p.heightCm <= 250
+        && isWeight(p.weightKg)
+        && p.activityLevel in ['sitting', 'light', 'active', 'very_active']
+        && hasValidGoal(p)
+        && p.units in ['metric', 'imperial']
+        && p.updatedAt == request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidProfile(request.resource.data);
+    }
+  }
+}

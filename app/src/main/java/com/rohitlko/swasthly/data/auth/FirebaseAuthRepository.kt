@@ -61,7 +61,13 @@ class FirebaseAuthRepository @Inject constructor(
 
     override suspend fun refreshUser(): AuthError? {
         val current = firebaseAuth.currentUser ?: return AuthError.Unknown
-        return errorOrNull { current.reload() }.also { publishUser() }
+        var error = errorOrNull { current.reload() }
+        if (error == null && current.isEmailVerified) {
+            // The database checks the login token, and the old token still says "not verified".
+            error = errorOrNull { current.getIdToken(true) }
+        }
+        publishUser()
+        return error
     }
 
     override fun logOut() = firebaseAuth.signOut()

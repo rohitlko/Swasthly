@@ -2,30 +2,76 @@ package com.rohitlko.swasthly.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.ui.auth.LoginScreen
 import com.rohitlko.swasthly.ui.auth.ResetPasswordScreen
 import com.rohitlko.swasthly.ui.auth.SignUpScreen
 import com.rohitlko.swasthly.ui.auth.VerifyEmailScreen
 import com.rohitlko.swasthly.ui.home.HomeScreen
+import com.rohitlko.swasthly.ui.profile.ProfileFormScreen
+import com.rohitlko.swasthly.ui.profile.ProfileFormViewModel
 
 private const val LOGIN = "login"
 private const val SIGN_UP = "signup"
+private const val HOME = "home"
+private const val EDIT_PROFILE = "edit_profile"
 private const val RESET_PASSWORD = "reset_password"
 
 @Composable
 fun SwasthlyApp(viewModel: SessionViewModel = hiltViewModel()) {
-    val user by viewModel.user.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
-    val loggedIn = user
-    when {
-        loggedIn == null -> LoggedOutNavigation()
-        !loggedIn.isEmailVerified -> VerifyEmailScreen(user = loggedIn, onLogOut = viewModel::logOut)
-        else -> HomeScreen(email = loggedIn.email, onLogOut = viewModel::logOut)
+    when (val current = state) {
+        SessionState.LoggedOut -> LoggedOutNavigation()
+        is SessionState.VerifyEmail ->
+            VerifyEmailScreen(user = current.user, onLogOut = viewModel::logOut)
+        SessionState.LoadingProfile -> LoadingScreen()
+        is SessionState.ProfileUnavailable -> ProfileUnavailableScreen(
+            isOffline = current.isOffline,
+            onRetry = viewModel::retry,
+            onLogOut = viewModel::logOut,
+        )
+        is SessionState.NeedsProfile -> ProfileFormScreen(
+            userId = current.user.id,
+            // One per account, so nobody sees what another person typed.
+            viewModel = hiltViewModel(key = "profile-${current.user.id}"),
+            exitText = R.string.logout_button,
+            onExit = viewModel::logOut,
+        )
+        is SessionState.Ready -> LoggedInNavigation(current, onLogOut = viewModel::logOut)
+    }
+}
+
+@Composable
+private fun LoggedInNavigation(session: SessionState.Ready, onLogOut: () -> Unit) {
+    val navController = rememberNavController()
+    NavHost(navController = navController, startDestination = HOME) {
+        composable(HOME) {
+            HomeScreen(
+                email = session.user.email,
+                profile = session.profile,
+                onEditProfile = { navController.navigate(EDIT_PROFILE) { launchSingleTop = true } },
+                onLogOut = onLogOut,
+            )
+        }
+        composable(EDIT_PROFILE) {
+            val newViewModel: ProfileFormViewModel = hiltViewModel()
+            val formViewModel = remember(newViewModel) { newViewModel.apply { load(session.profile) } }
+            val goHome: () -> Unit = { navController.popBackStack(HOME, inclusive = false) }
+            ProfileFormScreen(
+                userId = session.user.id,
+                viewModel = formViewModel,
+                exitText = R.string.cancel,
+                onExit = goHome,
+                onSaved = goHome,
+            )
+        }
     }
 }
 

@@ -15,7 +15,7 @@ Kotlin, Jetpack Compose, Material 3, MVVM, Hilt, Firebase Auth, Firestore (EU re
 - Target the API level Play currently requires.
 
 ## Steps (strictly one at a time)
-Current: step 3 done. Next: step 4 (show a plan and wait for the OK first).
+Current: step 4 done. Next: step 5 (show a plan and wait for the OK first).
 
 1. Email login: sign up, log in, log out (include only the setup this needs: Git, Hilt, Firebase, basic theme)
 2. Password reset and email verification
@@ -45,3 +45,7 @@ Health Connect, home screen widget, Claude meal logging through a server, Home A
 - Hold text field values in Compose state, not StateFlow, or fast typing can lose letters.
 - Open the release build on an emulator in every step, not just the debug one: shrinking can cause crashes that debug builds never show. Do not add R8 `packageScope` back; it crashed the app at launch.
 - Google login needs the SHA-1 of every signing key in Firebase. The Play signing key must be added in step 17.
+- Step 4 also stores first name, date of birth, sex, target weight and weekly pace. The app is 18+ only.
+- Firestore: one document per user at `users/{userId}`. After changing `firestore.rules`, test it, then the user has to publish it by hand in the Firebase console.
+- Rules test server: `https://storage.googleapis.com/firebase-preview-drop/emulator/cloud-firestore-emulator-v1.21.0.jar`. Run it with `java -jar <jar> --host 127.0.0.1 --port 8099 --rules firestore.rules --project_id demo-swasthly`.
+- Device tests (`app/src/androidTest`): run on a spare emulator started with `-read-only`, because the main one holds the user's own login.

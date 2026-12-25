@@ -1,8 +1,8 @@
 package com.rohitlko.swasthly.data.auth
 
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 
-data class AuthUser(val id: String, val email: String)
+data class AuthUser(val id: String, val email: String, val isEmailVerified: Boolean)
 
 enum class AuthError {
     WrongCredentials,
@@ -14,18 +14,23 @@ enum class AuthError {
     Unknown,
 }
 
+/** Every function that returns [AuthError] returns null on success. */
 interface AuthRepository {
-    /** The logged-in user right now, or null. */
-    val currentUser: AuthUser?
+    /** The logged-in user, or null when logged out. */
+    val user: StateFlow<AuthUser?>
 
-    /** Emits the logged-in user, or null, every time it changes. */
-    val user: Flow<AuthUser?>
-
-    /** Returns null on success. */
     suspend fun logIn(email: String, password: String): AuthError?
 
-    /** Creates the account and logs in. Returns null on success. */
+    /** Creates the account, logs in and sends the verification email. */
     suspend fun signUp(email: String, password: String): AuthError?
+
+    /** Also succeeds when no account exists, so nobody can find out who is registered. */
+    suspend fun sendPasswordReset(email: String): AuthError?
+
+    suspend fun sendVerificationEmail(): AuthError?
+
+    /** Asks the server whether the email has been verified, then updates [user]. */
+    suspend fun refreshUser(): AuthError?
 
     fun logOut()
 }

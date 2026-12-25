@@ -10,9 +10,9 @@ import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.FirebaseUser
-import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -22,22 +22,44 @@ class FirebaseAuthRepository @Inject constructor(
     private val firebaseAuth: FirebaseAuth,
 ) : AuthRepository {
 
-    override val currentUser: AuthUser?
-        get() = firebaseAuth.currentUser?.toAuthUser()
+    private val _user = MutableStateFlow(firebaseAuth.currentUser?.toAuthUser())
+    override val user: StateFlow<AuthUser?> = _user.asStateFlow()
 
-    override val user: Flow<AuthUser?> = callbackFlow {
-        val listener = FirebaseAuth.AuthStateListener { trySend(it.currentUser?.toAuthUser()) }
-        firebaseAuth.addAuthStateListener(listener)
-        awaitClose { firebaseAuth.removeAuthStateListener(listener) }
+    init {
+        // Lives as long as the app, so the listener never needs removing.
+        firebaseAuth.addAuthStateListener { publishUser() }
     }
 
     override suspend fun logIn(email: String, password: String): AuthError? =
         errorOrNull { firebaseAuth.signInWithEmailAndPassword(email, password) }
 
     override suspend fun signUp(email: String, password: String): AuthError? =
-        errorOrNull { firebaseAuth.createUserWithEmailAndPassword(email, password) }
+        errorOrNull {
+            firebaseAuth.createUserWithEmailAndPassword(email, password)
+                // Attached to the request itself, so it still runs if the sign-up screen closes.
+                // If sending fails, the user can tap "Resend email".
+                .addOnSuccessListener { it.user?.sendEmailVerification() }
+        }
+
+    override suspend fun sendPasswordReset(email: String): AuthError? =
+        errorOrNull { firebaseAuth.sendPasswordResetEmail(email) }
+            .takeUnless { it == AuthError.WrongCredentials } // "No such account": keep it private.
+
+    override suspend fun sendVerificationEmail(): AuthError? {
+        val current = firebaseAuth.currentUser ?: return AuthError.Unknown
+        return errorOrNull { current.sendEmailVerification() }
+    }
+
+    override suspend fun refreshUser(): AuthError? {
+        val current = firebaseAuth.currentUser ?: return AuthError.Unknown
+        return errorOrNull { current.reload() }.also { publishUser() }
+    }
 
     override fun logOut() = firebaseAuth.signOut()
+
+    private fun publishUser() {
+        _user.value = firebaseAuth.currentUser?.toAuthUser()
+    }
 
     private suspend fun errorOrNull(request: () -> Task<*>): AuthError? =
         try {
@@ -48,7 +70,7 @@ class FirebaseAuthRepository @Inject constructor(
         }
 }
 
-private fun FirebaseUser.toAuthUser() = AuthUser(id = uid, email = email.orEmpty())
+private fun FirebaseUser.toAuthUser() = AuthUser(id = uid, email = email.orEmpty(), isEmailVerified = isEmailVerified)
 
 internal fun FirebaseException.toAuthError(): AuthError = when (this) {
     // Weak password is a kind of "invalid credentials", so it has to be checked first.

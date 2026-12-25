@@ -15,8 +15,6 @@ import javax.inject.Inject
 
 const val MIN_PASSWORD_LENGTH = 8
 
-private val EMAIL_PATTERN = Regex("""[^\s@]+@[^\s@]+\.[^\s@]+""")
-
 data class AuthFormState(
     val email: String = "",
     val password: String = "",
@@ -98,19 +96,4 @@ class AuthViewModel @Inject constructor(
             }
         }
     }
-
-    @StringRes
-    private fun emailError(email: String): Int? =
-        R.string.error_email_invalid.takeUnless { EMAIL_PATTERN.matches(email.trim()) }
-}
-
-@StringRes
-private fun AuthError.message(): Int = when (this) {
-    AuthError.WrongCredentials -> R.string.error_wrong_credentials
-    AuthError.InvalidEmail -> R.string.error_email_invalid
-    AuthError.EmailInUse -> R.string.error_email_in_use
-    AuthError.WeakPassword -> R.string.error_weak_password
-    AuthError.NoInternet -> R.string.error_no_internet
-    AuthError.TooManyAttempts -> R.string.error_too_many_attempts
-    AuthError.Unknown -> R.string.error_unknown
 }

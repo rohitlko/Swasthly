@@ -15,7 +15,7 @@ Kotlin, Jetpack Compose, Material 3, MVVM, Hilt, Firebase Auth, Firestore (EU re
 - Target the API level Play currently requires.
 
 ## Steps (strictly one at a time)
-Current: step 1 done. Next: step 2 (show a plan and wait for the OK first).
+Current: step 2 done. Next: step 3 (show a plan and wait for the OK first).
 
 1. Email login: sign up, log in, log out (include only the setup this needs: Git, Hilt, Firebase, basic theme)
 2. Password reset and email verification

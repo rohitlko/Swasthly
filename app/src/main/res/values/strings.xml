@@ -4,9 +4,25 @@
     <string name="login_title">Welcome back</string>
     <string name="login_button">Log in</string>
     <string name="login_go_to_signup">New here? Create an account</string>
+    <string name="login_forgot_password">Forgot password?</string>
     <string name="signup_title">Create your account</string>
     <string name="signup_button">Sign up</string>
     <string name="signup_go_to_login">Already have an account? Log in</string>
+
+    <string name="reset_title">Reset your password</string>
+    <string name="reset_explanation">Enter your email and we\'ll send you a link to choose a new password.</string>
+    <string name="reset_button">Send reset link</string>
+    <string name="reset_sent">If an account exists for %1$s, we\'ve sent a reset link. Check your spam folder too.</string>
+    <string name="back_to_login">Back to log in</string>
+
+    <string name="verify_title">Check your inbox</string>
+    <string name="verify_explanation">We\'ve sent a link to %1$s. Open it to verify your email, then come back here. If you can\'t find it, check your spam folder.</string>
+    <string name="verify_done_button">I\'ve verified</string>
+    <string name="verify_resend">Resend email</string>
+    <string name="verify_resend_wait">Resend email in %1$d s</string>
+    <string name="verify_resent">Email sent again.</string>
+    <string name="verify_not_yet">Not verified yet. Open the link in the email, then try again.</string>
+
     <string name="email_label">Email</string>
     <string name="password_label">Password</string>
     <string name="confirm_password_label">Confirm password</string>

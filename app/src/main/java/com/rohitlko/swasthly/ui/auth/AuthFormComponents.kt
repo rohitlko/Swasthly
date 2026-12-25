@@ -80,7 +80,14 @@ fun AuthFormLayout(@StringRes title: Int, content: @Composable ColumnScope.() ->
 }
 
 @Composable
-fun EmailField(value: String, onValueChange: (String) -> Unit, @StringRes error: Int?, enabled: Boolean) {
+fun EmailField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    @StringRes error: Int?,
+    enabled: Boolean,
+    imeAction: ImeAction = ImeAction.Next,
+    onDone: () -> Unit = {},
+) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -91,8 +98,9 @@ fun EmailField(value: String, onValueChange: (String) -> Unit, @StringRes error:
         singleLine = true,
         keyboardOptions = KeyboardOptions(
             keyboardType = KeyboardType.Email,
-            imeAction = ImeAction.Next,
+            imeAction = imeAction,
         ),
+        keyboardActions = if (imeAction == ImeAction.Done) KeyboardActions(onDone = { onDone() }) else KeyboardActions.Default,
         modifier = Modifier
             .fillMaxWidth()
             .semantics { contentType = ContentType.EmailAddress },

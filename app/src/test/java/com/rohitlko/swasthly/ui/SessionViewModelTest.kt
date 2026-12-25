@@ -18,7 +18,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class SessionViewModelTest {
 
-    private val me = AuthUser(id = "1", email = "me@example.com")
+    private val me = AuthUser(id = "1", email = "me@example.com", isEmailVerified = true)
 
     @Before
     fun setUp() = Dispatchers.setMain(StandardTestDispatcher())

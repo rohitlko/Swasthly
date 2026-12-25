@@ -10,7 +10,11 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.rohitlko.swasthly.R
 
 @Composable
-fun LoginScreen(onGoToSignUp: () -> Unit, viewModel: AuthViewModel = hiltViewModel()) {
+fun LoginScreen(
+    onGoToSignUp: () -> Unit,
+    onForgotPassword: () -> Unit,
+    viewModel: AuthViewModel = hiltViewModel(),
+) {
     val state = viewModel.state
 
     AuthFormLayout(title = R.string.login_title) {
@@ -27,6 +31,9 @@ fun LoginScreen(onGoToSignUp: () -> Unit, viewModel: AuthViewModel = hiltViewMod
         )
         FormError(state.formError)
         SubmitButton(R.string.login_button, state.isLoading, onClick = viewModel::logIn)
+        TextButton(onClick = onForgotPassword, enabled = !state.isLoading) {
+            Text(stringResource(R.string.login_forgot_password))
+        }
         TextButton(onClick = onGoToSignUp, enabled = !state.isLoading) {
             Text(stringResource(R.string.login_go_to_signup))
         }

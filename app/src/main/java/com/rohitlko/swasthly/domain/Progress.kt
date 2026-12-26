@@ -86,6 +86,17 @@ fun Habit.statusOf(day: LocalDate, today: LocalDate): HabitDay {
     }
 }
 
+/** Any past day the habit is for, also from before it was added. Something already ticked can always be unticked. */
+fun Habit.canTick(day: LocalDate, today: LocalDate): Boolean =
+    day <= today && (day in doneDates || day.dayOfWeek in weekdays)
+
+/** Whether ticking this habit makes [day] complete. */
+fun List<Habit>.isCompletedBy(habitId: String, day: LocalDate, today: LocalDate): Boolean {
+    if (none { it.id == habitId && day !in it.doneDates }) return false
+    val after = map { if (it.id == habitId) it.copy(doneDates = it.doneDates + day) else it }
+    return after.shareOf(day, today)?.let { it.done == it.planned } == true
+}
+
 data class DayShare(val done: Int, val planned: Int)
 
 /** How much of a day's habits was done, or null if none was planned. */

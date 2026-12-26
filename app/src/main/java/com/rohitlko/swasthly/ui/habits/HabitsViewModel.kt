@@ -8,14 +8,12 @@ import com.rohitlko.swasthly.data.auth.AuthRepository
 import com.rohitlko.swasthly.data.habits.Habit
 import com.rohitlko.swasthly.data.habits.HabitsRepository
 import com.rohitlko.swasthly.domain.DayShare
-import com.rohitlko.swasthly.domain.HabitDay
 import com.rohitlko.swasthly.domain.HabitStreaks
 import com.rohitlko.swasthly.domain.ShownDay
 import com.rohitlko.swasthly.domain.calculateStreaks
-import com.rohitlko.swasthly.domain.calendarOf
+import com.rohitlko.swasthly.domain.canTick
 import com.rohitlko.swasthly.domain.shareOf
 import com.rohitlko.swasthly.domain.sharedStreaks
-import com.rohitlko.swasthly.domain.statusOf
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,29 +35,31 @@ import javax.inject.Inject
 const val MAX_HABITS = 20
 
 data class HabitItem(
-    val id: String,
-    val name: String,
-    val weekdays: Set<DayOfWeek>,
+    val habit: Habit,
     val streaks: HabitStreaks,
     /** On the day that is shown. */
     val isPlanned: Boolean,
     val isDone: Boolean,
-    /** The last seven days, ending today. */
-    val week: List<HabitDay> = emptyList(),
-)
+) {
+    val id: String get() = habit.id
+    val name: String get() = habit.name
+    val weekdays: Set<DayOfWeek> get() = habit.weekdays
+}
 
 data class HabitsState(
     val shown: ShownDay,
     val isLoading: Boolean = true,
     /** Null while loading, or if loading failed. */
     val habits: List<HabitItem>? = null,
-    /** For the calendar. Days without a planned habit are missing. */
-    val shares: Map<LocalDate, DayShare> = emptyMap(),
     /** Of all habits together. */
     val streaks: HabitStreaks = HabitStreaks(current = 0, best = 0),
     @StringRes val error: Int? = null,
 ) {
     val canAdd: Boolean get() = habits != null && habits.size < MAX_HABITS
+
+    /** For the calendar: null in the future, or when nothing was planned. */
+    fun shareOf(day: LocalDate): DayShare? =
+        if (day > shown.today) null else habits?.map { it.habit }?.shareOf(day, shown.today)
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -83,9 +83,6 @@ class HabitsViewModel @Inject constructor(
                         shown = shown,
                         isLoading = false,
                         habits = habits?.map { it.toItem(shown) },
-                        shares = calendarOf(shown.month).filter { it <= shown.today }
-                            .mapNotNull { day -> habits?.shareOf(day, shown.today)?.let { day to it } }
-                            .toMap(),
                         streaks = habits.orEmpty().sharedStreaks(shown.today),
                         error = error,
                     )
@@ -132,17 +129,9 @@ class HabitsViewModel @Inject constructor(
     }
 }
 
-private fun Habit.toItem(shown: ShownDay): HabitItem {
-    val today = shown.today
-    val isDone = shown.day in doneDates
-    return HabitItem(
-        id = id,
-        name = name,
-        weekdays = weekdays,
-        streaks = calculateStreaks(doneDates, weekdays, today),
-        // Something already ticked can always be unticked, also after the weekdays changed.
-        isPlanned = isDone || shown.day.dayOfWeek in weekdays,
-        isDone = isDone,
-        week = (6L downTo 0L).map { statusOf(today.minusDays(it), today) },
-    )
-}
+private fun Habit.toItem(shown: ShownDay) = HabitItem(
+    habit = this,
+    streaks = calculateStreaks(doneDates, weekdays, shown.today),
+    isPlanned = canTick(shown.day, shown.today),
+    isDone = shown.day in doneDates,
+)

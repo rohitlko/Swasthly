@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,10 +25,12 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rohitlko.swasthly.R
+import com.rohitlko.swasthly.domain.HabitDay
 import com.rohitlko.swasthly.domain.HabitStreaks
 import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.components.AppCard
 import com.rohitlko.swasthly.ui.components.OpeningCardTitle
+import com.rohitlko.swasthly.ui.components.TickMark
 import java.time.LocalDate
 
 /** Today's habits, shown on Home. */
@@ -99,12 +101,19 @@ internal fun HabitsNotShown(isLoading: Boolean) {
 
 /** The whole row can be tapped, not just the box. */
 @Composable
-internal fun TickRow(title: String, subtitle: String?, isDone: Boolean, onChange: (Boolean) -> Unit) {
+internal fun TickRow(
+    title: String,
+    subtitle: String?,
+    isDone: Boolean,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    onChange: (Boolean) -> Unit,
+) {
     val haptics = LocalHapticFeedback.current
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .toggleable(value = isDone, role = Role.Checkbox) {
+            .toggleable(value = isDone, enabled = enabled, role = Role.Checkbox) {
                 if (it) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                 onChange(it)
             }
@@ -112,7 +121,12 @@ internal fun TickRow(title: String, subtitle: String?, isDone: Boolean, onChange
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(checked = isDone, onCheckedChange = null)
+        val status = when {
+            isDone -> HabitDay.Done
+            enabled -> HabitDay.Open
+            else -> HabitDay.NotPlanned
+        }
+        TickMark(status, Modifier.size(30.dp))
         Column {
             Text(title)
             if (subtitle != null) {

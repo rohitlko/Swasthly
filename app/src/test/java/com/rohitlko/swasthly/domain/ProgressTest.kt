@@ -2,6 +2,7 @@ package com.rohitlko.swasthly.domain
 
 import com.rohitlko.swasthly.data.habits.Habit
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -79,6 +80,28 @@ class ProgressTest {
         assertEquals(HabitDay.Done, habit.statusOf(day(2), today))
         assertEquals(HabitDay.NotPlanned, habit.statusOf(day(3), today))
         assertEquals(HabitDay.Missed, habit.statusOf(day(18), today))
+    }
+
+    @Test
+    fun `a past day can be ticked if the habit is for that weekday`() {
+        val habit = Habit("1", "Walk", DayOfWeek.entries.toSet() - DayOfWeek.SUNDAY, setOf(day(13)), createdOn = day(18))
+        assertTrue(habit.canTick(today, today))
+        assertTrue(habit.canTick(day(2), today))
+        assertFalse(habit.canTick(day(20), today))
+        assertFalse(habit.canTick(today.plusDays(1), today))
+        // Ticked on a Sunday, before the weekdays changed.
+        assertTrue(habit.canTick(day(13), today))
+    }
+
+    @Test
+    fun `the last open habit completes a day`() {
+        val everyDay = DayOfWeek.entries.toSet()
+        val walk = Habit("1", "Walk", everyDay, setOf(day(21)), createdOn = day(1))
+        val read = Habit("2", "Read", everyDay, emptySet(), createdOn = day(1))
+        assertTrue(listOf(walk, read).isCompletedBy("2", day(21), today))
+        assertFalse(listOf(walk, read).isCompletedBy("2", day(22), today))
+        assertFalse(listOf(walk).isCompletedBy("1", day(21), today))
+        assertFalse(listOf(walk).isCompletedBy("gone", day(21), today))
     }
 
     @Test

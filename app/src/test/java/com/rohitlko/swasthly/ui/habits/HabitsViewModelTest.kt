@@ -6,7 +6,6 @@ import com.rohitlko.swasthly.data.auth.AuthUser
 import com.rohitlko.swasthly.data.auth.FakeAuthRepository
 import com.rohitlko.swasthly.data.habits.FakeHabitsRepository
 import com.rohitlko.swasthly.domain.DayShare
-import com.rohitlko.swasthly.domain.HabitDay
 import com.rohitlko.swasthly.domain.HabitStreaks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -77,16 +76,6 @@ class HabitsViewModelTest {
     }
 
     @Test
-    fun `the last week ends today`() = runTest {
-        open()
-        act { save(null, "Walk", setOf(DayOfWeek.THURSDAY, DayOfWeek.FRIDAY)) }
-        val week = act { setDone("h1", friday.minusDays(1), true) }.habits!!.single().week
-        assertEquals(7, week.size)
-        assertEquals(listOf(HabitDay.NotPlanned, HabitDay.Done, HabitDay.Open), week.takeLast(3))
-        assertEquals(HabitDay.Done, act { setDone("h1", friday, true) }.habits!!.single().week.last())
-    }
-
-    @Test
     fun `any past day can be ticked, but not the future`() = runTest {
         open()
         act { save(null, "Walk", everyDay) }
@@ -128,12 +117,12 @@ class HabitsViewModelTest {
         act { save(null, "Walk", everyDay) }
         act { save(null, "Read", everyDay) }
         act { setDone("h1", friday, true) }
-        assertEquals(DayShare(done = 1, planned = 2), viewModel.state.value.shares[friday])
+        assertEquals(DayShare(done = 1, planned = 2), viewModel.state.value.shareOf(friday))
         val november = LocalDate.of(2026, 11, 10)
         act { setDone("h2", november, true) }
-        assertEquals(1, act { moveMonth(-1) }.shares[november]?.done)
+        assertEquals(1, act { moveMonth(-1) }.shareOf(november)?.done)
         assertEquals(friday, viewModel.state.value.shown.day)
-        assertTrue(act { moveMonth(1) }.shares.keys.none { it > friday })
+        assertEquals(null, act { moveMonth(1) }.shareOf(friday.plusDays(1)))
     }
 
     @Test

@@ -240,6 +240,8 @@
     <string name="product_pack_weight">Weight of the whole pack (g), optional</string>
     <string name="product_error_numbers">Enter all four numbers. Calories can be up to 950, and the rest up to 100 g together.</string>
 
+    <string name="day_previous">Previous day</string>
+    <string name="day_next">Next day</string>
     <string name="calendar_show">Show calendar</string>
     <string name="calendar_hide">Hide calendar</string>
     <string name="calendar_previous">Previous month</string>
@@ -255,6 +257,14 @@
     <string name="habits_every_day">Every day</string>
     <string name="habits_not_planned">%1$s · Not planned for this day</string>
     <string name="habits_day_share">%1$d of %2$d habits done</string>
+    <string name="habits_calendar_show">Show calendar of %1$s</string>
+    <string name="habits_calendar_hide">Hide calendar of %1$s</string>
+    <string name="habits_more">More for %1$s</string>
+    <string name="habits_month_empty">No days to count in this month yet.</string>
+    <plurals name="habits_month_done">
+        <item quantity="one">%1$d of %2$d day done</item>
+        <item quantity="other">%1$d of %2$d days done</item>
+    </plurals>
     <string name="habits_day_free">no habits planned</string>
     <string name="habits_edit_button">Edit</string>
     <string name="habits_delete_button">Delete</string>
@@ -648,8 +658,4 @@
     <string name="delete_failed_title">Not everything is deleted yet</string>
     <string name="delete_failed_text">Some of your data may already be gone, but your login still works. Please check your internet connection and try again.</string>
 
-    <plurals name="habits_last_week">
-        <item quantity="one">Done on %1$d of the last 7 days</item>
-        <item quantity="other">Done on %1$d of the last 7 days</item>
-    </plurals>
 </resources>

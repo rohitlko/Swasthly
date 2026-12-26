@@ -15,7 +15,7 @@ Kotlin, Jetpack Compose, Material 3, MVVM, Hilt, Firebase Auth, Firestore (EU re
 - Target the API level Play currently requires.
 
 ## Steps (strictly one at a time)
-Current: step 17b (crash reports, data download, signing, release check) done. Next: step 17c, Play Store account, forms, testers and launch (show a plan and wait for the OK first).
+Current: step 17c (Play Store) in progress. Prepared: store page, form answers, support message, signed file with version code 1. Waiting for the user: Play support answer, test account, upload, testers. Then: Play signing SHA-1 in Firebase, support contact for Open Food Facts, fixes from testers, launch.
 
 1. Email login: sign up, log in, log out (include only the setup this needs: Git, Hilt, Firebase, basic theme)
 2. Password reset and email verification
@@ -82,3 +82,4 @@ Health Connect, home screen widget, Claude meal logging through a server, Home A
 - Signing: `tools/create_upload_key.sh` (the user runs it) puts the upload key and its password in `~/Swasthly-private`, outside the project. Never read, print or copy `upload-key.properties` or the key. With the key, `./gradlew :app:bundleRelease` makes the signed file for Play; without it, release builds are unsigned.
 - `~/Swasthly-private` also has private GDPR drafts (data record, risk assessment, leak plan). Keep them out of Git and update them when the app saves or sends something new.
 - Raise `versionCode` for every upload to Play.
+- Play Store: `store/` has the page texts, pictures, form answers (`forms.md`) and the message to Play support. Update `forms.md` together with the privacy policy. Store pictures use real screens with made-up data and never show RepDB's exercise pictures. The user has a personal developer account; when it was made isn't known yet, so plan for the 12 testers for 14 days.

@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import com.rohitlko.swasthly.data.gym.ReadyPlan
 import com.rohitlko.swasthly.data.profile.Units
 import com.rohitlko.swasthly.domain.BodyPart
@@ -31,13 +32,15 @@ import com.rohitlko.swasthly.domain.Workout
 import com.rohitlko.swasthly.domain.withSet
 import com.rohitlko.swasthly.domain.withSetChanged
 import com.rohitlko.swasthly.domain.withUsualTarget
+import com.rohitlko.swasthly.ui.components.Stepper
 import com.rohitlko.swasthly.ui.theme.SwasthlyTheme
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Rule
-import org.junit.Test
 import java.time.DayOfWeek
 import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
 
 /** Needs the device set to US English. */
 class GymScreensTest {
@@ -202,21 +205,53 @@ class GymScreensTest {
                 )
             }
         }
-        compose.onNodeWithText("Last time (21 Dec): 3 × 10 reps at 40 kg").assertExists()
+        compose.onNodeWithText("Last time (21 Dec), set 1: 10 reps at 40 kg").assertExists()
         compose.onNodeWithText("Best: 10 reps at 40 kg").assertExists()
         compose.onNodeWithText("Set 1 of 3").assertExists()
+        compose.onNodeWithContentDescription("Set 2: open").assertExists()
+        compose.onNodeWithText("More than last time").assertDoesNotExist()
         compose.onNodeWithContentDescription("More: Weight (kg)").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Less: Reps").performScrollTo().performClick()
+        compose.onNodeWithText("More than last time").assertExists()
         compose.onNodeWithText("Done").performScrollTo().performClick()
         assertEquals(LoggedSet(9, null, 42.5), exercise.sets.single())
+        compose.onNodeWithText("New best: 9 reps at 42.5 kg").assertExists()
         // The next set starts from the last one.
         repeat(2) { compose.onNodeWithText("Done").performScrollTo().performClick() }
-        compose.onNodeWithText("All sets done!").assertExists()
+        compose.onNodeWithText("Exercise done!").assertExists()
         compose.onNodeWithText("Next: Barbell Curl").performScrollTo().performClick()
         assertEquals(curl.key, next)
-        compose.onAllNodesWithText("9 reps at 42.5 kg")[0].performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Set 1: 9 reps at 42.5 kg").performScrollTo().performClick()
         compose.onNodeWithText("Delete").performClick()
         assertEquals(2, exercise.sets.size)
+    }
+
+    @Test
+    fun holdingAStepButtonKeepsCounting() {
+        var value by mutableStateOf("10")
+        compose.setContent { SwasthlyTheme { Stepper("Reps", value, 1.0, 0.0) { value = it } } }
+        val more = compose.onNodeWithContentDescription("More: Reps")
+        more.performClick()
+        assertEquals("11", value)
+        compose.mainClock.autoAdvance = false
+        more.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(1_500)
+        val held = value.toInt()
+        assertTrue("Only reached $held", held > 14)
+        more.performTouchInput { up() }
+        compose.mainClock.advanceTimeBy(1_000)
+        // Letting go doesn't count once more.
+        assertEquals("$held", value)
+    }
+
+    @Test
+    fun theHistoryHasAChart() {
+        val sessions = List(3) { Session(today.minusDays(7L * (it + 1)), listOf(LoggedSet(10, null, 50.0 - 5 * it))) }
+        compose.setContent {
+            SwasthlyTheme { ExerciseContent(ExerciseState(false, bench), sessions, Units.Metric, { _, _, _ -> }, {}, {}) }
+        }
+        compose.onNodeWithContentDescription("Heaviest weight per workout: from 40 kg on 7 Dec to 50 kg on 21 Dec")
+            .performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -224,7 +259,7 @@ class GymScreensTest {
         var rest by mutableStateOf<Rest?>(Rest(System.currentTimeMillis() + 60_000, 60))
         var added = 0
         compose.setContent { SwasthlyTheme { RestBar(rest, { added = it }, { rest = null }) { rest = null } } }
-        compose.onNodeWithText("Rest: ", substring = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Rest: ", substring = true).assertIsDisplayed()
         compose.onNodeWithText("+15 s").performClick()
         assertEquals(15, added)
         compose.runOnIdle { rest = Rest(System.currentTimeMillis() + 500, 60) }

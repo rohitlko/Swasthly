@@ -659,8 +659,18 @@
     <string name="gym_calories_note">Calories are a rough estimate from the exercises, your weight and the time. What your body burns at rest isn\'t counted.</string>
     <string name="gym_log_title">Log sets</string>
     <string name="gym_target">Target: %1$s</string>
-    <string name="gym_last_time">Last time (%1$s): %2$s</string>
+    <string name="gym_last_time">Last time (%1$s), set %2$d: %3$s</string>
     <string name="gym_first_time">Your first time logging this exercise.</string>
+    <string name="gym_more_than_last">More than last time</string>
+    <string name="gym_new_best">New best: %1$s</string>
+    <string name="gym_set_spoken">Set %1$d: %2$s</string>
+    <string name="gym_set_open">Set %1$d: open</string>
+    <string name="gym_chart_weight">Heaviest weight per workout</string>
+    <string name="gym_chart_reps">Most reps per workout</string>
+    <string name="gym_chart_seconds">Longest time per workout, in seconds</string>
+    <string name="gym_chart_spoken">%1$s: from %2$s on %3$s to %4$s on %5$s</string>
+    <string name="gym_about_minutes">about %1$d min</string>
+    <string name="gym_resting">Take a rest</string>
     <string name="gym_best">Best: %1$s</string>
     <string name="gym_how_to">How to do it</string>
     <string name="gym_set_number">Set %1$d</string>
@@ -672,9 +682,8 @@
     <string name="gym_more">More: %1$s</string>
     <string name="gym_log_set">Done</string>
     <string name="gym_error_set">Please check the numbers. The weight can be empty.</string>
-    <string name="gym_logged_sets">Your sets</string>
     <string name="gym_edit_set">Change set %1$d</string>
-    <string name="gym_sets_complete">All sets done!</string>
+    <string name="gym_sets_complete">Exercise done!</string>
     <string name="gym_next_exercise">Next: %1$s</string>
     <string name="gym_history">History</string>
     <string name="gym_rest_left">Rest: %1$s</string>
@@ -685,6 +694,10 @@
     <plurals name="gym_rep_count">
         <item quantity="one">%1$d rep</item>
         <item quantity="other">%1$d reps</item>
+    </plurals>
+    <plurals name="gym_set_count">
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d sets</item>
     </plurals>
     <plurals name="gym_exercise_count">
         <item quantity="one">%1$d exercise</item>

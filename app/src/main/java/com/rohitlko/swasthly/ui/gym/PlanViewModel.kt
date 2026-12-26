@@ -41,6 +41,9 @@ data class PlanState(
     val workouts: List<Workout> = emptyList(),
     /** Ready-made workouts the user hasn't added yet. */
     val ready: List<Workout> = emptyList(),
+    val today: DayOfWeek? = null,
+    /** Pictures by exercise key. */
+    val pictures: Map<String, List<String>> = emptyMap(),
     @StringRes val error: Int? = null,
 ) {
     val canAdd: Boolean get() = !isLoading && !hasFailed && workouts.size < MAX_WORKOUTS
@@ -61,6 +64,7 @@ class PlanViewModel @Inject constructor(
     private var loaded: Loaded? = null
     private val error = MutableStateFlow<Int?>(null)
     private val ready = flow { emit(readyWorkouts(library.all(), clock.millis())) }
+    private val pictures = flow { emit(library.all().associate { it.key to it.pictures }) }
 
     val state: StateFlow<PlanState> =
         authRepository.user.map { it?.id }
@@ -72,8 +76,9 @@ class PlanViewModel @Inject constructor(
                     gymRepository.observeWorkouts(userId),
                     gymRepository.observeSchedule(userId),
                     ready,
+                    pictures,
                     error,
-                ) { workouts, schedule, ready, error ->
+                ) { workouts, schedule, ready, pictures, error ->
                     if (workouts == null || schedule == null) {
                         loaded = null
                         return@combine PlanState(isLoading = false, hasFailed = true)
@@ -87,6 +92,8 @@ class PlanViewModel @Inject constructor(
                             .toMap(),
                         workouts = workouts,
                         ready = ready.filter { it.id !in byId },
+                        today = LocalDate.now(clock).dayOfWeek,
+                        pictures = pictures,
                         error = error,
                     )
                 }

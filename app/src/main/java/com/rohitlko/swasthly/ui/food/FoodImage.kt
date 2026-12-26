@@ -15,12 +15,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -38,7 +36,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -82,6 +79,7 @@ import com.rohitlko.swasthly.domain.current
 import com.rohitlko.swasthly.domain.foodPicture
 import com.rohitlko.swasthly.domain.next
 import com.rohitlko.swasthly.domain.savedPicture
+import com.rohitlko.swasthly.ui.components.isTyping
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -145,10 +143,7 @@ internal fun FoodHeader(name: String, picture: FoodPicture) {
         }
         return
     }
-    val keyboard = WindowInsets.ime
-    val density = LocalDensity.current
-    val isTyping by remember(keyboard, density) { derivedStateOf { keyboard.getBottom(density) > 0 } }
-    val size by animateDpAsState(if (isTyping) 72.dp else 184.dp, spring(0.8f, Spring.StiffnessMediumLow), label = "size")
+    val size by animateDpAsState(if (isTyping()) 72.dp else 184.dp, spring(0.8f, Spring.StiffnessMediumLow), label = "size")
     val grown = remember { Animatable(0.8f) }
     LaunchedEffect(Unit) { grown.animateTo(1f, spring(0.6f, Spring.StiffnessLow)) }
     Column(

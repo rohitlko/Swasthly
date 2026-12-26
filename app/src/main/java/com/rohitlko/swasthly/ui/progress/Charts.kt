@@ -103,6 +103,7 @@ private fun Chart(
     selected: Int?,
     selectedText: String?,
     onSelect: (slot: Int?) -> Unit,
+    height: Dp = CHART_HEIGHT,
     draw: DrawScope.(Plot) -> Unit,
 ) {
     val measurer = rememberTextMeasurer()
@@ -135,7 +136,7 @@ private fun Chart(
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(CHART_HEIGHT)
+            .height(height)
             .semantics {
                 contentDescription = description
                 if (selectedText != null) stateDescription = selectedText
@@ -236,6 +237,7 @@ internal fun WeightChart(
     onSelect: (Int?) -> Unit,
     tickText: (Double) -> String,
     description: String,
+    height: Dp = CHART_HEIGHT,
 ) {
     val color = MaterialTheme.colorScheme.primary
     val dotColor = MaterialTheme.colorScheme.outline
@@ -247,7 +249,7 @@ internal fun WeightChart(
     val half = ((shown.max() - shown.min()) / 2).coerceAtLeast(1.0)
     val grown = grownIn(dots)
     val ticks = axisTicks(middle - half, middle + half)
-    Chart(ticks, tickText, labels, description, selected, selectedText, onSelect) { plot ->
+    Chart(ticks, tickText, labels, description, selected, selectedText, onSelect, height) { plot ->
         if (target != null) goalLine(plot, target, targetColor)
         dots.forEach { (slot, value) ->
             val isSelected = selected == slot

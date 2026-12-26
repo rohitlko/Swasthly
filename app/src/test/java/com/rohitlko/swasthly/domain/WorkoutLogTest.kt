@@ -111,6 +111,40 @@ class WorkoutLogTest {
     }
 
     @Test
+    fun `a new best has to beat everything before it`() {
+        val earlier = listOf(Session(today, listOf(LoggedSet(10, null, 40.0), LoggedSet(5, null, 50.0))))
+        val heavier = LoggedSet(1, null, 52.5)
+        assertEquals(heavier, newBest(listOf(LoggedSet(12, null, 45.0), heavier), earlier))
+        assertEquals(LoggedSet(6, null, 50.0), newBest(listOf(LoggedSet(6, null, 50.0)), earlier))
+        // The same again isn't better, and neither is more with less weight.
+        assertNull(newBest(listOf(LoggedSet(5, null, 50.0), LoggedSet(20, null, 45.0)), earlier))
+        assertNull(newBest(emptyList(), earlier))
+        assertNull(newBest(listOf(heavier), emptyList()))
+    }
+
+    @Test
+    fun `progress shows weights if there are any, oldest first`() {
+        val sessions = listOf(
+            Session(today, listOf(LoggedSet(5, null, 50.0), LoggedSet(9, null, 45.0))),
+            Session(today.minusDays(3), listOf(LoggedSet(20, null))),
+            Session(today.minusDays(7), listOf(LoggedSet(8, null, 40.0))),
+        )
+        assertEquals(
+            ExerciseProgress(ProgressMeasure.Weight, listOf(today.minusDays(7) to 40.0, today to 50.0)),
+            sessions.progress(),
+        )
+        assertEquals(ExerciseProgress(ProgressMeasure.Reps, listOf(today to 20.0)), listOf(sessions[1].copy(date = today)).progress())
+        val holds = listOf(Session(today, listOf(LoggedSet(null, 30), LoggedSet(null, 45))))
+        assertEquals(ExerciseProgress(ProgressMeasure.Seconds, listOf(today to 45.0)), holds.progress())
+    }
+
+    @Test
+    fun `a planned workout is timed with its rests`() {
+        assertEquals(7, plannedMinutes(listOf(bench.exercise)))
+        assertEquals(0, plannedMinutes(emptyList()))
+    }
+
+    @Test
     fun `the next set repeats the last one, else last time, else the plan`() {
         val lastTime = Session(today.minusDays(7), listOf(LoggedSet(9, null, 45.0, 1)))
         assertEquals(LoggedSet(10, null, 40.0), bench.at(0).nextSet(lastTime))

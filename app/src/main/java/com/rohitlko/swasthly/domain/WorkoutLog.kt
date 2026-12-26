@@ -123,9 +123,51 @@ fun List<SavedDay>.sessionsOf(exerciseKey: String): List<Session> =
         if (sets.isEmpty()) null else Session(day.date, sets)
     }
 
-/** The heaviest set. With equal weight, or none, the one with the most repetitions or time. */
-fun List<Session>.bestSet(): LoggedSet? =
-    flatMap { it.sets }.maxWithOrNull(compareBy({ it.weightKg ?: 0.0 }, { it.reps ?: it.seconds ?: 0 }))
+/** Heavier is better. With equal weight, or none, more repetitions or time. */
+private val BY_EFFORT = compareBy<LoggedSet>({ it.weightKg ?: 0.0 }, { it.reps ?: it.seconds ?: 0 })
+
+fun LoggedSet.isBetterThan(other: LoggedSet): Boolean = BY_EFFORT.compare(this, other) > 0
+
+fun List<Session>.bestSet(): LoggedSet? = flatMap { it.sets }.maxWithOrNull(BY_EFFORT)
+
+/** The best of [sets] if it beats everything [earlier]. The first time with an exercise beats nothing. */
+fun newBest(sets: List<LoggedSet>, earlier: List<Session>): LoggedSet? {
+    val best = earlier.bestSet() ?: return null
+    return sets.maxWithOrNull(BY_EFFORT)?.takeIf { it.isBetterThan(best) }
+}
+
+/** What the chart of an exercise shows. */
+enum class ProgressMeasure { Weight, Reps, Seconds }
+
+data class ExerciseProgress(
+    val measure: ProgressMeasure,
+    /** The best of each workout, oldest first. Weights are in kg. */
+    val values: List<Pair<LocalDate, Double>>,
+)
+
+/** Weights if there are any. Workouts without them, or counted differently, are left out. */
+fun List<Session>.progress(): ExerciseProgress {
+    val all = flatMap { it.sets }
+    val measure = when {
+        all.any { it.weightKg != null } -> ProgressMeasure.Weight
+        all.any { it.reps != null } -> ProgressMeasure.Reps
+        else -> ProgressMeasure.Seconds
+    }
+    val values = mapNotNull { session ->
+        session.sets.mapNotNull {
+            when (measure) {
+                ProgressMeasure.Weight -> it.weightKg
+                ProgressMeasure.Reps -> it.reps?.toDouble()
+                ProgressMeasure.Seconds -> it.seconds?.toDouble()
+            }
+        }.maxOrNull()?.let { session.date to it }
+    }
+    return ExerciseProgress(measure, values.sortedBy { (date, _) -> date })
+}
+
+/** How long a workout usually takes, rests included. */
+fun plannedMinutes(exercises: List<PlannedExercise>): Int =
+    workoutMinutes(exercises.map { DayExercise(it, isDone = true) }) ?: 0
 
 /** What to suggest for the next set: like the last one, else like last time, else the plan. */
 fun DayExercise.nextSet(lastTime: Session?): LoggedSet =

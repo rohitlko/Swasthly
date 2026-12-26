@@ -352,30 +352,7 @@ private fun ExerciseCard(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ExercisePicture(
-                pictures,
-                Modifier
-                    .size(88.dp)
-                    .clip(RoundedCornerShape(18.dp)),
-            )
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                val part = exercise.exercise.bodyPart
-                Text(
-                    stringResource(part.text()),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = part.group().colors().content,
-                )
-                Text(
-                    exercise.exercise.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    exercise.exercise.targetText(units),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            ExerciseSummary(pictures, exercise.exercise.bodyPart, exercise.exercise.name, exercise.exercise.targetText(units)) {
                 if (exercise.sets.isNotEmpty()) SetChips(exercise, units)
             }
         }
@@ -398,17 +375,7 @@ private fun SetChips(exercise: DayExercise, units: Units) {
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         val style = MaterialTheme.typography.labelMedium
-        exercise.sets.forEach {
-            Text(
-                it.shortText(units),
-                style = style,
-                color = scheme.onPrimaryContainer,
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(scheme.primaryContainer)
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-            )
-        }
+        exercise.sets.forEach { SetChip(it, units) }
         repeat(left) {
             Text(
                 "–",

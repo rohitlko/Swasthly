@@ -1,6 +1,7 @@
 package com.rohitlko.swasthly.ui.gym
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,8 +21,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,12 +34,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -47,6 +47,7 @@ import com.rohitlko.swasthly.domain.BodyPart
 import com.rohitlko.swasthly.domain.Equipment
 import com.rohitlko.swasthly.domain.Exercise
 import com.rohitlko.swasthly.ui.auth.FormError
+import com.rohitlko.swasthly.ui.components.AppCard
 import com.rohitlko.swasthly.ui.components.AppPage
 
 /** Choosing exercises for a workout. */
@@ -125,10 +126,19 @@ fun ExercisesContent(
             )
             ChipRow {
                 BodyPart.entries.forEach { part ->
+                    val colors = part.group().colors()
                     FilterChip(
                         selected = part in state.bodyParts,
                         onClick = { onToggleBodyPart(part) },
                         label = { Text(stringResource(part.text())) },
+                        // Selected ones have the colours the other way round, so they can't be missed.
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = colors.background,
+                            labelColor = colors.content,
+                            selectedContainerColor = colors.content,
+                            selectedLabelColor = colors.background,
+                        ),
+                        border = null,
                     )
                 }
             }
@@ -179,43 +189,31 @@ private fun Results(state: ExercisesState, picking: ExercisePicking?, onOpen: (k
         state.query, state.bodyParts, state.equipment,
         saver = LazyListState.Saver,
     ) { LazyListState() }
-    LazyColumn(Modifier.fillMaxSize(), listState, contentPadding = PaddingValues(bottom = 16.dp)) {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        listState,
+        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         if (state.results.isEmpty()) {
             item { Text(stringResource(R.string.gym_no_exercises), Modifier.padding(24.dp)) }
         }
         items(state.results, key = { it.key }) { ExerciseRow(it, picking, onOpen = { onOpen(it.key) }) }
-        item { ExerciseCredit(Modifier.padding(horizontal = 16.dp)) }
+        item { ExerciseCredit() }
     }
 }
 
 @Composable
-private fun ExerciseRow(exercise: Exercise, picking: ExercisePicking?, onOpen: () -> Unit) {
+private fun ExerciseRow(exercise: Exercise, picking: ExercisePicking?, onOpen: () -> Unit) = AppCard(onClick = onOpen) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onOpen)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = Modifier.padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ExercisePicture(
-            exercise.pictures,
-            Modifier
-                .size(64.dp)
-                .clip(RoundedCornerShape(14.dp)),
+        ExerciseSummary(
+            exercise.pictures, exercise.bodyPart, exercise.name,
+            stringResource(exercise.equipment?.text() ?: R.string.gym_yours),
         )
-        Column(Modifier.weight(1f)) {
-            Text(exercise.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            val details = listOfNotNull(
-                stringResource(exercise.bodyPart.text()),
-                stringResource(exercise.equipment?.text() ?: R.string.gym_yours),
-            )
-            Text(
-                details.joinToString(" · "),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
         if (picking != null) {
             val isChosen = exercise.key in picking.chosen
             val description = stringResource(R.string.gym_add_named, exercise.name)

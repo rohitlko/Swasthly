@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -31,6 +32,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.IOException
+
+/** What the drawings themselves have behind them. */
+private val PICTURE_BACKGROUND = Color(0xFFDAF1FD)
 
 private const val POSE_MILLIS = 1_100L
 private const val FADE_MILLIS = 350
@@ -45,9 +49,16 @@ private val cache = object : LruCache<String, ImageBitmap>(CACHE_BYTES) {
  * start and end of the movement. The name is always next to it, so screen readers skip it.
  */
 @Composable
-internal fun ExercisePicture(pictures: List<String>, modifier: Modifier = Modifier, isMoving: Boolean = false) {
+internal fun ExercisePicture(
+    pictures: List<String>,
+    modifier: Modifier = Modifier,
+    isMoving: Boolean = false,
+    /** Shows all of it in a wide place, which then looks like one large picture. */
+    isWide: Boolean = false,
+) {
     val context = LocalContext.current
-    Box(modifier.background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
+    val background = if (isWide && pictures.isNotEmpty()) PICTURE_BACKGROUND else MaterialTheme.colorScheme.secondaryContainer
+    Box(modifier.background(background), contentAlignment = Alignment.Center) {
         if (pictures.isEmpty()) {
             Icon(painterResource(R.drawable.ic_gym), null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
             return@Box
@@ -68,7 +79,7 @@ internal fun ExercisePicture(pictures: List<String>, modifier: Modifier = Modifi
         }
         Crossfade(pose, animationSpec = tween(FADE_MILLIS), label = "pose") { index ->
             images.getOrNull(index)?.let {
-                Image(it, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                Image(it, contentDescription = null, Modifier.fillMaxSize(), contentScale = if (isWide) ContentScale.Fit else ContentScale.Crop)
             }
         }
     }

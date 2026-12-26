@@ -5,10 +5,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -113,6 +115,46 @@ internal fun BodyGroup.colors(): TileColors {
 
 /** Rounded, in the user's unit, without the unit. */
 internal fun liftedNumber(kg: Double, units: Units): Int = (if (units == Units.Metric) kg else kgToPounds(kg)).roundToInt()
+
+/** An exercise with its picture, as on every gym page. */
+@Composable
+internal fun RowScope.ExerciseSummary(
+    pictures: List<String>,
+    bodyPart: BodyPart,
+    name: String,
+    details: String,
+    more: @Composable () -> Unit = {},
+) {
+    ExercisePicture(
+        pictures,
+        Modifier
+            .size(88.dp)
+            .clip(RoundedCornerShape(18.dp)),
+    )
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            stringResource(bodyPart.text()),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = bodyPart.group().colors().content,
+        )
+        Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(details, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        more()
+    }
+}
+
+/** One set as a small label. */
+@Composable
+internal fun SetChip(set: LoggedSet, units: Units) = Text(
+    set.shortText(units),
+    style = MaterialTheme.typography.labelMedium,
+    color = MaterialTheme.colorScheme.onPrimaryContainer,
+    modifier = Modifier
+        .clip(CircleShape)
+        .background(MaterialTheme.colorScheme.primaryContainer)
+        .padding(horizontal = 10.dp, vertical = 4.dp),
+)
 
 @Composable
 internal fun GymNotShown(isLoading: Boolean) {

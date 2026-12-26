@@ -1,6 +1,8 @@
 package com.rohitlko.swasthly.ui.gym
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -8,8 +10,10 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
@@ -26,6 +30,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -43,6 +49,7 @@ import com.rohitlko.swasthly.domain.BodyPart
 import com.rohitlko.swasthly.domain.Exercise
 import com.rohitlko.swasthly.domain.Session
 import com.rohitlko.swasthly.ui.auth.FormError
+import com.rohitlko.swasthly.ui.components.AppCard
 import com.rohitlko.swasthly.ui.components.AppPage
 import com.rohitlko.swasthly.ui.components.CardShape
 import com.rohitlko.swasthly.ui.components.Tag
@@ -104,7 +111,7 @@ fun ExerciseContent(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Tag(stringResource(exercise.bodyPart.text()))
+                BodyPartTags(listOf(exercise.bodyPart))
                 Tag(stringResource(exercise.equipment?.text() ?: R.string.gym_yours))
             }
             FormError(state.error)
@@ -167,11 +174,38 @@ private fun Instructions(exercise: Exercise) {
     }
     if (exercise.steps.isNotEmpty()) {
         SectionTitle(R.string.gym_steps)
-        exercise.steps.forEachIndexed { index, step -> Point("${index + 1}", step) }
+        exercise.steps.forEachIndexed { index, step -> Step(index + 1, step) }
     }
     if (exercise.tips.isNotEmpty()) {
         SectionTitle(R.string.gym_tips)
-        exercise.tips.forEach { Point("•", it) }
+        AppCard {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                exercise.tips.forEach { Point("•", it) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Step(number: Int, text: String) = AppCard {
+    Row(
+        // Read out as one item.
+        Modifier
+            .semantics(mergeDescendants = true) {}
+            .padding(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("$number", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
+        }
+        Text(text, Modifier.weight(1f))
     }
 }
 

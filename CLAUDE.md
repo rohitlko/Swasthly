@@ -15,7 +15,7 @@ Kotlin, Jetpack Compose, Material 3, MVVM, Hilt, Firebase Auth, Firestore (EU re
 - Target the API level Play currently requires.
 
 ## Steps (strictly one at a time)
-Current: step 11 done. Next: step 12 (show a plan and wait for the OK first).
+Current: step 12 done. Next: step 13 (show a plan and wait for the OK first).
 
 1. Email login: sign up, log in, log out (include only the setup this needs: Git, Hilt, Firebase, basic theme)
 2. Password reset and email verification
@@ -59,6 +59,9 @@ Health Connect, home screen widget, Claude meal logging through a server, Home A
 - An emulator can't scan, but typing a barcode number in the food search does the same.
 - Exercises: RepDB's free set (747 exercises, ~22 MB) in `app/src/main/assets/exercises`, NOT in Git because its licence forbids republishing and this repository is public. After cloning, run `python3 tools/get_exercises.py`. The app must keep the visible "Exercise data by RepDB (repdb.co)" link. Never use the pictures as input for image-generating AI. Each exercise has a `met` value for step 12's calories.
 - Gym: `users/{userId}/workouts/{id}`; `settings/gym` holds the weekly plans, each with its start date, so past weeks keep their old plan; `gymDays/{yyyy-MM-dd}` exists only when a date was ticked or changed and keeps a copy of the exercises; own exercises are in `exercises/{id}`. `domain/Gym.kt` (`planFor`) decides what a date shows. Exercise keys: `repdb:<id>` and `own:<id>`.
+- Workout log: the sets really done are in `gymDays/{date}` as `logged` inside each exercise. `calories` is estimated when saving and already leaves out what the body burns at rest, so step 13 can add it as it is. `minutes` is only there if the user corrected the time. The maths is in `domain/WorkoutLog.kt`. History reads the last 90 saved days.
+- Rest timer: only vibrates while the app is open. Step 14 should add an alert for a locked phone.
+- Don't build with Gradle's `--parallel`: lint fails while the release build runs.
 - Design: the gym screens (`ui/gym/GymComponents.kt`) set the look: top bar, rounded cards, tags. Use it for new screens; older screens follow in step 17. The user wants the app to look beautiful and professional.
 - When a step changes `firestore.rules`, ask the user to publish them BEFORE they test the app.
 - Start the spare emulator with `-no-window -gpu host`: device tests run several times faster than with software graphics.

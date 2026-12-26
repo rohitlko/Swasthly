@@ -45,7 +45,10 @@ class DayActions(
     val onAllDone: (LocalDate) -> Unit,
     val onChooseWorkout: () -> Unit,
     val onOpenPlan: () -> Unit,
+    /** Shows how to do it. */
     val onOpenExercise: (key: String) -> Unit,
+    val onLog: (LocalDate, key: String) -> Unit,
+    val onSetMinutes: (LocalDate, Int?) -> Unit,
 )
 
 /** The selected date's workout, with its exercises to tick off. */
@@ -110,14 +113,25 @@ private fun WorkoutOfDay(plan: DayPlan, state: GymState, units: Units, actions: 
                 )
                 BodyPartTags(plan.bodyParts)
                 if (canTick) WorkoutProgress(plan)
+                WorkoutNumbers(plan) { actions.onSetMinutes(plan.date, it) }
             }
+        }
+        if (canTick && !plan.isComplete) {
+            Text(
+                stringResource(R.string.gym_tap_to_log),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         plan.exercises.forEachIndexed { index, exercise ->
             ExerciseCard(
                 exercise = exercise,
                 pictures = state.pictures[exercise.exercise.exerciseKey].orEmpty(),
                 units = units,
-                onOpen = { actions.onOpenExercise(exercise.exercise.exerciseKey) },
+                onOpen = {
+                    val key = exercise.exercise.exerciseKey
+                    if (canTick) actions.onLog(plan.date, key) else actions.onOpenExercise(key)
+                },
                 onSetDone = if (canTick) { done -> actions.onSetDone(plan.date, index, done) } else null,
             )
         }
@@ -186,11 +200,11 @@ private fun ExerciseCard(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    exercise.exercise.restSeconds?.let {
+                    if (exercise.sets.isNotEmpty()) {
                         Text(
-                            stringResource(R.string.gym_rest_between, it),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            exercise.sets.summary(units),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary,
                         )
                     }
                 }

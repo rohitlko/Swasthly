@@ -3,6 +3,7 @@ package com.rohitlko.swasthly.data.gym
 import com.rohitlko.swasthly.domain.BodyPart
 import com.rohitlko.swasthly.domain.DayExercise
 import com.rohitlko.swasthly.domain.Equipment
+import com.rohitlko.swasthly.domain.LoggedSet
 import com.rohitlko.swasthly.domain.SavedDay
 import com.rohitlko.swasthly.domain.WeekPlan
 import com.rohitlko.swasthly.domain.withUsualTarget
@@ -28,7 +29,14 @@ class GymDataTest {
 
     @Test
     fun `days survive saving and loading`() {
-        val saved = SavedDay(day, "w1", "Core", listOf(DayExercise(plank.withUsualTarget(), isDone = true)))
+        val saved = SavedDay(
+            day, "w1", "Core",
+            listOf(
+                DayExercise(plank.withUsualTarget(), isDone = true, listOf(LoggedSet(null, 45, atMillis = 5))),
+                DayExercise(benchPress.withUsualTarget(), sets = listOf(LoggedSet(10, null, 42.5))),
+            ),
+            minutes = 45, calories = 210,
+        )
         assertEquals(saved, saved.toFields().toSavedDay())
         val rest = SavedDay(day, null, "", emptyList())
         assertEquals(rest, rest.toFields().toSavedDay())
@@ -72,7 +80,7 @@ class GymDataTest {
         assumeTrue("Run tools/get_exercises.py first", real != null)
         assertTrue(real!!.size > 700)
         assertEquals(real.size, real.distinctBy { it.key }.size)
-        assertTrue(real.all { it.pictures.isNotEmpty() })
+        assertTrue(real.all { it.pictures.isNotEmpty() && it.met != null })
         val ready = readyWorkouts(real, 0)
         assertEquals(14, ready.size)
         ready.forEach { workout -> assertTrue(workout.name, workout.exercises.size >= 4) }

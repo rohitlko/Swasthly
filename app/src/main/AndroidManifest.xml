@@ -3,6 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- When a rest between sets is over. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
         android:name=".SwasthlyApplication"

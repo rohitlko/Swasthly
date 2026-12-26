@@ -16,10 +16,21 @@ import com.rohitlko.swasthly.data.gym.matching
 import com.rohitlko.swasthly.domain.BodyPart
 import com.rohitlko.swasthly.domain.Equipment
 import com.rohitlko.swasthly.domain.Exercise
+import com.rohitlko.swasthly.domain.Session
+import com.rohitlko.swasthly.domain.sessionsOf
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Clock
+import java.time.LocalDate
 import javax.inject.Inject
 
 data class ExercisesState(
@@ -80,6 +91,28 @@ class ExercisesViewModel @Inject constructor(
             state = state.copy(error = R.string.error_save.takeUnless { saved })
         }
     }
+}
+
+/** The user's earlier sets of one exercise. Null while loading, or if it couldn't be loaded. */
+@OptIn(ExperimentalCoroutinesApi::class)
+@HiltViewModel
+class ExerciseHistoryViewModel @Inject constructor(
+    savedState: SavedStateHandle,
+    authRepository: AuthRepository,
+    gymRepository: GymRepository,
+    clock: Clock,
+) : ViewModel() {
+
+    private val key: String = savedState.get<String>(ARG_EXERCISE).orEmpty()
+
+    val sessions: StateFlow<List<Session>?> =
+        authRepository.user.map { it?.id }
+            .distinctUntilChanged()
+            .flatMapLatest { userId ->
+                if (userId == null) return@flatMapLatest flowOf(null)
+                gymRepository.observeRecentDays(userId, LocalDate.now(clock)).map { it?.sessionsOf(key) }
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }
 
 data class ExerciseState(

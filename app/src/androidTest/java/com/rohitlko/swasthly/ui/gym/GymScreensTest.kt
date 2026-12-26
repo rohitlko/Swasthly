@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -24,7 +25,11 @@ import com.rohitlko.swasthly.domain.DayExercise
 import com.rohitlko.swasthly.domain.DayPlan
 import com.rohitlko.swasthly.domain.Equipment
 import com.rohitlko.swasthly.domain.Exercise
+import com.rohitlko.swasthly.domain.LoggedSet
+import com.rohitlko.swasthly.domain.Session
 import com.rohitlko.swasthly.domain.Workout
+import com.rohitlko.swasthly.domain.withSet
+import com.rohitlko.swasthly.domain.withSetChanged
 import com.rohitlko.swasthly.domain.withUsualTarget
 import com.rohitlko.swasthly.ui.theme.SwasthlyTheme
 import org.junit.Assert.assertEquals
@@ -61,6 +66,8 @@ class GymScreensTest {
     private var gym by mutableStateOf(gymState(plan))
     private var view by mutableStateOf(GymView.Day)
     private var chosen: Pair<LocalDate, Workout?>? = null
+    private var logged = ""
+    private var typedMinutes: Int? = null
 
     private fun showGym() = compose.setContent {
         SwasthlyTheme {
@@ -81,6 +88,10 @@ class GymScreensTest {
                 onOpenPlan = {},
                 onOpenExercises = {},
                 onOpenExercise = {},
+                onLog = { _, key -> logged = key },
+                onSetMinutes = { _, minutes -> typedMinutes = minutes },
+                onAddRest = {},
+                onEndRest = {},
                 onBack = {},
             )
         }
@@ -126,6 +137,83 @@ class GymScreensTest {
         compose.onNodeWithText("Choose a workout for this day").performScrollTo().performClick()
         compose.onNodeWithText("Chest and biceps").performClick()
         assertEquals(today to workout, chosen)
+    }
+
+    @Test
+    fun loggedSetsAndNumbersAreShown() {
+        val sets = List(3) { LoggedSet(10, null, 40.0) }
+        val exercises = listOf(DayExercise(workout.exercises[0], true, sets), DayExercise(workout.exercises[1], sets = listOf(sets[0], sets[0].copy(reps = 8))))
+        gym = gymState(plan.copy(exercises = exercises, minutes = 45, calories = 210))
+        showGym()
+        compose.onNodeWithText("45 min · about 210 calories burnt").assertIsDisplayed()
+        compose.onNodeWithText("3 × 10 reps at 40 kg").performScrollTo().performClick()
+        assertEquals(bench.key, logged)
+        compose.onNodeWithText("10, 8 reps at 40 kg").assertExists()
+        compose.onNodeWithText("Change time").performScrollTo().performClick()
+        compose.onNode(hasSetTextAction() and hasText("Minutes")).performTextReplacement("601")
+        compose.onNodeWithText("OK").performClick()
+        compose.onNodeWithText("Enter 1 to 600 minutes").assertExists()
+        compose.onNode(hasSetTextAction() and hasText("Minutes")).performTextReplacement("50")
+        compose.onNodeWithText("OK").performClick()
+        assertEquals(50, typedMinutes)
+        // Another workout would remove the sets, so it asks first.
+        compose.onNodeWithText("Change this day").performScrollTo().performClick()
+        compose.onNodeWithText("No workout").performClick()
+        assertNull(chosen)
+        compose.onNodeWithText("Replace").performClick()
+        assertEquals(today to null, chosen)
+    }
+
+    @Test
+    fun setsCanBeLoggedAndChanged() {
+        var exercise by mutableStateOf(DayExercise(workout.exercises[0]))
+        var next = ""
+        val lastTime = Session(today.minusDays(7), List(3) { LoggedSet(10, null, 40.0) })
+        compose.setContent {
+            SwasthlyTheme {
+                LogContent(
+                    state = gymState(plan.copy(exercises = listOf(exercise, DayExercise(workout.exercises[1])))),
+                    date = today,
+                    exerciseKey = bench.key,
+                    sessions = listOf(lastTime),
+                    units = Units.Metric,
+                    onLog = { exercise = exercise.withSet(it) },
+                    onChange = { index, set -> exercise = exercise.withSetChanged(index, set) },
+                    onAddRest = {},
+                    onEndRest = {},
+                    onOpenExercise = {},
+                    onNext = { next = it },
+                    onBack = {},
+                )
+            }
+        }
+        compose.onNodeWithText("Last time (21 Dec): 3 × 10 reps at 40 kg").assertExists()
+        compose.onNodeWithText("Best: 10 reps at 40 kg").assertExists()
+        compose.onNodeWithText("Set 1 of 3").assertExists()
+        compose.onNodeWithContentDescription("More: Weight (kg)").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Less: Reps").performScrollTo().performClick()
+        compose.onNodeWithText("Done").performScrollTo().performClick()
+        assertEquals(LoggedSet(9, null, 42.5), exercise.sets.single())
+        // The next set starts from the last one.
+        repeat(2) { compose.onNodeWithText("Done").performScrollTo().performClick() }
+        compose.onNodeWithText("All sets done!").assertExists()
+        compose.onNodeWithText("Next: Barbell Curl").performScrollTo().performClick()
+        assertEquals(curl.key, next)
+        compose.onAllNodesWithText("9 reps at 42.5 kg")[0].performScrollTo().performClick()
+        compose.onNodeWithText("Delete").performClick()
+        assertEquals(2, exercise.sets.size)
+    }
+
+    @Test
+    fun theRestCountsDownAndEnds() {
+        var rest by mutableStateOf<Rest?>(Rest(System.currentTimeMillis() + 60_000, 60))
+        var added = 0
+        compose.setContent { SwasthlyTheme { RestBar(rest, { added = it }) { rest = null } } }
+        compose.onNodeWithText("Rest: ", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("+15 s").performClick()
+        assertEquals(15, added)
+        compose.runOnIdle { rest = Rest(System.currentTimeMillis() + 500, 60) }
+        compose.waitUntil(5_000) { rest == null }
     }
 
     @Test
@@ -213,7 +301,7 @@ class GymScreensTest {
     @Test
     fun anExerciseShowsHowToDoIt() {
         compose.setContent {
-            SwasthlyTheme { ExerciseContent(ExerciseState(false, bench), { _, _, _ -> }, {}, {}) }
+            SwasthlyTheme { ExerciseContent(ExerciseState(false, bench), emptyList(), Units.Metric, { _, _, _ -> }, {}, {}) }
         }
         compose.onNodeWithText("Pectoralis major").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Lie down.").performScrollTo().assertIsDisplayed()

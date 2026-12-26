@@ -9,6 +9,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.rohitlko.swasthly.data.profile.Units
+import java.time.LocalDate
 
 const val GYM = "gym"
 internal const val ARG_WORKOUT = "workout"
@@ -17,11 +18,15 @@ private const val PLAN = "gym_plan"
 private const val WORKOUT_EDITOR = "gym_workout?$ARG_WORKOUT={$ARG_WORKOUT}"
 private const val EXERCISES = "gym_exercises"
 private const val PICK_EXERCISES = "gym_pick_exercises"
+internal const val ARG_DATE = "date"
+private const val LOG = "gym_log/{$ARG_DATE}/{$ARG_EXERCISE}"
 private const val EXERCISE = "gym_exercise/{$ARG_EXERCISE}"
 
 private fun NavController.open(route: String) = navigate(route) { launchSingleTop = true }
 
 private fun NavController.openExercise(key: String) = open("gym_exercise/${Uri.encode(key)}")
+
+private fun NavController.openLog(date: LocalDate, key: String) = open("gym_log/$date/${Uri.encode(key)}")
 
 private fun NavController.close(route: String) {
     popBackStack(route, inclusive = true)
@@ -34,7 +39,24 @@ fun NavGraphBuilder.gymScreens(navController: NavController, units: Units) {
             onOpenPlan = { navController.open(PLAN) },
             onOpenExercises = { navController.open(EXERCISES) },
             onOpenExercise = navController::openExercise,
+            onLog = navController::openLog,
             onBack = { navController.close(GYM) },
+        )
+    }
+    composable(LOG) { screen ->
+        // Shares the open calendar underneath, so both show the same day and rest timer.
+        val owner = remember(screen) { navController.getBackStackEntry(GYM) }
+        LogScreen(
+            date = LocalDate.parse(screen.arguments?.getString(ARG_DATE)),
+            exerciseKey = screen.arguments?.getString(ARG_EXERCISE).orEmpty(),
+            units = units,
+            onOpenExercise = navController::openExercise,
+            onNext = { date, key ->
+                navController.close(LOG)
+                navController.openLog(date, key)
+            },
+            onBack = { navController.close(LOG) },
+            viewModel = hiltViewModel(owner),
         )
     }
     composable(PLAN) {
@@ -85,6 +107,6 @@ fun NavGraphBuilder.gymScreens(navController: NavController, units: Units) {
         )
     }
     composable(EXERCISE) {
-        ExerciseScreen(onBack = { navController.close(EXERCISE) })
+        ExerciseScreen(units, onBack = { navController.close(EXERCISE) })
     }
 }

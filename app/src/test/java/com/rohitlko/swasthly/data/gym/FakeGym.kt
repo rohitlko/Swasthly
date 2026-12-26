@@ -15,7 +15,7 @@ import java.time.LocalDate
 
 val benchPress = Exercise(
     "repdb:bench-press", "Barbell Bench Press", BodyPart.Chest, Equipment.Barbell,
-    muscles = listOf("pectoralis major"), otherNames = listOf("flat bench"), pictures = listOf("a", "b"),
+    muscles = listOf("pectoralis major"), otherNames = listOf("flat bench"), pictures = listOf("a", "b"), met = 6.0,
 )
 val barbellCurl = Exercise("repdb:barbell-curl", "Barbell Curl", BodyPart.Biceps, Equipment.Barbell)
 val plank = Exercise("repdb:plank", "Plank", BodyPart.Core, Equipment.None, isTimed = true)
@@ -68,6 +68,9 @@ class FakeGymRepository : GymRepository {
 
     override fun observeDays(userId: String, from: LocalDate, to: LocalDate) =
         days.map { days -> days?.filter { it.date in from..to } }
+
+    override fun observeRecentDays(userId: String, until: LocalDate) =
+        days.map { days -> days?.filter { it.date <= until }?.sortedByDescending { it.date }?.take(HISTORY_DAYS) }
 
     override suspend fun saveDay(userId: String, day: SavedDay) = change {
         days.value = days.value.orEmpty().filter { it.date != day.date } + day

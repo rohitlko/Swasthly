@@ -65,6 +65,7 @@ private fun JSONObject.toExercise(): Exercise? = Exercise(
     tips = texts("tips"),
     otherNames = texts("otherNames"),
     pictures = texts("pictures").map { "$FOLDER/$it" },
+    met = optDouble("met").takeIf { it.isFinite() },
 )
 
 private fun JSONObject.texts(key: String): List<String> =

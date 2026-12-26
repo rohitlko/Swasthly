@@ -11,6 +11,9 @@ import java.time.LocalDate
 const val MAX_GYM_NAME = 60
 const val MAX_WORKOUT_EXERCISES = 30
 
+/** How far back an exercise's history goes. Keeps the number of Firestore reads small. */
+const val HISTORY_DAYS = 90
+
 /**
  * Observed values are null if they couldn't be loaded. Functions that change something return
  * false if the server refused.
@@ -31,6 +34,9 @@ interface GymRepository {
 
     /** The saved days in this period, both ends included. */
     fun observeDays(userId: String, from: LocalDate, to: LocalDate): Flow<List<SavedDay>?>
+
+    /** The latest saved days until [until], newest first. */
+    fun observeRecentDays(userId: String, until: LocalDate): Flow<List<SavedDay>?>
 
     suspend fun saveDay(userId: String, day: SavedDay): Boolean
 

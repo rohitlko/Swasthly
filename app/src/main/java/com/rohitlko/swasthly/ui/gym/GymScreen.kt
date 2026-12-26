@@ -56,6 +56,7 @@ import com.rohitlko.swasthly.domain.Workout
 import com.rohitlko.swasthly.domain.calendarOf
 import com.rohitlko.swasthly.domain.weekOf
 import com.rohitlko.swasthly.ui.auth.FormError
+import com.rohitlko.swasthly.ui.food.ConfirmDialog
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -74,6 +75,7 @@ fun GymScreen(
     onOpenPlan: () -> Unit,
     onOpenExercises: () -> Unit,
     onOpenExercise: (key: String) -> Unit,
+    onLog: (LocalDate, key: String) -> Unit,
     onBack: () -> Unit,
     viewModel: GymViewModel = hiltViewModel(),
 ) {
@@ -96,6 +98,10 @@ fun GymScreen(
         onOpenPlan = onOpenPlan,
         onOpenExercises = onOpenExercises,
         onOpenExercise = onOpenExercise,
+        onLog = onLog,
+        onSetMinutes = viewModel::setMinutes,
+        onAddRest = viewModel::addRest,
+        onEndRest = viewModel::endRest,
         onBack = onBack,
     )
 }
@@ -114,10 +120,19 @@ fun GymContent(
     onOpenPlan: () -> Unit,
     onOpenExercises: () -> Unit,
     onOpenExercise: (key: String) -> Unit,
+    onLog: (LocalDate, key: String) -> Unit,
+    onSetMinutes: (LocalDate, Int?) -> Unit,
+    onAddRest: (seconds: Int) -> Unit,
+    onEndRest: () -> Unit,
     onBack: () -> Unit,
 ) {
+    /** Waiting for the user to agree that what they logged will be lost. */
+    var replacing by remember { mutableStateOf<(() -> Unit)?>(null) }
+    fun askFirst(change: () -> Unit) {
+        if (state.selectedPlan?.isStarted == true) replacing = change else change()
+    }
     var isChoosing by remember { mutableStateOf(false) }
-    val actions = DayActions(onSetDone, onAllDone, { isChoosing = true }, onOpenPlan, onOpenExercise)
+    val actions = DayActions(onSetDone, onAllDone, { isChoosing = true }, onOpenPlan, onOpenExercise, onLog, onSetMinutes)
     GymPage(
         title = stringResource(R.string.gym_title),
         onBack = onBack,
@@ -125,6 +140,7 @@ fun GymContent(
             TextButton(onOpenExercises) { Text(stringResource(R.string.gym_exercises)) }
             TextButton(onOpenPlan) { Text(stringResource(R.string.gym_plan)) }
         },
+        bottomBar = { RestBar(state.rest, onAddRest, onEndRest) },
     ) { padding ->
         Column(
             modifier = Modifier
@@ -163,12 +179,12 @@ fun GymContent(
             workouts = state.workouts,
             onChoose = {
                 isChoosing = false
-                onChooseWorkout(state.selected, it)
+                askFirst { onChooseWorkout(state.selected, it) }
             },
             onFollowPlan = if (state.selectedPlan?.isSaved == true) {
                 {
                     isChoosing = false
-                    onFollowPlan(state.selected)
+                    askFirst { onFollowPlan(state.selected) }
                 }
             } else {
                 null
@@ -178,6 +194,18 @@ fun GymContent(
                 onOpenPlan()
             },
             onDismiss = { isChoosing = false },
+        )
+    }
+    replacing?.let { change ->
+        ConfirmDialog(
+            title = R.string.gym_lose_title,
+            text = stringResource(R.string.gym_lose_text),
+            confirm = R.string.gym_replace,
+            onConfirm = {
+                replacing = null
+                change()
+            },
+            onDismiss = { replacing = null },
         )
     }
 }
@@ -297,7 +325,7 @@ private enum class DayStatus { Nothing, Planned, Started, Done }
 private fun DayPlan?.status() = when {
     this == null || isRest -> DayStatus.Nothing
     isComplete -> DayStatus.Done
-    doneCount > 0 -> DayStatus.Started
+    isStarted -> DayStatus.Started
     else -> DayStatus.Planned
 }
 
@@ -422,7 +450,7 @@ private fun WeekList(state: GymState, onOpen: (LocalDate) -> Unit) {
                     )
                     if (plan != null && !plan.isRest) {
                         BodyPartTags(plan.bodyParts)
-                        if (plan.doneCount > 0) {
+                        if (plan.isStarted) {
                             Text(
                                 stringResource(R.string.gym_progress, plan.doneCount, plan.exercises.size),
                                 style = MaterialTheme.typography.bodySmall,

@@ -35,25 +35,36 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.gym.MAX_GYM_NAME
+import com.rohitlko.swasthly.data.profile.Units
 import com.rohitlko.swasthly.domain.BodyPart
 import com.rohitlko.swasthly.domain.Exercise
+import com.rohitlko.swasthly.domain.Session
 import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.food.ConfirmDialog
 import com.rohitlko.swasthly.ui.food.NameField
 
 /** How to do an exercise. */
 @Composable
-fun ExerciseScreen(onBack: () -> Unit, viewModel: ExerciseViewModel = hiltViewModel()) {
+fun ExerciseScreen(
+    units: Units,
+    onBack: () -> Unit,
+    viewModel: ExerciseViewModel = hiltViewModel(),
+    historyViewModel: ExerciseHistoryViewModel = hiltViewModel(),
+) {
     val state = viewModel.state
+    val sessions by historyViewModel.sessions.collectAsStateWithLifecycle()
     LaunchedEffect(state.isDeleted) { if (state.isDeleted) onBack() }
-    ExerciseContent(state, viewModel::change, viewModel::delete, onBack)
+    ExerciseContent(state, sessions.orEmpty(), units, viewModel::change, viewModel::delete, onBack)
 }
 
 @Composable
 fun ExerciseContent(
     state: ExerciseState,
+    sessions: List<Session>,
+    units: Units,
     onChange: (name: String, BodyPart, isTimed: Boolean) -> Unit,
     onDelete: () -> Unit,
     onBack: () -> Unit,
@@ -101,9 +112,11 @@ fun ExerciseContent(
                         Text(stringResource(R.string.food_delete), color = MaterialTheme.colorScheme.error)
                     }
                 }
+                History(sessions, units)
                 return@Column
             }
             Instructions(exercise)
+            History(sessions, units)
             Text(
                 stringResource(R.string.gym_not_advice),
                 style = MaterialTheme.typography.bodySmall,

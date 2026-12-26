@@ -9,6 +9,7 @@ import com.rohitlko.swasthly.data.savedOrQueued
 import com.rohitlko.swasthly.domain.BodyPart
 import com.rohitlko.swasthly.domain.DayExercise
 import com.rohitlko.swasthly.domain.Exercise
+import com.rohitlko.swasthly.domain.LoggedSet
 import com.rohitlko.swasthly.domain.PlannedExercise
 import com.rohitlko.swasthly.domain.SavedDay
 import com.rohitlko.swasthly.domain.WeekPlan
@@ -66,6 +67,13 @@ class FirestoreGymRepository @Inject constructor(
             .whereLessThanOrEqualTo("day", to.toString())
             .observe { it.data?.toSavedDay() }
 
+    override fun observeRecentDays(userId: String, until: LocalDate) =
+        days(userId)
+            .whereLessThanOrEqualTo("day", until.toString())
+            .orderBy("day", Query.Direction.DESCENDING)
+            .limit(HISTORY_DAYS.toLong())
+            .observe { it.data?.toSavedDay() }
+
     override suspend fun saveDay(userId: String, day: SavedDay): Boolean =
         days(userId).document(day.date.toString()).set(day.toFields().withTime()).savedOrQueued()
 
@@ -120,8 +128,30 @@ internal fun SavedDay.toFields(): Map<String, Any> = buildMap {
     put("day", date.toString())
     workoutId?.let { put("workoutId", it) }
     put("name", name)
-    put("exercises", exercises.map { it.exercise.toFields() + ("isDone" to it.isDone) })
+    put("exercises", exercises.map { it.toFields() })
+    minutes?.let { put("minutes", it) }
+    calories?.let { put("calories", it) }
 }
+
+private fun DayExercise.toFields(): Map<String, Any> = buildMap {
+    putAll(exercise.toFields())
+    put("isDone", isDone)
+    if (sets.isNotEmpty()) put("logged", sets.map { it.toFields() })
+}
+
+private fun LoggedSet.toFields(): Map<String, Any> = buildMap {
+    reps?.let { put("reps", it) }
+    seconds?.let { put("seconds", it) }
+    weightKg?.let { put("weightKg", it) }
+    atMillis?.let { put("atMillis", it) }
+}
+
+private fun Map<String, Any?>.toLoggedSet(): LoggedSet? = LoggedSet(
+    reps = (this["reps"] as? Number)?.toInt(),
+    seconds = (this["seconds"] as? Number)?.toInt(),
+    weightKg = (this["weightKg"] as? Number)?.toDouble(),
+    atMillis = (this["atMillis"] as? Number)?.toLong(),
+).takeIf { it.reps != null || it.seconds != null }
 
 /** Returns null if the date is missing. Unreadable exercises are skipped. */
 internal fun Map<String, Any?>.toSavedDay(): SavedDay? = SavedDay(
@@ -129,8 +159,10 @@ internal fun Map<String, Any?>.toSavedDay(): SavedDay? = SavedDay(
     workoutId = this["workoutId"] as? String,
     name = this["name"] as? String ?: "",
     exercises = maps("exercises").mapNotNull { fields ->
-        fields.toPlannedExercise()?.let { DayExercise(it, fields["isDone"] == true) }
+        fields.toPlannedExercise()?.let { DayExercise(it, fields["isDone"] == true, fields.maps("logged").mapNotNull { set -> set.toLoggedSet() }) }
     },
+    minutes = (this["minutes"] as? Number)?.toInt(),
+    calories = (this["calories"] as? Number)?.toInt(),
 )
 
 private fun PlannedExercise.toFields(): Map<String, Any> = buildMap {

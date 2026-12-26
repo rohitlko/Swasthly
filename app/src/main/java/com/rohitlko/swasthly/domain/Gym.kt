@@ -49,6 +49,8 @@ data class Exercise(
     val otherNames: List<String> = emptyList(),
     /** One picture, or the start and end of the movement. */
     val pictures: List<String> = emptyList(),
+    /** How hard it is: times the energy used at rest. Null for the user's own exercises. */
+    val met: Double? = null,
 )
 
 /** An exercise in a workout, with its target. */
@@ -76,7 +78,24 @@ data class Workout(
 /** Which workout to do on which weekday, starting from a date. Missing weekdays are rest days. */
 data class WeekPlan(val from: LocalDate, val workoutIds: Map<DayOfWeek, String>)
 
-data class DayExercise(val exercise: PlannedExercise, val isDone: Boolean = false)
+/** What was really done. */
+data class LoggedSet(
+    /** Null for timed exercises. */
+    val reps: Int?,
+    /** Null for exercises with repetitions. */
+    val seconds: Int?,
+    val weightKg: Double? = null,
+    /** When it was finished. Null if it was filled in later. */
+    val atMillis: Long? = null,
+)
+
+data class DayExercise(
+    val exercise: PlannedExercise,
+    val isDone: Boolean = false,
+    val sets: List<LoggedSet> = emptyList(),
+) {
+    val isStarted: Boolean get() = isDone || sets.isNotEmpty()
+}
 
 /** A date the user chose a workout for or ticked something on. Without exercises, it's a rest day. */
 data class SavedDay(
@@ -84,6 +103,10 @@ data class SavedDay(
     val workoutId: String?,
     val name: String,
     val exercises: List<DayExercise>,
+    /** Only if the user corrected the workout time. */
+    val minutes: Int? = null,
+    /** Estimated when it was saved, with the user's weight at that time. */
+    val calories: Int? = null,
 )
 
 /** What to show for a date. */
@@ -94,12 +117,15 @@ data class DayPlan(
     val exercises: List<DayExercise>,
     /** False if it comes from the weekly plan. */
     val isSaved: Boolean,
+    val minutes: Int? = null,
+    val calories: Int? = null,
 ) {
     val isRest: Boolean get() = exercises.isEmpty()
     val doneCount: Int get() = exercises.count { it.isDone }
+    val isStarted: Boolean get() = exercises.any { it.isStarted }
     val isComplete: Boolean get() = !isRest && doneCount == exercises.size
     val bodyParts: List<BodyPart> get() = exercises.map { it.exercise }.bodyParts()
-    val doneBodyParts: List<BodyPart> get() = exercises.filter { it.isDone }.map { it.exercise }.bodyParts()
+    val doneBodyParts: List<BodyPart> get() = exercises.filter { it.isStarted }.map { it.exercise }.bodyParts()
 }
 
 fun List<PlannedExercise>.bodyParts(): List<BodyPart> = map { it.bodyPart }.distinct()
@@ -135,13 +161,13 @@ fun planFor(
     workouts: List<Workout>,
 ): DayPlan? {
     if (saved != null) {
-        // Until something is ticked, coming days follow changes to the workout.
-        val isUntouched = date >= today && saved.exercises.none { it.isDone }
+        // Until something is ticked or logged, coming days follow changes to the workout.
+        val isUntouched = date >= today && saved.exercises.none { it.isStarted }
         val current = workouts.find { it.id == saved.workoutId }.takeIf { isUntouched }
         return if (current != null) {
             current.toPlan(date, isSaved = true)
         } else {
-            DayPlan(date, saved.workoutId, saved.name, saved.exercises, isSaved = true)
+            DayPlan(date, saved.workoutId, saved.name, saved.exercises, true, saved.minutes, saved.calories)
         }
     }
     val week = schedule.filter { it.from <= date }.maxByOrNull { it.from } ?: return null

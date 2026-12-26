@@ -14,8 +14,14 @@ import com.rohitlko.swasthly.data.gym.chestDay
 import com.rohitlko.swasthly.data.gym.coreDay
 import com.rohitlko.swasthly.data.gym.plank
 import com.rohitlko.swasthly.data.gym.running
+import com.rohitlko.swasthly.data.profile.FakeProfileRepository
+import com.rohitlko.swasthly.data.profile.ProfileStatus
 import com.rohitlko.swasthly.data.profile.Units
+import com.rohitlko.swasthly.data.profile.testProfile
 import com.rohitlko.swasthly.domain.BodyPart
+import com.rohitlko.swasthly.domain.DayExercise
+import com.rohitlko.swasthly.domain.LoggedSet
+import com.rohitlko.swasthly.domain.SavedDay
 import com.rohitlko.swasthly.domain.WeekPlan
 import com.rohitlko.swasthly.domain.withUsualTarget
 import kotlinx.coroutines.Dispatchers
@@ -49,6 +55,7 @@ class GymViewModelsTest {
     private val auth = FakeAuthRepository(AuthUser("me", "me@example.com", isEmailVerified = true))
     private val repository = FakeGymRepository()
     private val library = FakeExerciseLibrary()
+    private val profiles = FakeProfileRepository().apply { status.tryEmit(ProfileStatus.Found(testProfile)) }
 
     @Before
     fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
@@ -57,7 +64,7 @@ class GymViewModelsTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.gym(): GymViewModel {
-        val viewModel = GymViewModel(auth, repository, library, clock)
+        val viewModel = GymViewModel(auth, repository, library, profiles, clock)
         backgroundScope.launch { viewModel.state.collect {} }
         runCurrent()
         return viewModel
@@ -155,6 +162,126 @@ class GymViewModelsTest {
         repository.workouts.value = null
         runCurrent()
         assertTrue(gym.state.value.hasFailed)
+    }
+
+    private val set = LoggedSet(10, null, 40.0)
+
+    @Test
+    fun `logged sets are timed, start a rest and tick the exercise`() = runTest {
+        planMondays()
+        val gym = gym()
+        after(gym) { logSet(today, benchPress.key, set) }
+        val rest = gym.state.value.rest!!
+        assertEquals(90, rest.seconds)
+        assertEquals(clock.millis() + 90_000, rest.endsAtMillis)
+        after(gym) { addRest(15) }
+        assertEquals(clock.millis() + 105_000, gym.state.value.rest!!.endsAtMillis)
+        after(gym) { endRest() }
+        assertNull(gym.state.value.rest)
+        repeat(2) {
+            clock.now = clock.now.plusSeconds(120)
+            after(gym) { logSet(today, benchPress.key, set) }
+        }
+        val plan = gym.state.value.selectedPlan!!
+        assertEquals(1, plan.doneCount)
+        assertEquals(clock.millis(), plan.exercises[0].sets.last().atMillis)
+        // 280 seconds, 5 times the energy at rest, 70 kg.
+        assertEquals(27, repository.days.value!!.single().calories)
+    }
+
+    @Test
+    fun `no rest after the last set of the workout or for past days`() = runTest {
+        planMondays()
+        val gym = gym()
+        after(gym) { setDone(today, 1, true) }
+        repeat(3) { after(gym) { logSet(today, benchPress.key, set) } }
+        assertNull(gym.state.value.rest)
+        assertTrue(gym.state.value.selectedPlan!!.isComplete)
+        val lastWeek = today.minusWeeks(1)
+        after(gym) { logSet(lastWeek, benchPress.key, set) }
+        assertNull(gym.state.value.rest)
+        assertNull(gym.state.value.plans[lastWeek]!!.exercises[0].sets.single().atMillis)
+    }
+
+    @Test
+    fun `a workout can go on after midnight`() = runTest {
+        planMondays()
+        val gym = gym()
+        clock.now = Instant.parse("2026-12-29T00:30:00Z")
+        after(gym) { logSet(today, benchPress.key, set) }
+        assertEquals(today, gym.state.value.selected)
+        assertEquals(clock.millis(), gym.state.value.plans[today]!!.exercises[0].sets.single().atMillis)
+    }
+
+    @Test
+    fun `sets can be changed and removed`() = runTest {
+        planMondays()
+        val gym = gym()
+        repeat(3) { after(gym) { logSet(today, benchPress.key, set) } }
+        after(gym) { changeSet(today, benchPress.key, 1, set.copy(reps = 8)) }
+        val sets = gym.state.value.selectedPlan!!.exercises[0].sets
+        assertEquals(listOf(10, 8, 10), sets.map { it.reps })
+        assertEquals(clock.millis(), sets[1].atMillis)
+        after(gym) { changeSet(today, benchPress.key, 0, null) }
+        assertFalse(gym.state.value.selectedPlan!!.exercises[0].isDone)
+    }
+
+    @Test
+    fun `the workout time can be corrected and measured again`() = runTest {
+        planMondays()
+        val gym = gym()
+        after(gym) { setAllDone(today) }
+        val estimated = gym.state.value.selectedPlan!!.calories!!
+        after(gym) { setMinutes(today, 60) }
+        assertEquals(60, gym.state.value.selectedPlan!!.minutes)
+        assertTrue(gym.state.value.selectedPlan!!.calories!! > estimated)
+        after(gym) { setMinutes(today, null) }
+        assertEquals(estimated, gym.state.value.selectedPlan!!.calories)
+    }
+
+    @Test
+    fun `days ticked before calories existed still show them`() = runTest {
+        repository.days.value = listOf(
+            SavedDay(today, "w1", "Old", chestDay.exercises.map { DayExercise(it, isDone = true) }),
+        )
+        assertTrue(gym().state.value.selectedPlan!!.calories!! > 0)
+    }
+
+    @Test
+    fun `history shows earlier sets of one exercise`() = runTest {
+        val bench = DayExercise(benchPress.withUsualTarget(), sets = listOf(set))
+        repository.days.value = listOf(
+            SavedDay(today.minusDays(7), null, "", listOf(bench)),
+            SavedDay(today, null, "", listOf(bench, DayExercise(plank.withUsualTarget(), isDone = true))),
+        )
+        fun history(key: String) =
+            ExerciseHistoryViewModel(SavedStateHandle(mapOf(ARG_EXERCISE to key)), auth, repository, clock)
+                .also { backgroundScope.launch { it.sessions.collect {} } }
+        val benchHistory = history(benchPress.key)
+        val plankHistory = history(plank.key)
+        runCurrent()
+        assertEquals(listOf(today, today.minusDays(7)), benchHistory.sessions.value!!.map { it.date })
+        assertEquals(0, plankHistory.sessions.value!!.size)
+    }
+
+    @Test
+    fun `typed sets are checked`() {
+        val bench = DayExercise(benchPress.withUsualTarget())
+        fun read(amount: String, weight: String, units: Units = Units.Metric) =
+            bench.readSet(SetInput(amount, weight), set, units)
+        assertEquals(LoggedSet(12, null, 42.5), read("12", "42,5"))
+        assertEquals(LoggedSet(12, null, null), read("12", ""))
+        assertEquals(LoggedSet(12, null, null), read("12", "0"))
+        // Shown as 88.2 lb. Unchanged, it stays exactly 40 kg.
+        assertEquals(40.0, read("12", "88.2", Units.Imperial)!!.weightKg!!, 0.0)
+        assertEquals(45.36, read("12", "100", Units.Imperial)!!.weightKg!!, 0.01)
+        listOf("" to "", "0" to "", "2.5" to "", "10" to "-1", "10" to "x", "10" to "1001").forEach { (reps, weight) ->
+            assertNull("$reps $weight", read(reps, weight))
+        }
+        val run = DayExercise(running.withUsualTarget())
+        val planned = LoggedSet(null, 600)
+        assertEquals(SetInput("10", ""), run.toInput(planned, Units.Metric))
+        assertEquals(1530, run.readSet(SetInput("25.5", ""), planned, Units.Metric)!!.seconds)
     }
 
     @Test

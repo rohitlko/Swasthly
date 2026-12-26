@@ -156,11 +156,13 @@ service cloud.firestore {
     // What was planned and done on a date. Without exercises, it's a rest day.
     function isGymDay(d, day) {
       return d.keys().hasAll(['day', 'name', 'exercises', 'updatedAt'])
-        && d.keys().hasOnly(['day', 'workoutId', 'name', 'exercises', 'updatedAt'])
+        && d.keys().hasOnly(['day', 'workoutId', 'name', 'exercises', 'minutes', 'calories', 'updatedAt'])
         && day.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$') && d.day == day
         && (!('workoutId' in d) || (d.workoutId is string && d.workoutId.size() <= 100))
         && d.name is string && d.name.size() <= 60
         && d.exercises is list && d.exercises.size() <= 30
+        && (!('minutes' in d) || (d.minutes is int && d.minutes >= 1 && d.minutes <= 600))
+        && (!('calories' in d) || (d.calories is int && d.calories >= 0 && d.calories <= 20000))
         && d.updatedAt == request.time;
     }
 

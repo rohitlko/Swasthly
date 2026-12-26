@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -40,6 +41,7 @@ import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.profile.Units
 import com.rohitlko.swasthly.domain.BodyPart
 import com.rohitlko.swasthly.domain.Equipment
+import com.rohitlko.swasthly.domain.LoggedSet
 import com.rohitlko.swasthly.domain.PlannedExercise
 import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.profile.formatNumber
@@ -172,8 +174,7 @@ internal fun PlannedExercise.targetText(units: Units): String {
     val seconds = seconds
     val reps = reps
     val amount = when {
-        seconds != null && seconds >= 60 && seconds % 60 == 0 -> stringResource(R.string.gym_minutes, seconds / 60)
-        seconds != null -> stringResource(R.string.gym_seconds, seconds)
+        seconds != null -> timeText(seconds)
         reps == null -> ""
         reps.first == reps.last -> stringResource(R.string.gym_reps, reps.first.toString())
         else -> stringResource(R.string.gym_reps, "${reps.first}–${reps.last}")
@@ -181,6 +182,32 @@ internal fun PlannedExercise.targetText(units: Units): String {
     val target = if (sets == 1) amount else stringResource(R.string.gym_sets_of, sets, amount)
     val weight = weightKg?.let { "${showWeight(it, units)} ${stringResource(units.weightUnit())}" }
     return listOfNotNull(target, weight).joinToString(" · ")
+}
+
+/** For example "45 s", "10 min" or "1 min 30 s". */
+@Composable
+internal fun timeText(seconds: Int): String {
+    val minutes = stringResource(R.string.gym_minutes, seconds / 60)
+    val rest = stringResource(R.string.gym_seconds, seconds % 60)
+    return if (seconds < 60) rest else if (seconds % 60 == 0) minutes else "$minutes $rest"
+}
+
+/** For example "10 reps at 40 kg". */
+@Composable
+internal fun LoggedSet.text(units: Units): String {
+    val amount = seconds?.let { timeText(it) } ?: pluralStringResource(R.plurals.gym_rep_count, reps ?: 0, reps ?: 0)
+    val weight = weightKg?.let { "${showWeight(it, units)} ${stringResource(units.weightUnit())}" } ?: return amount
+    return stringResource(R.string.gym_at_weight, amount, weight)
+}
+
+/** For example "3 × 10 reps at 40 kg" or "10, 9, 8 reps at 40 kg". */
+@Composable
+internal fun List<LoggedSet>.summary(units: Units): String {
+    val texts = map { it.text(units) }
+    if (size > 1 && texts.distinct().size == 1) return "$size × ${texts.first()}"
+    val hasOneWeight = map { it.weightKg }.distinct().size == 1
+    if (size == 1 || !hasOneWeight || any { it.reps == null }) return texts.joinToString()
+    return dropLast(1).joinToString("") { "${it.reps}, " } + texts.last()
 }
 
 @StringRes

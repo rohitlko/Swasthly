@@ -126,7 +126,7 @@ def doc(label,P,good_doc,good,wrong,canDelete):
     t(label+' no server time',w(time=False),False); t(label+' stranger delete',req('DELETE',B+'/'+P,tok('bob')),False)
     t(label+' delete',req('DELETE',B+'/'+P,a),canDelete)
 doc('gym day','users/alice/gymDays/2026-12-26',dict(day='2026-12-26',workoutId='w1',name='Legs',exercises=[{**ex,'isDone':True}]),
- {'rest':dict(workoutId=None,name='',exercises=[])},{'other date':dict(day='2026-12-27'),'31 exercises':dict(exercises=[ex]*31),'long name':dict(name='a'*61),'no exercises field':dict(exercises=None)},True)
+ {'rest':dict(workoutId=None,name='',exercises=[]),'logged':dict(exercises=[{**ex,'isDone':True,'logged':[dict(reps=10,weightKg=40.0,atMillis=1)]}],minutes=45,calories=210)},{'minutes 0':dict(minutes=0),'minutes 601':dict(minutes=601),'minutes text':dict(minutes='45'),'calories -1':dict(calories=-1),'calories 20001':dict(calories=20001),'other date':dict(day='2026-12-27'),'31 exercises':dict(exercises=[ex]*31),'long name':dict(name='a'*61),'no exercises field':dict(exercises=None)},True)
 t('gym day bad id',write('alice',dict(day='today',name='',exercises=[]),a,path='users/alice/gymDays/today'),False)
 t('gym days list',req('GET',B+'/users/alice/gymDays',a),True); t('gym days stranger list',req('GET',B+'/users/alice/gymDays',tok('bob')),False)
 doc('gym plan','users/alice/settings/gym',dict(plans=[{'from':'2026-12-26','days':{'1':'w1'}}]),{'empty':dict(plans=[])},{'101 plans':dict(plans=[{'from':'2026-12-26'}]*101),'text plans':dict(plans='x')},False)

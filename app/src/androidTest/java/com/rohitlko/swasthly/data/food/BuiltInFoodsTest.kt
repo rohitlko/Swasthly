@@ -46,6 +46,35 @@ class BuiltInFoodsTest {
     }
 
     @Test
+    fun dryStaplesForRecipesAreFound() = runBlocking {
+        val expected = mapOf(
+            "lentils" to "Lentils, dry",
+            "dry lentils" to "Lentils, dry",
+            "masoor dal" to "Masoor dal (red lentils), dry",
+            "toor dal" to "Toor dal (pigeon peas), dry",
+            "arhar" to "Toor dal (pigeon peas), dry",
+            "moong" to "Moong dal (mung beans), dry",
+            "urad dal" to "Urad dal (black gram), dry",
+            "chana dal" to "Chickpeas (chana), dry",
+            "rajma" to "Kidney beans (rajma), dry",
+            "raw rice" to "Rice, white, dry",
+            "atta" to "Atta (whole wheat flour)",
+            "maida" to "Maida (white wheat flour)",
+            "besan" to "Chickpea flour (besan)",
+            "sooji" to "Semolina (sooji), dry",
+            "sabudana" to "Tapioca pearls (sabudana), dry",
+        )
+        expected.forEach { (query, name) ->
+            val results = foods.search(query).map { it.name }
+            assertTrue("$query gave ${results.take(8)}", name in results.take(8))
+        }
+        assertEquals("Atta (whole wheat flour)", foods.search("atta").first().name)
+        val lentils = foods.find("usda:172420")!!
+        assertEquals(352.0, lentils.per100g!!.calories, 0.0)
+        assertEquals(listOf("1 cup", "1 tablespoon"), lentils.portions.map { it.label })
+    }
+
+    @Test
     fun aFoodHasNutrientsAndPortions() = runBlocking {
         val banana = foods.find("usda:63107010")!!
         assertEquals("Banana, raw", banana.name)

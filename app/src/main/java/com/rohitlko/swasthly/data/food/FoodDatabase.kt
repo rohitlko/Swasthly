@@ -43,7 +43,7 @@ interface FoodDao {
     suspend fun portions(foodId: Int): List<PortionRow>
 }
 
-@Database(entities = [FoodRow::class, PortionRow::class], version = 1, exportSchema = false)
+@Database(entities = [FoodRow::class, PortionRow::class], version = 3, exportSchema = false)
 abstract class FoodDatabase : RoomDatabase() {
     abstract fun foodDao(): FoodDao
 }

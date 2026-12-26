@@ -36,7 +36,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.profile.Profile
 import com.rohitlko.swasthly.data.profile.Units
-import com.rohitlko.swasthly.ui.account.PrivacyPolicyButton
 import com.rohitlko.swasthly.ui.components.IconAction
 import com.rohitlko.swasthly.ui.profile.showWeight
 import com.rohitlko.swasthly.ui.profile.text
@@ -52,6 +51,7 @@ fun HomeScreen(
     onEditProfile: () -> Unit,
     onOpenReminders: () -> Unit,
     onOpenProgress: () -> Unit,
+    onOpenPrivacy: () -> Unit,
     onDeleteAccount: () -> Unit,
     onLogOut: () -> Unit,
     cards: @Composable () -> Unit,
@@ -123,6 +123,10 @@ fun HomeScreen(
                     showsAccount = false
                     onOpenReminders()
                 },
+                onOpenPrivacy = {
+                    showsAccount = false
+                    onOpenPrivacy()
+                },
                 onDeleteAccount = {
                     showsAccount = false
                     onDeleteAccount()
@@ -139,6 +143,7 @@ private fun Account(
     profile: Profile,
     onEditProfile: () -> Unit,
     onOpenReminders: () -> Unit,
+    onOpenPrivacy: () -> Unit,
     onDeleteAccount: () -> Unit,
     onLogOut: () -> Unit,
 ) {
@@ -161,7 +166,7 @@ private fun Account(
         FilledTonalButton(onOpenReminders, Modifier.fillMaxWidth()) { Text(stringResource(R.string.reminders_title)) }
         TextButton(onLogOut) { Text(stringResource(R.string.logout_button)) }
         HorizontalDivider()
-        PrivacyPolicyButton()
+        TextButton(onOpenPrivacy) { Text(stringResource(R.string.privacy_title)) }
         TextButton(onDeleteAccount) {
             Text(stringResource(R.string.delete_title), color = MaterialTheme.colorScheme.error)
         }

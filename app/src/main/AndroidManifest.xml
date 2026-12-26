@@ -51,6 +51,10 @@
                 <action android:name="android.intent.action.TIME_SET" />
             </intent-filter>
         </receiver>
+        <!-- Crash reports are only sent after the user turned them on. -->
+        <meta-data
+            android:name="firebase_crashlytics_collection_enabled"
+            android:value="false" />
         <!-- Lets Google Play download the barcode scanner together with the app. -->
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"

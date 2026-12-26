@@ -16,6 +16,7 @@ import com.rohitlko.swasthly.data.account.DeletionState
 import com.rohitlko.swasthly.domain.ReminderKind
 import com.rohitlko.swasthly.ui.account.ConsentScreen
 import com.rohitlko.swasthly.ui.account.DeleteAccountScreen
+import com.rohitlko.swasthly.ui.account.PrivacyScreen
 import com.rohitlko.swasthly.ui.account.WithAccountDeletion
 import com.rohitlko.swasthly.ui.auth.LoginScreen
 import com.rohitlko.swasthly.ui.auth.ResetPasswordScreen
@@ -48,6 +49,7 @@ private const val HABITS = "habits"
 private const val REMINDERS = "reminders"
 private const val PROGRESS = "progress"
 private const val DELETE_ACCOUNT = "delete_account"
+private const val PRIVACY = "privacy"
 private const val WEIGHT_CALENDAR = "weight_calendar"
 private const val EDIT_PROFILE = "edit_profile"
 private const val RESET_PASSWORD = "reset_password"
@@ -117,6 +119,7 @@ private fun LoggedInNavigation(
                 onEditProfile = { navController.navigate(EDIT_PROFILE) { launchSingleTop = true } },
                 onOpenReminders = openReminders,
                 onOpenProgress = { navController.navigate(PROGRESS) { launchSingleTop = true } },
+                onOpenPrivacy = { navController.navigate(PRIVACY) { launchSingleTop = true } },
                 onDeleteAccount = { navController.navigate(DELETE_ACCOUNT) { launchSingleTop = true } },
                 onLogOut = onLogOut,
                 cards = {
@@ -147,6 +150,9 @@ private fun LoggedInNavigation(
         }
         composable(HABITS) {
             HabitsScreen(onBack = { navController.popBackStack(HOME, inclusive = false) })
+        }
+        composable(PRIVACY) {
+            PrivacyScreen(onBack = { navController.popBackStack(PRIVACY, inclusive = true) })
         }
         composable(DELETE_ACCOUNT) {
             DeleteAccountScreen(

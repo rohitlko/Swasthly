@@ -14,6 +14,8 @@ class FakeAccountData : AccountData {
         return accepts
     }
 
+    override suspend fun readAll(userId: String) = if (accepts) mapOf("profile" to mapOf("user" to userId)) else null
+
     override suspend fun deleteAll(userId: String): Boolean {
         if (accepts) deleted += userId
         return accepts

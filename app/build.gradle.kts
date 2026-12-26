@@ -1,10 +1,19 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     alias(libs.plugins.google.services)
+    alias(libs.plugins.crashlytics)
 }
+
+// The key and its password stay outside the project, so they can't get into Git.
+// tools/create_upload_key.sh makes them. Without them, the release build isn't signed.
+val uploadKey = File(System.getProperty("user.home"), "Swasthly-private/upload-key.properties")
+    .takeIf { it.exists() }
+    ?.let { file -> Properties().apply { file.inputStream().use { load(it) } } }
 
 android {
     namespace = "com.rohitlko.swasthly"
@@ -22,8 +31,20 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        uploadKey?.let { key ->
+            create("upload") {
+                storeFile = File(key.getProperty("storeFile"))
+                storePassword = key.getProperty("password")
+                keyAlias = key.getProperty("alias")
+                keyPassword = key.getProperty("password")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("upload")
             optimization {
                 enable = true
             }
@@ -64,6 +85,7 @@ dependencies {
     implementation(libs.code.scanner)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
+    implementation(libs.firebase.crashlytics)
     implementation(libs.firebase.firestore)
     implementation(libs.kotlinx.coroutines.play.services)
     testImplementation(libs.junit)

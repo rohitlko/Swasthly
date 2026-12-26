@@ -16,3 +16,7 @@
 -keep class androidx.credentials.playservices.** {
   *;
 }
+
+# Crash reports need the line numbers. The real file names stay in the mapping file.
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile

@@ -20,13 +20,13 @@ private const val COMPUTER = "10.0.2.2"
 private const val PORT = 8098
 
 /**
- * Deletes from a test database on this computer, never from the real one. Skipped if it isn't
+ * Reads and deletes from a test database on this computer, never from the real one. Skipped if it isn't
  * running. See CLAUDE.md for how to start it.
  */
 class AccountDataTest {
 
     @Test
-    fun deletesEverythingOfOneUserOnly() {
+    fun copiesAndDeletesEverythingOfOneUserOnly() {
         assumeTrue("The test database isn't running", isRunning())
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val options = FirebaseOptions.Builder()
@@ -43,6 +43,12 @@ class AccountDataTest {
                 (COLLECTIONS - "foodLog").forEach { fill(user.collection(it), 3) }
                 SETTINGS.forEach { Tasks.await(user.collection("settings").document(it).set(mapOf("x" to 1))) }
             }
+
+            val copy = runBlocking { FirestoreAccountData(firestore).readAll("me") }!!
+            assertEquals(mapOf("x" to 1L), copy["profile"])
+            assertEquals(SETTINGS.toSet(), (copy["settings"] as Map<*, *>).keys)
+            assertEquals(650, (copy["foodLog"] as Map<*, *>).size)
+            (COLLECTIONS - "foodLog").forEach { assertEquals(it, 3, (copy[it] as Map<*, *>).size) }
 
             assertTrue(runBlocking { FirestoreAccountData(firestore).deleteAll("me") })
 

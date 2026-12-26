@@ -4,6 +4,7 @@ import com.rohitlko.swasthly.data.auth.AuthError
 import com.rohitlko.swasthly.data.auth.AuthUser
 import com.rohitlko.swasthly.data.auth.FakeAuthRepository
 import com.rohitlko.swasthly.data.auth.FakeGoogleSignIn
+import com.rohitlko.swasthly.data.settings.FakeCrashReports
 import com.rohitlko.swasthly.domain.ReminderKind
 import com.rohitlko.swasthly.domain.ReminderSettings
 import com.rohitlko.swasthly.reminders.FakeReminderAlarms
@@ -14,6 +15,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 import java.io.File
@@ -27,9 +29,10 @@ class AccountDeletionTest {
     private val data = FakeAccountData()
     private val store = FakeReminderStore().apply { save("me", ReminderSettings(on = setOf(ReminderKind.Water))) }
     private val google = FakeGoogleSignIn()
+    private val crashes = FakeCrashReports(isOn = true)
 
     private fun TestScope.deletion() =
-        AccountDeletion(auth, data, Reminders(auth, store, FakeReminderAlarms(), Clock.systemUTC()), google, this)
+        AccountDeletion(auth, data, Reminders(auth, store, FakeReminderAlarms(), Clock.systemUTC()), google, crashes, this)
 
     @Test
     fun `deletes the data, then the login, then what's on the phone`() = runTest {
@@ -42,6 +45,7 @@ class AccountDeletionTest {
         assertNull(auth.user.value)
         assertEquals(ReminderSettings(), store.load("me"))
         assertEquals(1, google.timesForgotten)
+        assertFalse(crashes.isOn)
         deletion.dismiss()
         assertEquals(DeletionState.Idle, deletion.state.value)
     }

@@ -15,7 +15,7 @@ Kotlin, Jetpack Compose, Material 3, MVVM, Hilt, Firebase Auth, Firestore (EU re
 - Target the API level Play currently requires.
 
 ## Steps (strictly one at a time)
-Current: step 17a (design polish) done. Next: step 17b, crash reporting, signing key and release check (show a plan and wait for the OK first). Then 17c, Play Store.
+Current: step 17b (crash reports, data download, signing, release check) done. Next: step 17c, Play Store account, forms, testers and launch (show a plan and wait for the OK first).
 
 1. Email login: sign up, log in, log out (include only the setup this needs: Git, Hilt, Firebase, basic theme)
 2. Password reset and email verification
@@ -77,3 +77,8 @@ Health Connect, home screen widget, Claude meal logging through a server, Home A
 - `AccountDataTest` is SKIPPED (and still says OK) unless a test database runs on this computer: same jar as the rules test, `--host 127.0.0.1 --port 8098 --project_id demo-swasthly`, without `--rules`. Run it on an idle machine.
 - Consent: `users/{userId}/settings/consent` (`version`, `updatedAt`). Raise `CONSENT_VERSION` in `AccountData.kt` when everyone has to agree again.
 - Web pages: `web/public`, for Firebase Hosting (`swasthly.web.app`). The user chose the developer name and public contact email shown there. `firebase.json` refuses to publish pages with a `{{gap}}`. They are online. Publish changes with `firebase deploy --only hosting --project swasthly` (installed with Homebrew, the user is logged in), and ask the user before putting anything online. Keep the privacy policy true: update it when a step saves or sends something new (crash reporting in step 17).
+- Crash reports: Firebase Crashlytics, off until the user turns it on (`data/settings/CrashReports.kt`), and off again after logging out or deleting the account. Never add user IDs, emails or health data to a report, also not in the text of an exception. Never switch on "heap dump collection" in the Firebase console: it uploads the app's memory, which holds health data. Every release build sends its mapping file to Firebase, so crashes show real names and lines.
+- "Download my data": `FirestoreAccountData.readAll` and `data/account/DataExport.kt`. It uses the same lists as account deletion, so a new collection is included by itself.
+- Signing: `tools/create_upload_key.sh` (the user runs it) puts the upload key and its password in `~/Swasthly-private`, outside the project. Never read, print or copy `upload-key.properties` or the key. With the key, `./gradlew :app:bundleRelease` makes the signed file for Play; without it, release builds are unsigned.
+- `~/Swasthly-private` also has private GDPR drafts (data record, risk assessment, leak plan). Keep them out of Git and update them when the app saves or sends something new.
+- Raise `versionCode` for every upload to Play.

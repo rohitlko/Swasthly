@@ -586,6 +586,16 @@
     <string name="progress_habit_legend_free">Not planned</string>
     <string name="progress_note">Averages leave out today and days without anything logged. Past days are compared with your target and goal of today.</string>
 
+    <string name="privacy_title">Privacy and data</string>
+    <string name="download_title">Download my data</string>
+    <string name="download_text">Save a copy of everything in your account as one file. It contains health data, so keep it somewhere only you can open.</string>
+    <string name="download_button">Download</string>
+    <string name="download_busy">Working on it…</string>
+    <string name="download_saved">Your data is saved.</string>
+    <string name="download_failed">Couldn\'t save your data. Please check your internet connection and try again.</string>
+    <string name="crash_title">Send crash reports</string>
+    <string name="crash_text">If the app crashes, it tells us where in the app and on which kind of phone. Your name, email and health data aren\'t added.</string>
+    <string name="consent_crashes">Optional: also send crash reports, so problems get fixed. You can change this later.</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="signup_privacy">The privacy policy explains what is saved and why.</string>
     <string name="error_other_google_account">That\'s a different Google account. Please choose the one you use for Swasthly.</string>

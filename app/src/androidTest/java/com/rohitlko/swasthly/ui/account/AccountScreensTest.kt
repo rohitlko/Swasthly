@@ -6,6 +6,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -47,15 +49,38 @@ class AccountScreensTest {
     fun consentCanBeRefused() {
         compose.setContent {
             SwasthlyTheme {
-                ConsentScreen(true, { pressed = "agree" }, { pressed = "delete" }, { pressed = "log out" })
+                ConsentScreen(true, { pressed = "agree $it" }, { pressed = "delete" }, { pressed = "log out" })
             }
         }
         compose.onNodeWithText("Privacy policy").performScrollTo().assertIsDisplayed()
         mapOf(
-            "I agree to saving my health data" to "agree", "Not now, log out" to "log out", "Delete account" to "delete",
+            "I agree to saving my health data" to "agree false", "Not now, log out" to "log out", "Delete account" to "delete",
         ).forEach { (text, result) ->
             compose.onNodeWithText(text).performScrollTo().performClick()
             assertEquals(result, pressed)
         }
+        compose.onNodeWithText("Optional: also send", substring = true).performScrollTo().performClick()
+        compose.onNodeWithText("I agree to saving my health data").performScrollTo().performClick()
+        assertEquals("agree true", pressed)
+    }
+
+    @Test
+    fun dataCanBeDownloadedAndCrashReportsTurnedOn() {
+        var privacy by mutableStateOf(PrivacyState(sendsCrashReports = false))
+        compose.setContent {
+            SwasthlyTheme {
+                PrivacyContent(
+                    privacy, { privacy = privacy.copy(sendsCrashReports = it) },
+                    { privacy = privacy.copy(download = Download.Loading) }, {},
+                )
+            }
+        }
+        compose.onNodeWithText("Send crash reports").performScrollTo().assertIsOff().performClick().assertIsOn()
+        compose.onNodeWithText("Download").performScrollTo().performClick()
+        compose.onNodeWithText("Working on it…").assertIsNotEnabled()
+        privacy = privacy.copy(download = Download.Saved)
+        compose.onNodeWithText("Your data is saved.").performScrollTo().assertIsDisplayed()
+        privacy = privacy.copy(download = Download.Failed)
+        compose.onNodeWithText("Couldn't save your data", substring = true).performScrollTo().assertIsDisplayed()
     }
 }

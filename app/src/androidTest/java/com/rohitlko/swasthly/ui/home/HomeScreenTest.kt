@@ -56,6 +56,7 @@ class HomeScreenTest {
                 onEditProfile = { opened = "profile" },
                 onOpenReminders = { opened = "reminders" },
                 onOpenProgress = { opened = "progress" },
+                onOpenPrivacy = { opened = "privacy" },
                 onDeleteAccount = { opened = "delete" },
                 onLogOut = { opened = "log out" },
             ) {
@@ -129,5 +130,8 @@ class HomeScreenTest {
         assertEquals("log out", opened)
         compose.onNodeWithText("Edit profile").performClick()
         assertEquals("profile", opened)
+        compose.onNodeWithContentDescription("Profile and account").performClick()
+        compose.onNodeWithText("Privacy and data").performScrollTo().performClick()
+        assertEquals("privacy", opened)
     }
 }

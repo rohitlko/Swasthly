@@ -12,6 +12,7 @@ import com.rohitlko.swasthly.data.auth.GoogleSignIn
 import com.rohitlko.swasthly.data.profile.Profile
 import com.rohitlko.swasthly.data.profile.ProfileRepository
 import com.rohitlko.swasthly.data.profile.ProfileStatus
+import com.rohitlko.swasthly.data.settings.CrashReports
 import com.rohitlko.swasthly.reminders.Reminders
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -49,6 +50,7 @@ class SessionViewModel @Inject constructor(
     private val reminders: Reminders,
     private val accountData: AccountData,
     private val accountDeletion: AccountDeletion,
+    private val crashReports: CrashReports,
 ) : ViewModel() {
 
     private val retries = MutableStateFlow(0)
@@ -69,13 +71,15 @@ class SessionViewModel @Inject constructor(
 
     fun logOut() {
         reminders.turnOff()
+        crashReports.turn(on = false) // The next person on this phone decides for themselves.
         authRepository.logOut()
         viewModelScope.launch { googleSignIn.forgetAccount() }
     }
 
-    fun agree() {
+    fun agree(sendsCrashReports: Boolean) {
         val userId = authRepository.user.value?.id ?: return
         hasConsentFailed.value = false
+        crashReports.turn(sendsCrashReports)
         viewModelScope.launch { hasConsentFailed.value = !accountData.giveConsent(userId) }
     }
 

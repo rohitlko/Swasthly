@@ -10,6 +10,7 @@ import com.rohitlko.swasthly.data.auth.FakeGoogleSignIn
 import com.rohitlko.swasthly.data.profile.FakeProfileRepository
 import com.rohitlko.swasthly.data.profile.ProfileStatus
 import com.rohitlko.swasthly.data.profile.testProfile
+import com.rohitlko.swasthly.data.settings.FakeCrashReports
 import com.rohitlko.swasthly.domain.ReminderKind
 import com.rohitlko.swasthly.domain.ReminderSettings
 import com.rohitlko.swasthly.reminders.FakeReminderAlarms
@@ -25,6 +26,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -42,6 +44,7 @@ class SessionViewModelTest {
     private val deletionScope = TestScope()
     private val reminderStore = FakeReminderStore()
     private val alarms = FakeReminderAlarms()
+    private val crashes = FakeCrashReports()
 
     @Before
     fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
@@ -51,8 +54,8 @@ class SessionViewModelTest {
 
     private fun session(user: AuthUser?) = FakeAuthRepository(user).let {
         val reminders = Reminders(it, reminderStore, alarms, Clock.systemUTC())
-        val deletion = AccountDeletion(it, accountData, reminders, googleSignIn, deletionScope)
-        it to SessionViewModel(it, googleSignIn, profiles, reminders, accountData, deletion)
+        val deletion = AccountDeletion(it, accountData, reminders, googleSignIn, crashes, deletionScope)
+        it to SessionViewModel(it, googleSignIn, profiles, reminders, accountData, deletion, crashes)
     }
 
     @Test
@@ -73,13 +76,14 @@ class SessionViewModelTest {
                 profiles.status.emit(status)
                 advanceUntilIdle()
                 assertEquals(SessionState.NeedsConsent(me, hasFailed = false), viewModel.state.value)
-                viewModel.agree()
+                viewModel.agree(sendsCrashReports = true)
                 advanceUntilIdle()
                 assertEquals(SessionState.NeedsConsent(me, hasFailed = true), viewModel.state.value)
                 accountData.accepts = true
-                viewModel.agree()
+                viewModel.agree(sendsCrashReports = true)
                 advanceUntilIdle()
                 assertEquals(afterwards, viewModel.state.value)
+                assertTrue(crashes.isOn)
             }
     }
 
@@ -99,8 +103,8 @@ class SessionViewModelTest {
     fun `while deleting, nothing else is shown`() = runTest {
         val auth = FakeAuthRepository(me).apply { linkOpened = true }
         val reminders = Reminders(auth, reminderStore, alarms, Clock.systemUTC())
-        val deletion = AccountDeletion(auth, accountData, reminders, googleSignIn, deletionScope)
-        val viewModel = SessionViewModel(auth, googleSignIn, profiles, reminders, accountData, deletion)
+        val deletion = AccountDeletion(auth, accountData, reminders, googleSignIn, crashes, deletionScope)
+        val viewModel = SessionViewModel(auth, googleSignIn, profiles, reminders, accountData, deletion, crashes)
         profiles.status.emit(ProfileStatus.Found(testProfile))
         advanceUntilIdle()
         deletion.start()
@@ -116,11 +120,13 @@ class SessionViewModelTest {
     }
 
     @Test
-    fun `logging out turns reminders off`() = runTest {
+    fun `logging out turns reminders and crash reports off`() = runTest {
         val (_, viewModel) = session(me)
         reminderStore.save(me.id, ReminderSettings(on = setOf(ReminderKind.Water)))
+        crashes.turn(on = true)
         viewModel.logOut()
         advanceUntilIdle()
+        assertFalse(crashes.isOn)
 
         assertEquals(ReminderSettings(), reminderStore.load(me.id))
         assertEquals(1, alarms.hidden)

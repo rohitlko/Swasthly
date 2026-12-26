@@ -431,6 +431,7 @@
     <string name="water_amount_oz">%1$,d fl oz</string>
     <string name="water_add_ml">+%1$d ml</string>
     <string name="water_add_oz">+%1$d fl oz</string>
+    <string name="water_of_goal">of %1$s</string>
     <string name="water_other">Other amount</string>
     <string name="water_undo">Undo</string>
     <string name="water_change_goal">Change goal</string>

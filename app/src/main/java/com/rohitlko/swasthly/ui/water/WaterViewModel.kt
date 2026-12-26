@@ -20,11 +20,13 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.LocalDate
+import java.time.YearMonth
 import javax.inject.Inject
 
 data class WaterState(
@@ -38,11 +40,13 @@ data class WaterState(
     @StringRes val error: Int? = null,
 )
 
-/** For the calendar. */
-data class WaterMonth(
+/** For the calendar and the last seven days. */
+data class WaterDays(
+    /** Days with a drink, from every month opened so far, so a month sliding away keeps its rings. */
+    val totals: Map<LocalDate, Int> = emptyMap(),
+    /** Both are about the newest month. */
     val isLoading: Boolean = true,
-    /** Days with a drink. Null while loading, or if loading failed. */
-    val totals: Map<LocalDate, Int>? = null,
+    val hasFailed: Boolean = false,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -88,18 +92,36 @@ class WaterViewModel @Inject constructor(
             .combine(shown) { state, shown -> if (state.shown.day == shown.day) state.copy(shown = shown) else state }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WaterState(shown.value))
 
-    /** Only loaded while the calendar's page is open. */
-    val month: StateFlow<WaterMonth> =
-        combine(authRepository.user, shown) { user, shown -> user?.id to shown.month }
+    /** The calendar's month. Like [week], only loaded while the water page is open. */
+    val month: StateFlow<WaterDays> = daysOf { it.month }
+
+    /** The month of the chosen day, with the six days before it. */
+    val week: StateFlow<WaterDays> = daysOf { YearMonth.from(it.day) }
+
+    /** Asks for the same days for the same month, so Firestore reads them only once. */
+    private fun daysOf(monthOf: (ShownDay) -> YearMonth): StateFlow<WaterDays> =
+        authRepository.user.map { it?.id }
             .distinctUntilChanged()
-            .flatMapLatest { (userId, month) ->
-                if (userId == null) return@flatMapLatest flowOf(WaterMonth())
-                val days = calendarOf(month)
-                waterRepository.observeTotals(userId, days.first(), days.last())
-                    .map { WaterMonth(isLoading = false, totals = it) }
-                    .onStart { emit(WaterMonth()) }
+            .flatMapLatest { userId ->
+                if (userId == null) return@flatMapLatest flowOf(WaterDays())
+                shown.map(monthOf)
+                    .distinctUntilChanged()
+                    .flatMapLatest { month ->
+                        val calendar = calendarOf(month)
+                        val first = minOf(calendar.first(), month.atDay(1).minusDays(6))
+                        val last = calendar.last()
+                        waterRepository.observeTotals(userId, first, last)
+                            .map { totals ->
+                                { days: WaterDays ->
+                                    if (totals == null) days.copy(isLoading = false, hasFailed = true)
+                                    else WaterDays(days.totals.filterKeys { it !in first..last } + totals, isLoading = false)
+                                }
+                            }
+                            .onStart { emit { it.copy(isLoading = true, hasFailed = false) } }
+                    }
+                    .scan(WaterDays()) { days, change -> change(days) }
             }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WaterMonth())
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WaterDays())
 
     /** Call when the app is opened again: it may be a new day. */
     fun refreshDay() {

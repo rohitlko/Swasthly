@@ -21,3 +21,6 @@ fun mlToShown(ml: Int, units: Units): Int =
 
 fun shownToMl(amount: Double, units: Units): Int =
     (if (units == Units.Metric) amount else amount * ML_PER_US_FLUID_OUNCE).roundToInt()
+
+/** True only for the change that takes the day to its goal, not for more water after it. */
+fun reachesWaterGoal(beforeMl: Int, afterMl: Int, goalMl: Int): Boolean = goalMl in (beforeMl + 1)..afterMl

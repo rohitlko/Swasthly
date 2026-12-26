@@ -8,6 +8,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -59,6 +60,14 @@ internal fun RollingNumber(value: Int, modifier: Modifier = Modifier, content: @
     modifier = modifier,
     label = "number",
 ) { content(it) }
+
+/** [value], counting up or down to it when it changes. */
+@Composable
+internal fun countingTo(value: Int, startsAtZero: Boolean = false): Int {
+    var target by remember { mutableIntStateOf(if (startsAtZero) 0 else value) }
+    LaunchedEffect(value) { target = value }
+    return animateIntAsState(target, tween(800), label = "count").value
+}
 
 /** Gets a little bigger for a moment when [value] grows. */
 @Composable

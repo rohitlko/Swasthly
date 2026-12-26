@@ -88,12 +88,12 @@ class WaterCardTest {
 
     @Test
     fun anOlderDayCanBeCorrected() {
-        val month = WaterMonth(isLoading = false, totals = mapOf(today.minusDays(3) to 1_000, today.minusDays(4) to 2_000))
+        val month = WaterDays(isLoading = false, totals = mapOf(today.minusDays(3) to 1_000, today.minusDays(4) to 2_000))
         compose.setContent {
             SwasthlyTheme {
                 WaterContent(
-                    state = state, month = month, suggestedGoalMl = 2_500, units = Units.Metric,
-                    onChoose = { state = state.copy(shown = state.shown.choose(it), totalMl = month.totals!![it] ?: 0) },
+                    state = state, month = month, week = month, suggestedGoalMl = 2_500, units = Units.Metric,
+                    onChoose = { state = state.copy(shown = state.shown.choose(it), totalMl = month.totals[it] ?: 0) },
                     onMoveMonth = {}, onAdd = {}, onUndo = {}, onGoalChange = {}, onBack = {},
                     onTotalChange = { state = state.copy(totalMl = it) },
                 )
@@ -102,7 +102,13 @@ class WaterCardTest {
         compose.onNodeWithContentDescription("Show calendar").performClick()
         sees("Average 1,500 ml on 2 days with water")
         compose.onNodeWithContentDescription("Tuesday, 22 December: 1,000 ml").performClick()
-        compose.onNodeWithText("Tue, 22 December").performScrollTo().assertIsDisplayed()
+        sees("Tue, 22 December")
+        // The rings below the glass go to a day too.
+        compose.onNodeWithContentDescription("Mon, 21 December: 2,000 ml").performScrollTo().performClick()
+        sees("Mon, 21 December")
+        compose.onNodeWithText("2,000 of 2,500 ml").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Next day").performClick()
+        sees("Tue, 22 December")
         compose.onNodeWithText("Correct total").performScrollTo().performClick()
         compose.onNode(hasSetTextAction()).performTextReplacement("2600")
         click("Save")

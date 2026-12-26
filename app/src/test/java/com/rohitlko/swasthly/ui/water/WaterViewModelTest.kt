@@ -158,10 +158,30 @@ class WaterViewModelTest {
         backgroundScope.launch { viewModel.month.collect {} }
         act { choose(day.minusMonths(1)) }
         act { add(750) }
-        assertEquals(mapOf(day.minusMonths(1) to 750), viewModel.month.value.totals)
+        assertEquals(WaterDays(mapOf(day.minusMonths(1) to 750), isLoading = false), viewModel.month.value)
         act { moveMonth(1) }
         assertEquals(day.minusMonths(1), viewModel.state.value.shown.day)
-        assertEquals(emptyMap<LocalDate, Int>(), viewModel.month.value.totals)
+        // The month that slides away keeps its rings.
+        assertEquals(WaterDays(mapOf(day.minusMonths(1) to 750), isLoading = false), viewModel.month.value)
+    }
+
+    @Test
+    fun `the week follows the chosen day, also into the month before`() = runTest {
+        open()
+        backgroundScope.launch { viewModel.week.collect {} }
+        val first = LocalDate.of(2026, 12, 1)
+        act { choose(first.minusDays(6)) }
+        act { add(500) }
+        act { choose(first) }
+        assertEquals(500, viewModel.week.value.totals[first.minusDays(6)])
+        act { add(250) }
+        assertEquals(250, viewModel.week.value.totals[first])
+        // Browsing the calendar changes nothing here.
+        val before = viewModel.week.value
+        act { moveMonth(-3) }
+        assertEquals(before, viewModel.week.value)
+        act { undo() }
+        assertEquals(0, viewModel.week.value.totals[first] ?: 0)
     }
 
     @Test

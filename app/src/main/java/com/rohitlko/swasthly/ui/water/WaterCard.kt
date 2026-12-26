@@ -1,6 +1,7 @@
 package com.rohitlko.swasthly.ui.water
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -48,6 +49,7 @@ import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.components.AppCard
 import com.rohitlko.swasthly.ui.components.OpeningCardTitle
 import com.rohitlko.swasthly.ui.components.Tag
+import com.rohitlko.swasthly.ui.components.countingTo
 import com.rohitlko.swasthly.ui.profile.parseNumber
 
 @Composable
@@ -83,11 +85,15 @@ fun WaterCard(
     onOpen: (() -> Unit)? = null,
     /** On the water page, a day's total can be corrected. */
     onTotalChange: ((Int) -> Unit)? = null,
+    /** The days below the glass on the water page. */
+    week: @Composable () -> Unit = {},
 ) {
     var dialog by remember { mutableStateOf<WaterDialog?>(null) }
     val isMetric = units == Units.Metric
     val goalMl = state.customGoalMl ?: suggestedGoalMl
     val total = state.totalMl
+    // Today keeps a simple bar.
+    val isPage = onOpen == null
 
     AppCard(onClick = onOpen) {
         Column(
@@ -98,50 +104,60 @@ fun WaterCard(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (onOpen != null) OpeningCardTitle(R.string.water_title)
-            if (total == null) {
+            if (total == null && !(isPage && state.isLoading)) {
                 if (state.isLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
                 else FormError(R.string.water_error_load)
                 return@Column
             }
-            Text(
-                text = stringResource(
-                    if (isMetric) R.string.water_progress_ml else R.string.water_progress_oz,
-                    mlToShown(total, units),
-                    mlToShown(goalMl, units),
-                ),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            val isReached = total >= goalMl
-            val progress by animateFloatAsState((total / goalMl.toFloat()).coerceIn(0f, 1f), label = "water")
-            LinearProgressIndicator(
-                progress = { progress },
-                drawStopIndicator = {},
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(12.dp),
-            )
-            if (isReached) {
+            // The page keeps the water of the day before while another day loads, so nothing jumps.
+            val known = remember { intArrayOf(0) }
+            if (total != null) known[0] = total
+            val shownMl = known[0]
+            val isReached = shownMl >= goalMl
+            val description = @Composable { shown: Int ->
+                stringResource(
+                    if (isMetric) R.string.water_progress_ml else R.string.water_progress_oz, shown, mlToShown(goalMl, units),
+                )
+            }
+            if (isPage) {
+                WaterGlass(shownMl, goalMl, units, isLoading = total == null, description(mlToShown(shownMl, units)))
+            } else {
+                Text(
+                    text = description(countingTo(mlToShown(shownMl, units))),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                val progress by animateFloatAsState((shownMl / goalMl.toFloat()).coerceIn(0f, 1f), label = "water")
+                LinearProgressIndicator(
+                    progress = { progress },
+                    drawStopIndicator = {},
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(12.dp),
+                )
+            }
+            AnimatedVisibility(isReached) {
                 val text = if (state.shown.isToday) R.string.water_reached else R.string.water_reached_day
                 Tag(stringResource(text), isAccent = true)
             }
             val haptics = LocalHapticFeedback.current
-            // Only when a drink reaches the goal, not when the card opens.
-            var wasReached by remember(state.shown.day) { mutableStateOf(isReached) }
-            LaunchedEffect(state.shown.day, isReached) {
-                if (isReached && !wasReached) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+            // Only when a drink reaches the goal, not when the card or another day opens.
+            var wasReached by remember(state.shown.day) { mutableStateOf<Boolean?>(null) }
+            LaunchedEffect(state.shown.day, total == null, isReached) {
+                if (total == null) return@LaunchedEffect
+                if (isReached && wasReached == false) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                 wasReached = isReached
             }
+            week()
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                 // A glass and a bottle.
                 (if (isMetric) listOf(250, 500) else listOf(8, 16)).forEach { amount ->
-                    FilledTonalButton(onClick = { onAdd(shownToMl(amount.toDouble(), units)) }) {
-                        Text(
-                            stringResource(
-                                if (isMetric) R.string.water_add_ml else R.string.water_add_oz,
-                                amount,
-                            ),
-                        )
+                    val text = stringResource(if (isMetric) R.string.water_add_ml else R.string.water_add_oz, amount)
+                    val add = { onAdd(shownToMl(amount.toDouble(), units)) }
+                    when {
+                        !isPage -> FilledTonalButton(add) { Text(text) }
+                        amount == 250 || amount == 8 -> DrinkButton(text, R.drawable.ic_glass, add)
+                        else -> DrinkButton(text, R.drawable.ic_bottle, add)
                     }
                 }
                 TextButton(onClick = { dialog = WaterDialog.Drink }) {

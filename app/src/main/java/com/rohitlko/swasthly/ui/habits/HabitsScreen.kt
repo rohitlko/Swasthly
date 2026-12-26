@@ -130,7 +130,6 @@ fun HabitsContent(
                             },
                             onChoose = onChoose,
                             onMoveMonth = onMoveMonth,
-                            slides = true,
                         )
                         StreakCard(state.streaks)
                     }

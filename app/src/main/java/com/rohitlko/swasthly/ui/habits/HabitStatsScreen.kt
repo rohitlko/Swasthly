@@ -1,8 +1,6 @@
 package com.rohitlko.swasthly.ui.habits
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.animateIntAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +51,7 @@ import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.components.AppCard
 import com.rohitlko.swasthly.ui.components.AppPage
 import com.rohitlko.swasthly.ui.components.IconAction
+import com.rohitlko.swasthly.ui.components.countingTo
 import com.rohitlko.swasthly.ui.components.slideInTime
 import com.rohitlko.swasthly.ui.gym.locale
 import com.rohitlko.swasthly.ui.progress.BarChart
@@ -297,9 +295,7 @@ private fun TileRow(content: @Composable RowScope.() -> Unit) = Row(
 /** The number counts up when the page opens. */
 @Composable
 private fun Tile(label: Int, value: Int, text: @Composable (Int) -> String, modifier: Modifier) {
-    var target by remember { mutableIntStateOf(0) }
-    LaunchedEffect(value) { target = value }
-    val shown by animateIntAsState(target, tween(800), label = "count")
+    val shown = countingTo(value, startsAtZero = true)
     AppCard(modifier.fillMaxHeight()) {
         Column(
             Modifier

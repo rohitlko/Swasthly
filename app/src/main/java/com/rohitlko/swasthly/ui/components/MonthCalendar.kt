@@ -3,6 +3,8 @@ package com.rohitlko.swasthly.ui.components
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +21,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -65,8 +69,6 @@ internal fun MonthCalendar(
     describe: @Composable (LocalDate) -> String,
     onChoose: (LocalDate) -> Unit,
     onMoveMonth: (Long) -> Unit,
-    /** Slides to another month. Only for a page that knows the rings of every month at once. */
-    slides: Boolean = false,
     footer: @Composable () -> Unit = {},
 ) = AnimatedVisibility(isOpen) {
     AppCard {
@@ -88,7 +90,7 @@ internal fun MonthCalendar(
                     )
                 }
             }
-            if (slides) SlidingMonth(shown.month) { grid(it) } else grid(shown.month)
+            SlidingMonth(shown.month) { grid(it) }
             footer()
         }
     }
@@ -148,7 +150,8 @@ private fun Day(
 ) {
     val colors = MaterialTheme.colorScheme
     val isShown = day == shown.day
-    val isFull = progress != null && progress >= 1f
+    val filled = animateFloatAsState((progress ?: 0f).coerceIn(0f, 1f), tween(350), label = "ring")
+    val isFull by remember(filled) { derivedStateOf { filled.value >= 1f } }
     val date = day.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", locale()))
     Box(
         modifier = Modifier
@@ -169,8 +172,8 @@ private fun Day(
                 val ring = Size(size.width - line, size.height - line)
                 val corner = Offset(line / 2, line / 2)
                 drawArc(colors.outlineVariant, 0f, 360f, false, corner, ring, style = Stroke(line))
-                if (progress > 0) {
-                    drawArc(colors.primary, -90f, 360f * progress, false, corner, ring, style = Stroke(line, cap = StrokeCap.Round))
+                if (filled.value > 0) {
+                    drawArc(colors.primary, -90f, 360f * filled.value, false, corner, ring, style = Stroke(line, cap = StrokeCap.Round))
                 }
             },
         contentAlignment = Alignment.Center,
@@ -190,15 +193,6 @@ private fun Day(
     }
 }
 
-/** The day on the page, with arrows to the days next to it. */
-@Composable
-internal fun DayHeader(shown: ShownDay, onChoose: (LocalDate) -> Unit) = PeriodHeader(
-    title = dayTitle(shown.day, shown.today),
-    onPrevious = { onChoose(shown.day.minusDays(1)) },
-    onNext = { onChoose(shown.day.plusDays(1)) }.takeIf { !shown.isToday },
-    onToday = { onChoose(shown.today) }.takeIf { !shown.isToday },
-)
-
 @Composable
 internal fun dayTitle(day: LocalDate, today: LocalDate): String = when (day) {
     today -> stringResource(R.string.day_today)
@@ -209,7 +203,7 @@ internal fun dayTitle(day: LocalDate, today: LocalDate): String = when (day) {
     }
 }
 
-/** Like [DayHeader], for a bar that stays on screen. An older day gives it another colour. */
+/** The day on the page, with arrows to the days next to it. It stays on screen, and an older day gives it another colour. */
 @Composable
 internal fun DayBar(shown: ShownDay, onChoose: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme

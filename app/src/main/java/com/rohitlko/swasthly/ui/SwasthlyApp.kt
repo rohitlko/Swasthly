@@ -37,6 +37,7 @@ import com.rohitlko.swasthly.ui.profile.ProfileFormScreen
 import com.rohitlko.swasthly.ui.profile.ProfileFormViewModel
 import com.rohitlko.swasthly.ui.progress.ProgressScreen
 import com.rohitlko.swasthly.ui.reminders.RemindersScreen
+import com.rohitlko.swasthly.ui.water.WaterScreen
 import com.rohitlko.swasthly.ui.water.WaterSection
 import com.rohitlko.swasthly.ui.weight.WeightCalendarScreen
 import com.rohitlko.swasthly.ui.weight.WeightSection
@@ -46,6 +47,7 @@ private const val LOGIN = "login"
 private const val SIGN_UP = "signup"
 private const val HOME = "home"
 private const val HABITS = "habits"
+private const val WATER = "water"
 private const val REMINDERS = "reminders"
 private const val PROGRESS = "progress"
 private const val DELETE_ACCOUNT = "delete_account"
@@ -144,12 +146,18 @@ private fun LoggedInNavigation(
                     HabitsSection(
                         onOpenHabits = { navController.navigate(HABITS) { launchSingleTop = true } },
                     )
-                    WaterSection(session.profile)
+                    WaterSection(
+                        profile = session.profile,
+                        onOpen = { navController.navigate(WATER) { launchSingleTop = true } },
+                    )
                 },
             )
         }
         composable(HABITS) {
             HabitsScreen(onBack = { navController.popBackStack(HOME, inclusive = false) })
+        }
+        composable(WATER) {
+            WaterScreen(session.profile, onBack = { navController.popBackStack(WATER, inclusive = true) })
         }
         composable(PRIVACY) {
             PrivacyScreen(onBack = { navController.popBackStack(PRIVACY, inclusive = true) })

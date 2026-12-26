@@ -240,18 +240,22 @@
     <string name="product_pack_weight">Weight of the whole pack (g), optional</string>
     <string name="product_error_numbers">Enter all four numbers. Calories can be up to 950, and the rest up to 100 g together.</string>
 
+    <string name="calendar_show">Show calendar</string>
+    <string name="calendar_hide">Hide calendar</string>
+    <string name="calendar_previous">Previous month</string>
+    <string name="calendar_next">Next month</string>
     <string name="habits_title">Habits</string>
     <string name="habits_today_title">Today\'s habits</string>
     <string name="habits_empty">Small habits add up. Add your first one.</string>
     <string name="habits_none_today">Nothing planned for today.</string>
-    <string name="habits_open">All habits</string>
     <string name="habits_add">Add a habit</string>
     <string name="habits_edit">Edit habit</string>
     <string name="habits_name">What do you want to do?</string>
     <string name="habits_days">Which days?</string>
     <string name="habits_every_day">Every day</string>
-    <string name="habits_today">Today</string>
-    <string name="habits_yesterday">Yesterday</string>
+    <string name="habits_not_planned">%1$s · Not planned for this day</string>
+    <string name="habits_day_share">%1$d of %2$d habits done</string>
+    <string name="habits_day_free">no habits planned</string>
     <string name="habits_edit_button">Edit</string>
     <string name="habits_delete_button">Delete</string>
     <string name="habits_delete_title">Delete this habit?</string>
@@ -261,6 +265,13 @@
         <item quantity="one">🔥 %1$d day · Best %2$d</item>
         <item quantity="other">🔥 %1$d days · Best %2$d</item>
     </plurals>
+    <string name="habits_current_streak">Current streak</string>
+    <string name="habits_best_streak">Best streak</string>
+    <plurals name="habits_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="habits_streak_note">Days in a row with every planned habit done.</string>
     <string name="habits_no_streak">Best %1$d</string>
     <string name="habits_new">No streak yet</string>
     <string name="habits_error_name">Enter a name</string>
@@ -284,6 +295,15 @@
     <string name="water_undo">Undo</string>
     <string name="water_change_goal">Change goal</string>
     <string name="water_reached">You\'ve reached your goal for today.</string>
+    <string name="water_reached_day">Goal reached</string>
+    <string name="water_page_title">Water</string>
+    <string name="water_correct">Correct total</string>
+    <string name="water_correct_title">Total for this day</string>
+    <string name="water_month_empty">No water logged this month.</string>
+    <plurals name="water_month_average">
+        <item quantity="one">Average %1$s on %2$d day with water</item>
+        <item quantity="other">Average %1$s on %2$d days with water</item>
+    </plurals>
     <string name="water_add_title">Add a drink</string>
     <string name="water_add_button">Add</string>
     <string name="water_label_ml">Amount (ml)</string>

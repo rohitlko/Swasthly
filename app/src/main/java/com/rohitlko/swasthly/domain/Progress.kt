@@ -72,15 +72,43 @@ fun List<WeightEntry>.trendChangeKg(): Double? {
 
 enum class HabitDay { Done, Missed, NotPlanned, Open }
 
-/** A day before the habit existed was never planned, and today is open until it's over. */
+/**
+ * A day before the habit existed was never planned, also if an even older day was ticked later.
+ * Today is open until it's over.
+ */
 fun Habit.statusOf(day: LocalDate, today: LocalDate): HabitDay {
-    val start = listOfNotNull(createdOn, doneDates.minOrNull()).minOrNull()
+    val start = createdOn ?: doneDates.minOrNull()
     return when {
         day in doneDates -> HabitDay.Done
         day.dayOfWeek !in weekdays || start != null && day < start -> HabitDay.NotPlanned
         day >= today -> HabitDay.Open
         else -> HabitDay.Missed
     }
+}
+
+data class DayShare(val done: Int, val planned: Int)
+
+/** How much of a day's habits was done, or null if none was planned. */
+fun List<Habit>.shareOf(day: LocalDate, today: LocalDate): DayShare? {
+    val planned = map { it.statusOf(day, today) }.filter { it != HabitDay.NotPlanned }
+    return DayShare(planned.count { it == HabitDay.Done }, planned.size).takeIf { planned.isNotEmpty() }
+}
+
+/** Counts the days in a row on which every planned habit was done. Days without one are skipped. */
+fun List<Habit>.sharedStreaks(today: LocalDate): HabitStreaks {
+    var day = flatMap { it.doneDates }.minOrNull() ?: return HabitStreaks(current = 0, best = 0)
+    var current = 0
+    var best = 0
+    while (day <= today) {
+        val share = shareOf(day, today)
+        if (share != null) {
+            // Today can't break a streak before it's over.
+            if (share.done == share.planned) current++ else if (day != today) current = 0
+            best = maxOf(best, current)
+        }
+        day = day.plusDays(1)
+    }
+    return HabitStreaks(current, best)
 }
 
 /** Round numbers for an axis that covers [from] to [to], about three steps apart. */

@@ -74,6 +74,29 @@ class ProgressTest {
     }
 
     @Test
+    fun `ticking a day before the habit existed doesn't make the days after it missed`() {
+        val habit = Habit("1", "Walk", DayOfWeek.entries.toSet(), setOf(day(2)), createdOn = day(18))
+        assertEquals(HabitDay.Done, habit.statusOf(day(2), today))
+        assertEquals(HabitDay.NotPlanned, habit.statusOf(day(3), today))
+        assertEquals(HabitDay.Missed, habit.statusOf(day(18), today))
+    }
+
+    @Test
+    fun `all habits share a streak`() {
+        val everyDay = DayOfWeek.entries.toSet()
+        val end = day(23)
+        val walk = Habit("1", "Walk", everyDay, (16..22).map(::day).toSet() - day(18), createdOn = day(16))
+        assertEquals(HabitStreaks(current = 4, best = 4), listOf(walk).sharedStreaks(end))
+        // Added on the 20th: it doesn't count before, and it was missed on the 21st.
+        val read = Habit("2", "Read", everyDay, setOf(day(20), day(22)), createdOn = day(20))
+        assertEquals(HabitStreaks(current = 1, best = 2), listOf(walk, read).sharedStreaks(end))
+        assertEquals(DayShare(done = 1, planned = 2), listOf(walk, read).shareOf(day(21), end))
+        assertEquals(DayShare(done = 1, planned = 1), listOf(walk, read).shareOf(day(16), end))
+        assertNull(listOf(walk, read).shareOf(day(15), end))
+        assertEquals(HabitStreaks(current = 0, best = 0), emptyList<Habit>().sharedStreaks(end))
+    }
+
+    @Test
     fun `axis numbers are round and cover everything`() {
         assertEquals(listOf(0.0, 2_000.0, 4_000.0), axisTicks(0.0, 3_652.0))
         assertEquals(listOf(0.0, 1.0, 2.0, 3.0), axisTicks(0.0, 3.0))

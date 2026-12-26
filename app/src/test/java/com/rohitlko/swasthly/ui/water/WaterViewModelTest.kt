@@ -22,11 +22,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.Instant
+import java.time.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WaterViewModelTest {
 
     private val clock = TestClock(Instant.parse("2026-12-25T23:00:00Z"))
+    private val day = LocalDate.of(2026, 12, 25)
     private val auth = FakeAuthRepository(AuthUser("me", "me@example.com", isEmailVerified = true))
     private val repository = FakeWaterRepository()
     private lateinit var viewModel: WaterViewModel
@@ -121,6 +123,45 @@ class WaterViewModelTest {
 
         assertEquals(10_000, state.totalMl)
         assertEquals(R.string.water_error_too_much, state.error)
+    }
+
+    @Test
+    fun `an older day has its own total and undo`() = runTest {
+        open()
+        act { add(250) }
+        val old = act { choose(day.minusDays(10)) }
+        assertEquals(0, old.totalMl)
+        assertFalse(old.canUndo)
+        assertEquals(500, act { add(500) }.totalMl)
+        assertEquals(500, repository.totals.value["me 2026-12-15"])
+        assertEquals(250, act { choose(day) }.totalMl)
+        assertEquals(day, act { choose(day.plusDays(1)) }.shown.day)
+    }
+
+    @Test
+    fun `a total can be corrected`() = runTest {
+        open()
+        act { add(500) }
+        val state = act { setTotal(1_750) }
+        assertEquals(1_750, state.totalMl)
+        assertFalse(state.canUndo)
+        assertEquals(0, act { setTotal(0) }.totalMl)
+        assertEquals(0, act { setTotal(10_001) }.totalMl)
+        repository.acceptsSaves = false
+        assertEquals(R.string.error_save, act { setTotal(300) }.error)
+        assertEquals(0, viewModel.state.value.totalMl)
+    }
+
+    @Test
+    fun `the calendar loads the month on screen`() = runTest {
+        open()
+        backgroundScope.launch { viewModel.month.collect {} }
+        act { choose(day.minusMonths(1)) }
+        act { add(750) }
+        assertEquals(mapOf(day.minusMonths(1) to 750), viewModel.month.value.totals)
+        act { moveMonth(1) }
+        assertEquals(day.minusMonths(1), viewModel.state.value.shown.day)
+        assertEquals(emptyMap<LocalDate, Int>(), viewModel.month.value.totals)
     }
 
     @Test

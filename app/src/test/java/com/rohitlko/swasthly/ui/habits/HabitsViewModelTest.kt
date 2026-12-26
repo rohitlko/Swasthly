@@ -5,6 +5,7 @@ import com.rohitlko.swasthly.TestClock
 import com.rohitlko.swasthly.data.auth.AuthUser
 import com.rohitlko.swasthly.data.auth.FakeAuthRepository
 import com.rohitlko.swasthly.data.habits.FakeHabitsRepository
+import com.rohitlko.swasthly.domain.DayShare
 import com.rohitlko.swasthly.domain.HabitDay
 import com.rohitlko.swasthly.domain.HabitStreaks
 import kotlinx.coroutines.Dispatchers
@@ -64,13 +65,13 @@ class HabitsViewModelTest {
         assertEquals("Walk", habit.name)
 
         habit = act { setDone("h1", friday, true) }.habits!!.single()
-        assertTrue(habit.isDoneToday)
+        assertTrue(habit.isDone)
         assertEquals(HabitStreaks(1, 1), habit.streaks)
-        assertFalse(act { setDone("h1", friday, false) }.habits!!.single().isDoneToday)
+        assertFalse(act { setDone("h1", friday, false) }.habits!!.single().isDone)
 
         habit = act { save("h1", "Run", setOf(DayOfWeek.MONDAY)) }.habits!!.single()
         assertEquals("Run", habit.name)
-        assertFalse(habit.isPlannedToday)
+        assertFalse(habit.isPlanned)
 
         assertTrue(act { delete("h1") }.habits!!.isEmpty())
     }
@@ -86,15 +87,53 @@ class HabitsViewModelTest {
     }
 
     @Test
-    fun `yesterday can be ticked but nothing older or later`() = runTest {
+    fun `any past day can be ticked, but not the future`() = runTest {
         open()
         act { save(null, "Walk", everyDay) }
-        act { setDone("h1", friday.minusDays(2), true) }
+        val old = friday.minusDays(400)
         act { setDone("h1", friday.plusDays(1), true) }
-        val habit = act { setDone("h1", friday.minusDays(1), true) }.habits!!.single()
+        act { setDone("h1", old, true) }
+        val state = act { choose(old) }
 
-        assertTrue(habit.isDoneYesterday)
-        assertEquals(setOf(friday.minusDays(1)), repository.of("me").single().doneDates)
+        assertTrue(state.habits!!.single().isDone)
+        assertEquals(setOf(old), repository.of("me").single().doneDates)
+        assertFalse(act { setDone("h1", old, false) }.habits!!.single().isDone)
+        assertEquals(friday, act { choose(friday) }.shown.day)
+    }
+
+    @Test
+    fun `filling a gap joins two streaks`() = runTest {
+        open()
+        act { save(null, "Walk", everyDay) }
+        listOf(0L, 1L, 3L, 4L).forEach { act { setDone("h1", friday.minusDays(it), true) } }
+        assertEquals(HabitStreaks(2, 2), viewModel.state.value.streaks)
+        val state = act { setDone("h1", friday.minusDays(2), true) }
+        assertEquals(HabitStreaks(5, 5), state.streaks)
+        assertEquals(HabitStreaks(5, 5), state.habits!!.single().streaks)
+    }
+
+    @Test
+    fun `a habit shows whether it's planned for the chosen day`() = runTest {
+        open()
+        act { save(null, "Swim", setOf(DayOfWeek.FRIDAY)) }
+        assertTrue(viewModel.state.value.habits!!.single().isPlanned)
+        assertFalse(act { choose(friday.minusDays(1)) }.habits!!.single().isPlanned)
+        // Ticked before the weekdays changed: it can still be unticked.
+        assertTrue(act { setDone("h1", friday.minusDays(1), true) }.habits!!.single().isPlanned)
+    }
+
+    @Test
+    fun `the calendar shows how much was done, also in other months`() = runTest {
+        open()
+        act { save(null, "Walk", everyDay) }
+        act { save(null, "Read", everyDay) }
+        act { setDone("h1", friday, true) }
+        assertEquals(DayShare(done = 1, planned = 2), viewModel.state.value.shares[friday])
+        val november = LocalDate.of(2026, 11, 10)
+        act { setDone("h2", november, true) }
+        assertEquals(1, act { moveMonth(-1) }.shares[november]?.done)
+        assertEquals(friday, viewModel.state.value.shown.day)
+        assertTrue(act { moveMonth(1) }.shares.keys.none { it > friday })
     }
 
     @Test
@@ -104,10 +143,10 @@ class HabitsViewModelTest {
         clock.now = Instant.parse("2026-12-26T00:01:00Z")
         val state = act { setDone("h1", friday, true) }
 
-        assertEquals(friday.plusDays(1), state.today)
-        assertTrue(state.habits!!.single().isDoneYesterday)
-        assertFalse(state.habits.single().isDoneToday)
+        assertEquals(friday.plusDays(1), state.shown.today)
+        assertFalse(state.habits!!.single().isDone)
         assertEquals(1, state.habits.single().streaks.current)
+        assertTrue(act { choose(friday) }.habits!!.single().isDone)
     }
 
     @Test

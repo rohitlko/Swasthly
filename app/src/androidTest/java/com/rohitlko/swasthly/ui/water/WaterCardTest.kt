@@ -3,18 +3,27 @@ package com.rohitlko.swasthly.ui.water
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import com.rohitlko.swasthly.data.profile.Units
+import com.rohitlko.swasthly.domain.ShownDay
 import com.rohitlko.swasthly.ui.theme.SwasthlyTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import java.time.LocalDate
 
 /** Needs the device set to US English. */
 class WaterCardTest {
@@ -22,7 +31,9 @@ class WaterCardTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private var state by mutableStateOf(WaterState(isLoading = false, totalMl = 0))
+    private val today = LocalDate.of(2026, 12, 25)
+    private var opened = 0
+    private var state by mutableStateOf(WaterState(ShownDay(today), isLoading = false, totalMl = 0))
 
     private fun show(units: Units) = compose.setContent {
         SwasthlyTheme {
@@ -33,6 +44,7 @@ class WaterCardTest {
                 onAdd = { state = state.copy(totalMl = state.totalMl!! + it, canUndo = true) },
                 onUndo = { state = state.copy(totalMl = 0, canUndo = false) },
                 onGoalChange = { state = state.copy(customGoalMl = it) },
+                onOpen = { opened++ },
             )
         }
     }
@@ -67,6 +79,35 @@ class WaterCardTest {
         sees("1,080 of 2,500 ml")
         click("Undo")
         sees("0 of 2,500 ml")
+        compose.runOnIdle { assertEquals(0, opened) }
+        // The card is one element: tap its title, because the middle is a button of its own.
+        compose.onNodeWithText("Water today").performTouchInput { click(Offset(centerX, 24.dp.toPx())) }
+        compose.runOnIdle { assertEquals(1, opened) }
+        sees("0 of 2,500 ml")
+    }
+
+    @Test
+    fun anOlderDayCanBeCorrected() {
+        val month = WaterMonth(isLoading = false, totals = mapOf(today.minusDays(3) to 1_000, today.minusDays(4) to 2_000))
+        compose.setContent {
+            SwasthlyTheme {
+                WaterContent(
+                    state = state, month = month, suggestedGoalMl = 2_500, units = Units.Metric,
+                    onChoose = { state = state.copy(shown = state.shown.choose(it), totalMl = month.totals!![it] ?: 0) },
+                    onMoveMonth = {}, onAdd = {}, onUndo = {}, onGoalChange = {}, onBack = {},
+                    onTotalChange = { state = state.copy(totalMl = it) },
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("Show calendar").performClick()
+        sees("Average 1,500 ml on 2 days with water")
+        compose.onNodeWithContentDescription("Tuesday, 22 December: 1,000 ml").performClick()
+        compose.onNodeWithText("Tue, 22 December").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Correct total").performScrollTo().performClick()
+        compose.onNode(hasSetTextAction()).performTextReplacement("2600")
+        click("Save")
+        compose.onNodeWithText("2,600 of 2,500 ml").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Goal reached").assertExists()
     }
 
     @Test

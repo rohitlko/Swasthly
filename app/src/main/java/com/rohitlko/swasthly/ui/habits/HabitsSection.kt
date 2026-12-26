@@ -28,7 +28,7 @@ import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.domain.HabitStreaks
 import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.components.AppCard
-import com.rohitlko.swasthly.ui.components.CardTitle
+import com.rohitlko.swasthly.ui.components.OpeningCardTitle
 import java.time.LocalDate
 
 /** Today's habits, shown on Home. */
@@ -48,20 +48,20 @@ fun HabitsCard(
     onSetDone: (habitId: String, day: LocalDate, isDone: Boolean) -> Unit,
     onOpenHabits: () -> Unit,
 ) {
-    AppCard {
+    AppCard(onClick = onOpenHabits) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            CardTitle(R.string.habits_today_title)
+            OpeningCardTitle(R.string.habits_today_title)
             val habits = state.habits
             if (habits == null) {
                 HabitsNotShown(state.isLoading)
                 return@Column
             }
-            val planned = habits.filter { it.isPlannedToday }
+            val planned = habits.filter { it.isPlanned }
             if (planned.isEmpty()) {
                 Text(
                     text = stringResource(
@@ -74,16 +74,12 @@ fun HabitsCard(
                 TickRow(
                     title = habit.name,
                     subtitle = streakText(habit.streaks),
-                    isDone = habit.isDoneToday,
-                    onChange = { onSetDone(habit.id, state.today, it) },
+                    isDone = habit.isDone,
+                    onChange = { onSetDone(habit.id, state.shown.day, it) },
                 )
             }
             FormError(state.error)
-            TextButton(onClick = onOpenHabits) {
-                Text(
-                    stringResource(if (habits.isEmpty()) R.string.habits_add else R.string.habits_open),
-                )
-            }
+            if (habits.isEmpty()) TextButton(onOpenHabits) { Text(stringResource(R.string.habits_add)) }
         }
     }
 }

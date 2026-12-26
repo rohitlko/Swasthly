@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.profile.Profile
 import com.rohitlko.swasthly.data.profile.Units
+import com.rohitlko.swasthly.data.water.MAX_WATER_PER_DAY_ML
 import com.rohitlko.swasthly.domain.DRINK_RANGE_ML
 import com.rohitlko.swasthly.domain.WATER_GOAL_RANGE_ML
 import com.rohitlko.swasthly.domain.mlToShown
@@ -45,12 +46,12 @@ import com.rohitlko.swasthly.domain.shownToMl
 import com.rohitlko.swasthly.domain.suggestedWaterGoalMl
 import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.components.AppCard
-import com.rohitlko.swasthly.ui.components.CardTitle
+import com.rohitlko.swasthly.ui.components.OpeningCardTitle
 import com.rohitlko.swasthly.ui.components.Tag
 import com.rohitlko.swasthly.ui.profile.parseNumber
 
 @Composable
-fun WaterSection(profile: Profile, viewModel: WaterViewModel = hiltViewModel()) {
+fun WaterSection(profile: Profile, onOpen: () -> Unit, viewModel: WaterViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel) {
         viewModel.refreshDay()
@@ -63,10 +64,11 @@ fun WaterSection(profile: Profile, viewModel: WaterViewModel = hiltViewModel()) 
         onAdd = viewModel::add,
         onUndo = viewModel::undo,
         onGoalChange = viewModel::setGoal,
+        onOpen = onOpen,
     )
 }
 
-private enum class WaterDialog { Drink, Goal }
+private enum class WaterDialog { Drink, Goal, Total }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -77,13 +79,17 @@ fun WaterCard(
     onAdd: (Int) -> Unit,
     onUndo: () -> Unit,
     onGoalChange: (Int?) -> Unit,
+    /** On Today, the card opens the water page. */
+    onOpen: (() -> Unit)? = null,
+    /** On the water page, a day's total can be corrected. */
+    onTotalChange: ((Int) -> Unit)? = null,
 ) {
     var dialog by remember { mutableStateOf<WaterDialog?>(null) }
     val isMetric = units == Units.Metric
     val goalMl = state.customGoalMl ?: suggestedGoalMl
     val total = state.totalMl
 
-    AppCard {
+    AppCard(onClick = onOpen) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -91,7 +97,7 @@ fun WaterCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            CardTitle(R.string.water_title)
+            if (onOpen != null) OpeningCardTitle(R.string.water_title)
             if (total == null) {
                 if (state.isLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
                 else FormError(R.string.water_error_load)
@@ -115,11 +121,14 @@ fun WaterCard(
                     .fillMaxWidth()
                     .height(12.dp),
             )
-            if (isReached) Tag(stringResource(R.string.water_reached), isAccent = true)
+            if (isReached) {
+                val text = if (state.shown.isToday) R.string.water_reached else R.string.water_reached_day
+                Tag(stringResource(text), isAccent = true)
+            }
             val haptics = LocalHapticFeedback.current
             // Only when a drink reaches the goal, not when the card opens.
-            var wasReached by remember { mutableStateOf(isReached) }
-            LaunchedEffect(isReached) {
+            var wasReached by remember(state.shown.day) { mutableStateOf(isReached) }
+            LaunchedEffect(state.shown.day, isReached) {
                 if (isReached && !wasReached) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                 wasReached = isReached
             }
@@ -143,6 +152,11 @@ fun WaterCard(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                 TextButton(onClick = onUndo, enabled = state.canUndo) {
                     Text(stringResource(R.string.water_undo))
+                }
+                if (onTotalChange != null) {
+                    TextButton(onClick = { dialog = WaterDialog.Total }) {
+                        Text(stringResource(R.string.water_correct))
+                    }
                 }
                 TextButton(onClick = { dialog = WaterDialog.Goal }) {
                     Text(stringResource(R.string.water_change_goal))
@@ -181,6 +195,15 @@ fun WaterCard(
                 Text(stringResource(R.string.water_goal_suggested, amountText(suggestedGoalMl, units)))
             }
         }
+        WaterDialog.Total -> AmountDialog(
+            title = R.string.water_correct_title,
+            confirm = R.string.profile_save,
+            initialMl = total,
+            rangeMl = 0..MAX_WATER_PER_DAY_ML,
+            units = units,
+            onConfirm = { onTotalChange?.invoke(it) },
+            onClose = close,
+        )
         null -> Unit
     }
 }
@@ -232,7 +255,7 @@ private fun AmountDialog(
                             Text(
                                 stringResource(
                                     R.string.water_error_range,
-                                    amountText(rangeMl.first, units, atLeast = 1),
+                                    amountText(rangeMl.first, units, atLeast = rangeMl.first.coerceAtMost(1)),
                                     amountText(rangeMl.last, units),
                                 ),
                             )
@@ -256,7 +279,7 @@ private fun AmountDialog(
 }
 
 @Composable
-private fun amountText(ml: Int, units: Units, atLeast: Int = 0): String = stringResource(
+internal fun amountText(ml: Int, units: Units, atLeast: Int = 0): String = stringResource(
     if (units == Units.Metric) R.string.water_amount_ml else R.string.water_amount_oz,
     mlToShown(ml, units).coerceAtLeast(atLeast),
 )

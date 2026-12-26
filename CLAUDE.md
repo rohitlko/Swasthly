@@ -15,7 +15,7 @@ Kotlin, Jetpack Compose, Material 3, MVVM, Hilt, Firebase Auth, Firestore (EU re
 - Target the API level Play currently requires.
 
 ## Steps (strictly one at a time)
-Current: step 17c (Play Store) in progress. Prepared: store page, form answers, support message, signed file with version code 1. Waiting for the user: Play support answer, test account, upload, testers. Then: Play signing SHA-1 in Firebase, support contact for Open Food Facts, fixes from testers, launch.
+Current: step 17c (Play Store) is PAUSED: the user wants to change the app and its look first, and does not want to publish now. Ask what should change, show a plan and wait for the OK. When launch is on again: retake the store pictures, check `store/` texts, forms and the privacy policy against the app, build a new signed file, then continue with Play support answer, test account, upload, Play signing SHA-1 in Firebase, support contact for Open Food Facts, testers, launch.
 
 1. Email login: sign up, log in, log out (include only the setup this needs: Git, Hilt, Firebase, basic theme)
 2. Password reset and email verification

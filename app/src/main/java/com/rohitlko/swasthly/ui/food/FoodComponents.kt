@@ -37,6 +37,7 @@ import kotlin.math.roundToInt
 @Composable
 internal fun FoodAmountList(
     foods: List<FoodAmount>,
+    pictures: Map<String, String> = emptyMap(),
     onEdit: (Int, FoodAmount) -> Unit,
     onRemove: (Int) -> Unit,
 ) {
@@ -49,7 +50,9 @@ internal fun FoodAmountList(
                     .clickable { onEdit(index, food) }
                     .padding(vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                FoodImage(pictureOf(food.name, food.foodKey, pictures[food.foodKey]))
                 Column(Modifier.weight(1f)) {
                     Text(food.name)
                     Text(amountText(food), style = MaterialTheme.typography.bodySmall)

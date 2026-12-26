@@ -48,7 +48,7 @@ private fun rank(food: SearchableFood, wanted: List<String>): Int = when {
 private val ACCENTS = Regex("\\p{M}+")
 private val SEPARATORS = Regex("[^\\p{L}\\p{N}%]+")
 
-private fun words(text: String): List<String> =
+internal fun words(text: String): List<String> =
     Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD)
         .replace(ACCENTS, "")
         .split(SEPARATORS)

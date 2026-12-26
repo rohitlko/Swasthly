@@ -104,9 +104,9 @@ def owned(label,coll,doc,good,wrong):
     for n,k in {'created date changed':dict(createdAtMillis=2),'no name':dict(name=None),'empty name':dict(name=''),'long name':dict(name='a'*61),'extra field':dict(x=1),**wrong}.items(): t(label+' '+n,w(**k),False)
     t(label+' no server time',w(time=False),False); t(label+' delete',req('DELETE',B+'/'+P,a),True)
 owned('dish','dishes',dict(name='My dal',ingredients=[item,item],servings=4.0,cookedGrams=1200.0,calories=900.0,protein=50.0,carbs=120.0,fat=20.0,createdAtMillis=1),
- {'no weight':dict(cookedGrams=None),'typed numbers':dict(ingredients=[],servings=1)},
+ {'no weight':dict(cookedGrams=None),'typed numbers':dict(ingredients=[],servings=1),'picture':dict(picture='🍛')},
  {'zero servings':dict(servings=0),'too many servings':dict(servings=101),'zero weight':dict(cookedGrams=0),'51 ingredients':dict(ingredients=[item]*51),
-  'text ingredients':dict(ingredients='rice'),'negative fat':dict(fat=-1.0),'no calories':dict(calories=None)})
+  'text ingredients':dict(ingredients='rice'),'negative fat':dict(fat=-1.0),'no calories':dict(calories=None),'empty picture':dict(picture=''),'long picture':dict(picture='🍛'*11),'number as picture':dict(picture=1)})
 owned('meal','savedMeals',dict(name='Usual lunch',items=[item,item],createdAtMillis=1),{'rename':dict(name='Lunch'),'30 foods':dict(items=[item]*30)},
  {'no foods':dict(items=[]),'31 foods':dict(items=[item]*31),'text foods':dict(items='rice')})
 P='users/alice/products/8901058851298'; prod=dict(name='Noodles',calories=437.0,protein=10.4,carbs=44.5,fat=15.7,servingGrams=70.0,packGrams=280.0)

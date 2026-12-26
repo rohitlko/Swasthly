@@ -59,6 +59,8 @@ internal fun MealCard(
     onFold: (Boolean) -> Unit,
     /** What "copy" adds. Null if there's nothing to copy. */
     copyText: String?,
+    /** What the user chose for dishes, by food key. */
+    pictures: Map<String, String>,
     actions: MealActions,
 ) = AppCard {
     val name = stringResource(meal.text())
@@ -117,7 +119,7 @@ internal fun MealCard(
             modifier = Modifier.padding(top = 4.dp, end = 8.dp, bottom = 4.dp),
         )
         if (isFolded) return@Column
-        foods.forEach { food -> key(food.id) { FoodLine(food, actions) } }
+        foods.forEach { food -> key(food.id) { FoodLine(food, pictures[food.foodKey], actions) } }
         TextButton({ actions.onSave(meal) }) { Text(stringResource(R.string.meal_save_as)) }
     }
 }
@@ -134,7 +136,7 @@ internal class MealActions(
 
 /** Tap to change it, or swipe to the left to delete it. */
 @Composable
-private fun FoodLine(food: FoodEntry, actions: MealActions) {
+private fun FoodLine(food: FoodEntry, picture: String?, actions: MealActions) {
     val swipe = rememberSwipeToDismissBoxState()
     LaunchedEffect(actions.refusals) { if (actions.refusals != null) swipe.reset() }
     val delete = stringResource(R.string.food_delete)
@@ -167,7 +169,9 @@ private fun FoodLine(food: FoodEntry, actions: MealActions) {
                 }
                 .padding(top = 10.dp, end = 8.dp, bottom = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+            FoodImage(pictureOf(food.name, food.foodKey, picture))
             Column(Modifier.weight(1f)) {
                 Text(food.name)
                 Muted(amountText(food.toAmount()))

@@ -208,6 +208,8 @@
     <string name="my_dishes">My dishes</string>
     <string name="my_dishes_empty">Add food you cook, like your own dal or poha.</string>
     <string name="my_dish_per_serving">%1$,d calories per serving</string>
+    <string name="dish_picture">Picture of this dish</string>
+    <string name="dish_picture_auto">Pick by name</string>
     <string name="dish_new">New dish</string>
     <string name="dish_edit">Edit dish</string>
     <string name="dish_from_ingredients">From ingredients</string>

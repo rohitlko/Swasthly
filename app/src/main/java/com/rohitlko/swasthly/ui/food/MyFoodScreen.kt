@@ -2,6 +2,7 @@ package com.rohitlko.swasthly.ui.food
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +23,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.food.SavedMeal
+import com.rohitlko.swasthly.data.food.pictures
+import com.rohitlko.swasthly.domain.FoodPicture
 import com.rohitlko.swasthly.ui.components.AppCard
 import com.rohitlko.swasthly.ui.components.CardTitle
 import com.rohitlko.swasthly.ui.components.EmptyNote
@@ -55,11 +58,13 @@ fun MyFoodContent(
             Section(R.string.my_dishes, R.string.my_dishes_empty, dishes.isEmpty(), R.string.dish_new, { onOpenDish(null) }) {
                 dishes.forEach { dish ->
                     val calories = dish.perServing.calories.roundToInt()
-                    MyFoodRow(dish.name, stringResource(R.string.my_dish_per_serving, calories)) { onOpenDish(dish.id) }
+                    val picture = pictureOf(dish.name, dish.key, dish.picture)
+                    MyFoodRow(picture, dish.name, stringResource(R.string.my_dish_per_serving, calories)) { onOpenDish(dish.id) }
                 }
             }
             Section(R.string.saved_meals, R.string.saved_meals_empty, meals.isEmpty(), R.string.meal_new, { onOpenMeal(null) }) {
-                meals.forEach { meal -> MyFoodRow(meal.name, mealText(meal)) { onOpenMeal(meal.id) } }
+                val pictures = dishes.pictures()
+                meals.forEach { meal -> MyFoodRow(pictureOf(meal, pictures), meal.name, mealText(meal)) { onOpenMeal(meal.id) } }
             }
         }
     }
@@ -85,14 +90,16 @@ private fun Section(
 }
 
 @Composable
-private fun MyFoodRow(name: String, details: String, onClick: () -> Unit) {
+private fun MyFoodRow(picture: FoodPicture, name: String, details: String, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .padding(vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        FoodImage(picture)
         Column(Modifier.weight(1f)) {
             Text(name)
             Text(

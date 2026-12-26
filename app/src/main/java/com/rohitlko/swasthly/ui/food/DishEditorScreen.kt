@@ -1,9 +1,11 @@
 package com.rohitlko.swasthly.ui.food
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -62,7 +64,12 @@ fun DishEditorContent(
         } else {
             val form = state.form
             val errors = state.errors
-            NameField(form.name, { onChange(form.copy(name = it)) }, errors.name)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                PictureButton(form.name, form.picture) { onChange(form.copy(picture = it)) }
+                Box(Modifier.weight(1f)) {
+                    NameField(form.name, { onChange(form.copy(name = it)) }, errors.name)
+                }
+            }
             FormError(errors.name)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(

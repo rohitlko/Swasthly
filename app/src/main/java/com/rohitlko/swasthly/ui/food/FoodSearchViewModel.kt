@@ -21,6 +21,7 @@ import com.rohitlko.swasthly.data.food.MyFoodRepository
 import com.rohitlko.swasthly.data.food.SavedMeal
 import com.rohitlko.swasthly.data.food.amount
 import com.rohitlko.swasthly.data.food.isDishKey
+import com.rohitlko.swasthly.data.food.pictures
 import com.rohitlko.swasthly.data.food.toAmount
 import com.rohitlko.swasthly.data.food.toEntry
 import com.rohitlko.swasthly.data.gym.matching
@@ -46,6 +47,8 @@ data class FoodChoice(
     /** Per serving for the user's own dishes, otherwise per 100 g. */
     val calories: Double,
     val isDish: Boolean = false,
+    /** What the user chose for a dish. */
+    val picture: String? = null,
     /** The amount of last time, which can be added in one tap. */
     val last: FoodAmount? = null,
 )
@@ -76,6 +79,8 @@ data class FoodSearchState(
     val recent: List<FoodChoice> = emptyList(),
     /** Null until the first search has finished. */
     val results: List<FoodChoice>? = null,
+    /** What the user chose for dishes, by food key. */
+    val pictures: Map<String, String> = emptyMap(),
     val added: AddedFood? = null,
     @StringRes val addError: Int? = null,
 ) {
@@ -142,6 +147,7 @@ class FoodSearchViewModel @Inject constructor(
 
     private fun showMyFood() {
         state = state.copy(
+            pictures = allDishes.pictures(),
             meals = allMeals.matching(state.query, { it.id }, { it.name }),
             dishes = allDishes.matching(state.query, { it.id }, { it.name }).map { it.toChoice() },
             recent = recentEntries
@@ -229,7 +235,7 @@ class FoodSearchViewModel @Inject constructor(
 /** For the list, where a food could have the same id. */
 internal val SavedMeal.key: String get() = "meal:$id"
 
-private fun Dish.toChoice() = FoodChoice(key, name, perServing.calories, isDish = true)
+private fun Dish.toChoice() = FoodChoice(key, name, perServing.calories, isDish = true, picture = picture)
 
 private fun <T> List<T>.matching(query: String, id: (T) -> String, name: (T) -> String): List<T> {
     if (query.isBlank()) return this

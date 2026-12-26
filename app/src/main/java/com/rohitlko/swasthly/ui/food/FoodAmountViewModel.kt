@@ -25,6 +25,7 @@ import com.rohitlko.swasthly.data.food.ProductLookup
 import com.rohitlko.swasthly.data.food.amount
 import com.rohitlko.swasthly.data.food.barcodeOf
 import com.rohitlko.swasthly.data.food.isDishKey
+import com.rohitlko.swasthly.data.food.pictures
 import com.rohitlko.swasthly.data.food.toEntry
 import com.rohitlko.swasthly.domain.Nutrients
 import com.rohitlko.swasthly.domain.next
@@ -255,6 +256,10 @@ class FoodAmountViewModel @Inject constructor(
             portion = portion,
             quantity = formatQuantity(if (portion == null) entry.grams ?: entry.quantity else entry.quantity),
         )
+        if (isDishKey(entry.foodKey)) {
+            val picture = myFoodRepository.observeDishes(userId).first().pictures()[entry.foodKey]
+            state = state.copy(food = food.copy(picture = picture))
+        }
     }
 
     fun onMealChange(meal: Meal) {

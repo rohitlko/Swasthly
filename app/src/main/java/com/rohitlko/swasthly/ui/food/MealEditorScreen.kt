@@ -59,7 +59,7 @@ fun MealEditorContent(
             SpacedCard {
                 Column { NutrientsSummary(state.items.map { it.nutrients }.total()) }
                 HorizontalDivider()
-                FoodAmountList(state.items, onEditFood, onRemoveFood)
+                FoodAmountList(state.items, state.pictures, onEditFood, onRemoveFood)
                 FilledTonalButton(onClick = onAddFood, enabled = state.items.size < MAX_MEAL_ITEMS) {
                     Text(stringResource(R.string.food_add))
                 }

@@ -1,6 +1,7 @@
 package com.rohitlko.swasthly.ui.food
 
 import androidx.annotation.StringRes
+import androidx.compose.runtime.key
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rohitlko.swasthly.R
@@ -8,10 +9,13 @@ import com.rohitlko.swasthly.data.auth.AuthRepository
 import com.rohitlko.swasthly.data.food.FoodEntry
 import com.rohitlko.swasthly.data.food.FoodLogRepository
 import com.rohitlko.swasthly.data.food.Meal
+import com.rohitlko.swasthly.data.food.MyFoodRepository
+import com.rohitlko.swasthly.data.food.pictures
 import com.rohitlko.swasthly.data.settings.CalorieSettingsRepository
 import com.rohitlko.swasthly.domain.ShownDay
 import com.rohitlko.swasthly.domain.calendarOf
 import com.rohitlko.swasthly.domain.weekOf
+import com.rohitlko.swasthly.ui.auth.message
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -22,11 +26,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -39,6 +45,8 @@ data class FoodDayState(
     val shown: ShownDay,
     val isCalendarOpen: Boolean = false,
     val days: FoodDays = FoodDays(),
+    /** What the user chose for dishes, by food key. */
+    val pictures: Map<String, String> = emptyMap(),
     /** Just deleted, and can still be brought back. */
     val deleted: FoodEntry? = null,
     @StringRes val error: Int? = null,
@@ -52,6 +60,7 @@ class FoodDayViewModel @Inject constructor(
     private val foodLogRepository: FoodLogRepository,
     private val loader: FoodDaysLoader,
     private val settingsRepository: CalorieSettingsRepository,
+    private val myFoodRepository: MyFoodRepository,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -68,11 +77,17 @@ class FoodDayViewModel @Inject constructor(
     val state: StateFlow<FoodDayState> =
         authRepository.user.map { it?.id }
             .distinctUntilChanged()
-            .flatMapLatest { userId -> if (userId == null) flowOf(FoodDays()) else daysOf(userId) }
-            .let { combine(page, it, message) { page, days, message ->
-                FoodDayState(page.shown, page.isCalendarOpen, days, message.deleted, message.error)
+            .flatMapLatest { userId ->
+                if (userId == null) flowOf(FoodDays() to emptyMap()) else combine(daysOf(userId), picturesOf(userId), ::Pair)
+            }
+            .let { combine(page, it, message) { page, (days, pictures), message ->
+                FoodDayState(page.shown, page.isCalendarOpen, days, pictures, message.deleted, message.error)
             } }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FoodDayState(page.value.shown))
+
+    /** The diary doesn't wait for them. */
+    private fun picturesOf(userId: String): Flow<Map<String, String>> =
+        myFoodRepository.observeDishes(userId).map { it.pictures() }.onStart { emit(emptyMap()) }.distinctUntilChanged()
 
     private fun daysOf(userId: String): Flow<FoodDays> =
         settingsRepository.observeAddsBurnt(userId).distinctUntilChanged().flatMapLatest { addsBurnt ->

@@ -56,6 +56,10 @@ class MyFoodTest {
     @Test
     fun `dishes and meals survive being saved and loaded`() {
         assertEquals(testDish, testDish.toFields().toDish("d1"))
+        assertFalse(testDish.toFields().containsKey("picture"))
+        val withPicture = testDish.copy(picture = "🍲")
+        assertEquals(withPicture, withPicture.toFields().toDish("d1"))
+        assertEquals("🍲", withPicture.toFood().picture)
         val typed = testDish.copy(ingredients = emptyList(), cookedGrams = null)
         assertFalse(typed.toFields().containsKey("cookedGrams"))
         assertEquals(typed, typed.toFields().toDish("d1"))

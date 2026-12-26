@@ -14,6 +14,7 @@ import com.rohitlko.swasthly.data.food.FoodLogRepository
 import com.rohitlko.swasthly.data.food.MAX_MEAL_ITEMS
 import com.rohitlko.swasthly.data.food.MyFoodRepository
 import com.rohitlko.swasthly.data.food.SavedMeal
+import com.rohitlko.swasthly.data.food.pictures
 import com.rohitlko.swasthly.data.food.toAmount
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.first
@@ -28,6 +29,8 @@ data class MealEditorState(
     val hasFailed: Boolean = false,
     val name: String = "",
     val items: List<FoodAmount> = emptyList(),
+    /** What the user chose for dishes, by food key. */
+    val pictures: Map<String, String> = emptyMap(),
     val hasChanges: Boolean = false,
     @StringRes val nameError: Int? = null,
     @StringRes val itemsError: Int? = null,
@@ -57,6 +60,11 @@ class MealEditorViewModel @Inject constructor(
         private set
 
     init {
+        authRepository.user.value?.id?.let { userId ->
+            viewModelScope.launch {
+                myFoodRepository.observeDishes(userId).collect { state = state.copy(pictures = it.pictures()) }
+            }
+        }
         viewModelScope.launch {
             val userId = authRepository.user.value?.id ?: return@launch
             if (mealId != null) {

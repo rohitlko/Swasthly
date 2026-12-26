@@ -161,6 +161,7 @@ fun FoodDiaryContent(
                                     isFolded = folded.getValue(meal).value,
                                     onFold = { folded.getValue(meal).value = it },
                                     copyText = copyText(days.foods[day.minusDays(1)].orEmpty().filter { it.meal == meal }, day == state.shown.today),
+                                    pictures = state.pictures,
                                     actions = actions,
                                 )
                             }

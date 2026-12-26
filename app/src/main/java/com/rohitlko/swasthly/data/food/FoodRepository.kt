@@ -26,6 +26,8 @@ data class Food(
     /** Null if the weight isn't known, so it can't be logged in grams. */
     val per100g: Nutrients?,
     val portions: List<Portion>,
+    /** The emoji the user chose for a dish. */
+    val picture: String? = null,
 )
 
 interface FoodRepository {

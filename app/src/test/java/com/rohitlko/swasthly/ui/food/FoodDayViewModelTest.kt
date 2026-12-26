@@ -5,8 +5,10 @@ import com.rohitlko.swasthly.TestClock
 import com.rohitlko.swasthly.data.auth.AuthUser
 import com.rohitlko.swasthly.data.auth.FakeAuthRepository
 import com.rohitlko.swasthly.data.food.FakeFoodLogRepository
+import com.rohitlko.swasthly.data.food.FakeMyFoodRepository
 import com.rohitlko.swasthly.data.food.Meal
 import com.rohitlko.swasthly.data.food.testDalEntry
+import com.rohitlko.swasthly.data.food.testDish
 import com.rohitlko.swasthly.data.gym.FakeGymRepository
 import com.rohitlko.swasthly.data.gym.chestDay
 import com.rohitlko.swasthly.data.settings.FakeCalorieSettings
@@ -25,6 +27,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.Instant
@@ -40,6 +43,7 @@ class FoodDayViewModelTest {
     private val log = FakeFoodLogRepository(testDalEntry, testDalEntry.copy(id = "e2", day = thursday, meal = Meal.Dinner))
     private val gym = FakeGymRepository()
     private val settings = FakeCalorieSettings()
+    private val myFood = FakeMyFoodRepository()
     private lateinit var viewModel: FoodDayViewModel
 
     @Before
@@ -49,7 +53,7 @@ class FoodDayViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.open() {
-        viewModel = FoodDayViewModel(auth, log, FoodDaysLoader(log, gym, settings), settings, clock)
+        viewModel = FoodDayViewModel(auth, log, FoodDaysLoader(log, gym, settings), settings, myFood, clock)
         backgroundScope.launch { viewModel.state.collect {} }
         runCurrent()
     }
@@ -62,6 +66,19 @@ class FoodDayViewModelTest {
 
     private fun workout(calories: Int?) =
         SavedDay(friday, "w1", "Chest", chestDay.exercises.map { DayExercise(it, isDone = true) }, null, calories)
+
+    @Test
+    fun `shows the pictures chosen for dishes, also after a change`() = runTest {
+        open()
+        assertTrue(viewModel.state.value.pictures.isEmpty())
+        myFood.dishes.value = listOf(testDish, testDish.copy(id = "d2", picture = "🍲"))
+        runCurrent()
+        assertEquals(mapOf("dish:d2" to "🍲"), viewModel.state.value.pictures)
+        // The diary itself doesn't need them.
+        myFood.dishes.value = null
+        runCurrent()
+        assertTrue(viewModel.state.value.pictures.isEmpty())
+    }
 
     @Test
     fun `moves between days, but not into the future`() = runTest {

@@ -42,6 +42,13 @@ class MyFoodScreensTest {
                 DishEditorContent(state, { state = state.copy(form = it) }, {}, { _, _ -> }, {}, { deleted = true }, {})
             }
         }
+        compose.onNodeWithContentDescription("Picture of this dish").performClick()
+        compose.onNodeWithText("🍲").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals("🍲", state.form.picture) }
+        compose.onNodeWithContentDescription("Picture of this dish").performClick()
+        compose.onNodeWithText("Pick by name").performClick()
+        compose.runOnIdle { assertEquals(null, state.form.picture) }
+
         compose.onNodeWithText("How many servings does it make?").performScrollTo().performTextInput("4")
         compose.onNodeWithText("200 calories").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Remove Ghee").performScrollTo().performClick()

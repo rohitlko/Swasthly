@@ -76,6 +76,8 @@ import com.rohitlko.swasthly.data.food.FoodEntry
 import com.rohitlko.swasthly.data.food.Meal
 import com.rohitlko.swasthly.data.food.SavedMeal
 import com.rohitlko.swasthly.data.food.barcodeKey
+import com.rohitlko.swasthly.domain.FoodPicture
+import com.rohitlko.swasthly.domain.PACKET
 import com.rohitlko.swasthly.domain.current
 import com.rohitlko.swasthly.domain.matchingParts
 import com.rohitlko.swasthly.ui.auth.FormError
@@ -167,7 +169,7 @@ fun FoodSearchContent(
                 FormError(scanError)
                 FormError(state.addError)
             }
-            val list = FoodListActions(state.added?.key, onChoose, onQuickAdd, onAddMeal)
+            val list = FoodListActions(state.added?.key, onChoose, onQuickAdd, onAddMeal, state.pictures)
             Box(
                 Modifier
                     .weight(1f)
@@ -230,6 +232,7 @@ private class FoodListActions(
     val onChoose: (foodKey: String) -> Unit,
     val onQuickAdd: (FoodChoice) -> Unit,
     val onAddMeal: (SavedMeal) -> Unit,
+    val pictures: Map<String, String>,
 )
 
 private enum class FoodTab(@StringRes val title: Int, @StringRes val emptyText: Int) {
@@ -286,6 +289,7 @@ private fun SearchResults(state: FoodSearchState, actions: FoodListActions) {
                 ChoiceRow(
                     AnnotatedString(stringResource(R.string.product_barcode, state.barcode)),
                     stringResource(R.string.product_look_up),
+                    PACKET,
                     onClick = { actions.onChoose(barcodeKey(state.barcode)) },
                 )
             }
@@ -323,6 +327,7 @@ private fun FoodRow(food: FoodChoice, query: String, actions: FoodListActions) {
             food.isDish -> stringResource(R.string.my_dish_per_serving, food.calories.roundToInt())
             else -> stringResource(R.string.food_per_100, food.calories.roundToInt())
         },
+        picture = remember(food) { pictureOf(food.name, food.key, food.picture) },
         tag = R.string.my_dish.takeIf { food.isDish },
         onClick = { actions.onChoose(food.key) },
     ) {
@@ -334,6 +339,7 @@ private fun FoodRow(food: FoodChoice, query: String, actions: FoodListActions) {
 private fun SavedMealRow(meal: SavedMeal, query: String, actions: FoodListActions) = ChoiceRow(
     name = highlighted(meal.name, query),
     details = mealText(meal),
+    picture = remember(meal, actions.pictures) { pictureOf(meal, actions.pictures) },
     tag = R.string.meal_tag.takeIf { query.isNotEmpty() },
     onClick = { actions.onAddMeal(meal) },
 ) { QuickAddButton(meal.name, meal.key == actions.addedKey) { actions.onAddMeal(meal) } }
@@ -342,6 +348,7 @@ private fun SavedMealRow(meal: SavedMeal, query: String, actions: FoodListAction
 private fun ChoiceRow(
     name: AnnotatedString,
     details: String,
+    picture: FoodPicture,
     @StringRes tag: Int? = null,
     onClick: () -> Unit,
     button: @Composable () -> Unit = {},
@@ -349,9 +356,11 @@ private fun ChoiceRow(
     Row(
         Modifier
             .heightIn(min = 60.dp)
-            .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        FoodImage(picture)
         Column(
             Modifier
                 .weight(1f)

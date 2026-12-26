@@ -112,7 +112,10 @@ fun FoodAmountContent(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(food.name, style = MaterialTheme.typography.headlineSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                FoodImage(pictureOf(food.name, food.key, food.picture), 56.dp, MaterialTheme.colorScheme.surfaceContainer)
+                Text(food.name, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+            }
             AmountSummary(state, target)
             if (state.barcode != null) ProductSource(state.barcode, state.isFromOpenFoodFacts, onEditProduct)
             Text(stringResource(R.string.food_how_much), style = MaterialTheme.typography.titleMedium)

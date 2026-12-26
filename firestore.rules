@@ -118,8 +118,9 @@ service cloud.firestore {
       return d.keys().hasAll(['name', 'ingredients', 'servings', 'calories', 'protein', 'carbs',
             'fat', 'createdAtMillis', 'updatedAt'])
         && d.keys().hasOnly(['name', 'ingredients', 'servings', 'cookedGrams', 'calories', 'protein',
-            'carbs', 'fat', 'createdAtMillis', 'updatedAt'])
+            'carbs', 'fat', 'createdAtMillis', 'updatedAt', 'picture'])
         && isMyFoodName(d.name)
+        && (!('picture' in d) || (d.picture is string && d.picture.size() > 0 && d.picture.size() <= 10))
         && d.ingredients is list && d.ingredients.size() <= 50
         && isAmount(d.servings, 100) && d.servings > 0
         && (!('cookedGrams' in d) || (isAmount(d.cookedGrams, 30000) && d.cookedGrams > 0))

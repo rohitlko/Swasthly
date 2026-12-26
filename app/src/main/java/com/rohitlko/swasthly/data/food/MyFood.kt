@@ -59,6 +59,8 @@ data class Dish(
     /** For the whole dish. */
     val nutrients: Nutrients,
     val createdAtMillis: Long,
+    /** An emoji the user chose. Null means the name decides. */
+    val picture: String? = null,
 ) {
     val key: String get() = DISH_PREFIX + id
     val perServing: Nutrients get() = nutrients * (1 / servings)
@@ -68,8 +70,13 @@ data class Dish(
         name = name,
         per100g = cookedGrams?.let { nutrients * (100 / it) },
         portions = listOf(Portion("1 serving", cookedGrams?.div(servings), perServing)),
+        picture = picture,
     )
 }
+
+/** The pictures the user chose, by food key. */
+fun List<Dish>?.pictures(): Map<String, String> =
+    orEmpty().mapNotNull { dish -> dish.picture?.let { dish.key to it } }.toMap()
 
 /** Foods the user often eats together. */
 data class SavedMeal(

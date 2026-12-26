@@ -59,6 +59,7 @@ internal fun Dish.toFields(): Map<String, Any> = buildMap {
     cookedGrams?.let { put("cookedGrams", it) }
     putAll(nutrients.toFields())
     put("createdAtMillis", createdAtMillis)
+    picture?.let { put("picture", it) }
 }
 
 /** Returns null if something required is missing or unreadable. */
@@ -70,6 +71,7 @@ internal fun Map<String, Any?>.toDish(id: String): Dish? = Dish(
     cookedGrams = number("cookedGrams")?.takeIf { it > 0 },
     nutrients = toNutrients() ?: return null,
     createdAtMillis = (this["createdAtMillis"] as? Number)?.toLong() ?: return null,
+    picture = this["picture"] as? String,
 )
 
 internal fun SavedMeal.toFields(): Map<String, Any> = mapOf(

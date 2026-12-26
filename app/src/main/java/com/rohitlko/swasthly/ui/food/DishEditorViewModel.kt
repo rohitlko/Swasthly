@@ -47,6 +47,8 @@ data class DishForm(
     val carbs: String = "",
     val fat: String = "",
     val servingGrams: String = "",
+    /** An emoji. Null means the name decides. */
+    val picture: String? = null,
 ) {
     val total: Nutrients get() = ingredients.map { it.nutrients }.total()
 
@@ -188,6 +190,7 @@ private fun DishForm.toDish(id: String, createdAtMillis: Long) = Dish(
         )
     },
     createdAtMillis = createdAtMillis,
+    picture = picture,
 )
 
 private fun Dish.toForm(): DishForm {
@@ -201,6 +204,7 @@ private fun Dish.toForm(): DishForm {
             carbs = formatQuantity(nutrients.carbs),
             fat = formatQuantity(nutrients.fat),
             servingGrams = weight,
+            picture = picture,
         )
     } else {
         DishForm(
@@ -208,6 +212,7 @@ private fun Dish.toForm(): DishForm {
             ingredients = ingredients,
             servings = formatQuantity(servings),
             cookedGrams = weight,
+            picture = picture,
         )
     }
 }

@@ -15,6 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -102,10 +104,14 @@ internal fun HabitsNotShown(isLoading: Boolean) {
 /** The whole row can be tapped, not just the box. */
 @Composable
 internal fun TickRow(title: String, subtitle: String?, isDone: Boolean, onChange: (Boolean) -> Unit) {
+    val haptics = LocalHapticFeedback.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .toggleable(value = isDone, role = Role.Checkbox, onValueChange = onChange)
+            .toggleable(value = isDone, role = Role.Checkbox) {
+                if (it) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                onChange(it)
+            }
             .padding(vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -113,7 +119,13 @@ internal fun TickRow(title: String, subtitle: String?, isDone: Boolean, onChange
         Checkbox(checked = isDone, onCheckedChange = null)
         Column {
             Text(title)
-            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall)
+            if (subtitle != null) {
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

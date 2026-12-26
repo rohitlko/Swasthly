@@ -1,9 +1,9 @@
 package com.rohitlko.swasthly.ui.food
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -16,6 +16,7 @@ import com.rohitlko.swasthly.data.food.MAX_MEAL_ITEMS
 import com.rohitlko.swasthly.domain.total
 import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.auth.SubmitButton
+import com.rohitlko.swasthly.ui.components.SpacedCard
 
 @Composable
 fun MealEditorScreen(
@@ -49,20 +50,19 @@ fun MealEditorContent(
     onDelete: () -> Unit,
     onBack: () -> Unit,
 ) {
-    FoodPage(scrolls = true) {
-        Text(
-            text = stringResource(if (state.isEditing) R.string.meal_edit else R.string.meal_new),
-            style = MaterialTheme.typography.headlineMedium,
-        )
+    FoodPage(stringResource(if (state.isEditing) R.string.meal_edit else R.string.meal_new), onBack, scrolls = true) {
         if (state.isLoading || state.hasFailed) {
             FoodNotShown(state.isLoading)
         } else {
             NameField(state.name, onNameChange, state.nameError)
             FormError(state.nameError)
-            NutrientsSummary(state.items.map { it.nutrients }.total())
-            FoodAmountList(state.items, onEditFood, onRemoveFood)
-            FilledTonalButton(onClick = onAddFood, enabled = state.items.size < MAX_MEAL_ITEMS) {
-                Text(stringResource(R.string.food_add))
+            SpacedCard {
+                Column { NutrientsSummary(state.items.map { it.nutrients }.total()) }
+                HorizontalDivider()
+                FoodAmountList(state.items, onEditFood, onRemoveFood)
+                FilledTonalButton(onClick = onAddFood, enabled = state.items.size < MAX_MEAL_ITEMS) {
+                    Text(stringResource(R.string.food_add))
+                }
             }
             FormError(state.itemsError)
             FormError(state.saveError)
@@ -75,9 +75,6 @@ fun MealEditorContent(
                     modifier = Modifier.align(Alignment.CenterHorizontally),
                 )
             }
-        }
-        TextButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-            Text(stringResource(R.string.profile_back))
         }
     }
 }

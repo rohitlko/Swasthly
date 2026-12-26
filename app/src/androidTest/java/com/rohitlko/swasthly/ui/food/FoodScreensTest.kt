@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -58,7 +59,7 @@ class FoodScreensTest {
         compose.onNodeWithText("348 calories").assertIsDisplayed()
         compose.onNode(hasSetTextAction()).performTextReplacement("1.5")
         compose.onNodeWithText("522 calories").assertIsDisplayed()
-        compose.onNodeWithText("Protein 31 g · Carbs 69 g · Fat 16 g").assertIsDisplayed()
+        compose.onNodeWithText("31 g").assertIsDisplayed()
         compose.onNodeWithText("Weigh it in grams").performScrollTo().performClick()
         compose.onNodeWithText("145 calories").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Dinner").performScrollTo().performClick()
@@ -111,7 +112,7 @@ class FoodScreensTest {
                 FoodDiaryContent(state, {}, {}, { added = it }, { edited = it.id }, { saved = it }, {}, {})
             }
         }
-        compose.onNodeWithText("Next day").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Next").assertIsNotEnabled()
         compose.onNodeWithText("1.5 × 1 cup").performScrollTo().performClick()
         assertEquals("e1", edited)
         compose.onNodeWithText("Save as meal").performScrollTo().performClick()

@@ -38,6 +38,7 @@ import com.rohitlko.swasthly.data.food.openFoodFactsPage
 import com.rohitlko.swasthly.domain.Nutrients
 import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.auth.SubmitButton
+import com.rohitlko.swasthly.ui.components.AppCard
 
 @Composable
 fun FoodAmountScreen(
@@ -73,7 +74,8 @@ fun FoodAmountContent(
     onRetry: () -> Unit,
     onBack: () -> Unit,
 ) {
-    FoodPage(scrolls = true) {
+    val title = if (state.isEditing) R.string.food_diary else R.string.food_add
+    FoodPage(stringResource(title), onBack, scrolls = true) {
         val food = state.food
         if (food == null && state.productProblem != null) {
             ProductMissing(state, onEditProduct, onRetry)
@@ -81,7 +83,9 @@ fun FoodAmountContent(
             FoodNotShown(isLoading = !state.hasFailed)
         } else {
             Text(food.name, style = MaterialTheme.typography.headlineSmall)
-            NutrientsSummary(state.nutrients ?: Nutrients.Zero)
+            AppCard(isHighlighted = true) {
+                Column(Modifier.padding(16.dp)) { NutrientsSummary(state.nutrients ?: Nutrients.Zero) }
+            }
             if (state.barcode != null) ProductSource(state.barcode, state.isFromOpenFoodFacts, onEditProduct)
 
             Text(stringResource(R.string.food_how_much), style = MaterialTheme.typography.titleMedium)
@@ -105,7 +109,7 @@ fun FoodAmountContent(
                 modifier = Modifier.fillMaxWidth(),
             )
             FormError(state.amountError)
-            Column(Modifier.selectableGroup()) {
+            AppCard(Modifier.selectableGroup()) {
                 food.portions.forEach { portion ->
                     PortionRow(
                         text = portion.grams?.let {
@@ -136,9 +140,6 @@ fun FoodAmountContent(
                     Text(stringResource(R.string.food_delete), color = MaterialTheme.colorScheme.error)
                 }
             }
-        }
-        TextButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-            Text(stringResource(R.string.profile_back))
         }
     }
 }
@@ -198,7 +199,7 @@ private fun PortionRow(text: String, isSelected: Boolean, onSelect: () -> Unit) 
         modifier = Modifier
             .fillMaxWidth()
             .selectable(selected = isSelected, role = Role.RadioButton, onClick = onSelect)
-            .padding(vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

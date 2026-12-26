@@ -2,7 +2,6 @@ package com.rohitlko.swasthly.ui.food
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -13,6 +12,8 @@ import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.food.MAX_PRODUCT_NAME
 import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.auth.SubmitButton
+import com.rohitlko.swasthly.ui.components.CardTitle
+import com.rohitlko.swasthly.ui.components.SpacedCard
 
 @Composable
 fun ProductEditorScreen(onClose: () -> Unit, viewModel: ProductEditorViewModel = hiltViewModel()) {
@@ -35,8 +36,7 @@ fun ProductEditorContent(
     onDelete: () -> Unit,
     onBack: () -> Unit,
 ) {
-    FoodPage(scrolls = true) {
-        Text(stringResource(R.string.product_title), style = MaterialTheme.typography.headlineMedium)
+    FoodPage(stringResource(R.string.product_title), onBack, scrolls = true) {
         if (state.isLoading) {
             FoodNotShown(isLoading = true)
         } else {
@@ -44,13 +44,15 @@ fun ProductEditorContent(
             val hasError = state.numbersError != null
             NameField(form.name, { onChange(form.copy(name = it)) }, state.nameError, MAX_PRODUCT_NAME)
             FormError(state.nameError)
-            Text(stringResource(R.string.product_per_100), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.product_help), style = MaterialTheme.typography.bodySmall)
-            NumberField(form.calories, { onChange(form.copy(calories = it)) }, R.string.product_calories, hasError)
-            NumberField(form.protein, { onChange(form.copy(protein = it)) }, R.string.product_protein, hasError)
-            NumberField(form.carbs, { onChange(form.copy(carbs = it)) }, R.string.product_carbs, hasError)
-            NumberField(form.fat, { onChange(form.copy(fat = it)) }, R.string.product_fat, hasError)
-            FormError(state.numbersError)
+            SpacedCard {
+                CardTitle(R.string.product_per_100)
+                Text(stringResource(R.string.product_help), style = MaterialTheme.typography.bodySmall)
+                NumberField(form.calories, { onChange(form.copy(calories = it)) }, R.string.product_calories, hasError)
+                NumberField(form.protein, { onChange(form.copy(protein = it)) }, R.string.product_protein, hasError)
+                NumberField(form.carbs, { onChange(form.copy(carbs = it)) }, R.string.product_carbs, hasError)
+                NumberField(form.fat, { onChange(form.copy(fat = it)) }, R.string.product_fat, hasError)
+                FormError(state.numbersError)
+            }
             val hasWeightError = state.weightError != null
             NumberField(
                 value = form.servingGrams,
@@ -75,9 +77,6 @@ fun ProductEditorContent(
                     modifier = Modifier.align(Alignment.CenterHorizontally),
                 )
             }
-        }
-        TextButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-            Text(stringResource(R.string.profile_back))
         }
     }
 }

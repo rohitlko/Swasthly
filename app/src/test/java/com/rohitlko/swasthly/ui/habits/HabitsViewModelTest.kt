@@ -5,6 +5,7 @@ import com.rohitlko.swasthly.TestClock
 import com.rohitlko.swasthly.data.auth.AuthUser
 import com.rohitlko.swasthly.data.auth.FakeAuthRepository
 import com.rohitlko.swasthly.data.habits.FakeHabitsRepository
+import com.rohitlko.swasthly.domain.HabitDay
 import com.rohitlko.swasthly.domain.HabitStreaks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -72,6 +73,16 @@ class HabitsViewModelTest {
         assertFalse(habit.isPlannedToday)
 
         assertTrue(act { delete("h1") }.habits!!.isEmpty())
+    }
+
+    @Test
+    fun `the last week ends today`() = runTest {
+        open()
+        act { save(null, "Walk", setOf(DayOfWeek.THURSDAY, DayOfWeek.FRIDAY)) }
+        val week = act { setDone("h1", friday.minusDays(1), true) }.habits!!.single().week
+        assertEquals(7, week.size)
+        assertEquals(listOf(HabitDay.NotPlanned, HabitDay.Done, HabitDay.Open), week.takeLast(3))
+        assertEquals(HabitDay.Done, act { setDone("h1", friday, true) }.habits!!.single().week.last())
     }
 
     @Test

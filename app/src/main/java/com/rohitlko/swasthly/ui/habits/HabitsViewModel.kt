@@ -7,8 +7,10 @@ import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.auth.AuthRepository
 import com.rohitlko.swasthly.data.habits.Habit
 import com.rohitlko.swasthly.data.habits.HabitsRepository
+import com.rohitlko.swasthly.domain.HabitDay
 import com.rohitlko.swasthly.domain.HabitStreaks
 import com.rohitlko.swasthly.domain.calculateStreaks
+import com.rohitlko.swasthly.domain.statusOf
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +39,8 @@ data class HabitItem(
     val isDoneToday: Boolean,
     val isPlannedYesterday: Boolean,
     val isDoneYesterday: Boolean,
+    /** The last seven days, ending today. */
+    val week: List<HabitDay> = emptyList(),
 )
 
 data class HabitsState(
@@ -122,5 +126,6 @@ private fun Habit.toItem(today: LocalDate): HabitItem {
         isDoneToday = today in doneDates,
         isPlannedYesterday = yesterday.dayOfWeek in weekdays,
         isDoneYesterday = yesterday in doneDates,
+        week = (6L downTo 0L).map { statusOf(today.minusDays(it), today) },
     )
 }

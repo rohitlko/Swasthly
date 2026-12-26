@@ -141,11 +141,8 @@
     <string name="home_account">Profile and account</string>
     <string name="food_today_title">Eaten today</string>
     <string name="food_calories">%1$,d calories</string>
-    <string name="food_macros">Protein %1$d g · Carbs %2$d g · Fat %3$d g</string>
     <string name="food_add">Add food</string>
     <string name="food_diary">Food diary</string>
-    <string name="food_previous_day">Previous day</string>
-    <string name="food_next_day">Next day</string>
     <string name="day_today">Today</string>
     <string name="day_yesterday">Yesterday</string>
     <string name="meal_breakfast">Breakfast</string>
@@ -171,6 +168,7 @@
     <string name="food_error_amount">Enter an amount above 0, up to 3,000 g in total</string>
     <string name="food_error_load">Couldn\'t load your food. Please try again later.</string>
 
+    <string name="my_food_short">My food</string>
     <string name="my_food_title">My dishes and meals</string>
     <string name="my_food_name">Name</string>
     <string name="my_food_remove">Remove</string>
@@ -619,4 +617,9 @@
     <string name="delete_done_text">All your data is gone. Thank you for trying Swasthly, and take care.</string>
     <string name="delete_failed_title">Not everything is deleted yet</string>
     <string name="delete_failed_text">Some of your data may already be gone, but your login still works. Please check your internet connection and try again.</string>
+
+    <plurals name="habits_last_week">
+        <item quantity="one">Done on %1$d of the last 7 days</item>
+        <item quantity="other">Done on %1$d of the last 7 days</item>
+    </plurals>
 </resources>

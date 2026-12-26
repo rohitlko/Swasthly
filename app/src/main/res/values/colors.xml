@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand">#2E6B4A</color>
+    <color name="brand">#00696E</color>
+    <color name="brand_accent">#E0664F</color>
+    <color name="background">#F4FAFA</color>
+    <!-- The app icon looks the same in light and dark. -->
+    <color name="icon_background">#00696E</color>
 </resources>

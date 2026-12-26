@@ -2,9 +2,11 @@ package com.rohitlko.swasthly.ui.profile
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
@@ -52,6 +55,7 @@ import com.rohitlko.swasthly.data.profile.Sex
 import com.rohitlko.swasthly.data.profile.Units
 import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.auth.SubmitButton
+import com.rohitlko.swasthly.ui.components.CardShape
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -253,7 +257,7 @@ private fun BodyPage(state: ProfileFormState, viewModel: ProfileFormViewModel) {
 private fun GoalPage(state: ProfileFormState, viewModel: ProfileFormViewModel) {
     Title(R.string.profile_goal_title)
     Label(R.string.profile_activity)
-    Column(Modifier.selectableGroup()) {
+    Column(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp)) {
         ActivityLevel.entries.forEach { level ->
             val (name, description) = level.texts()
             ChoiceRow(name, description, state.activityLevel == level) {
@@ -264,7 +268,7 @@ private fun GoalPage(state: ProfileFormState, viewModel: ProfileFormViewModel) {
     FormError(state.errors[ProfileField.Activity])
 
     Label(R.string.profile_goal)
-    Column(Modifier.selectableGroup()) {
+    Column(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp)) {
         Goal.entries.forEach { goal ->
             ChoiceRow(goal.text(), null, state.goal == goal) { viewModel.onGoalChange(goal) }
         }
@@ -331,7 +335,7 @@ private fun <T> Chips(
     onSelect: (T) -> Unit,
     text: @Composable (T) -> String,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { option ->
             FilterChip(
                 selected = option == selected,
@@ -349,11 +353,14 @@ private fun ChoiceRow(
     isSelected: Boolean,
     onSelect: () -> Unit,
 ) {
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(CardShape)
+            .background(if (isSelected) colors.primaryContainer else colors.surfaceContainer)
             .selectable(selected = isSelected, role = Role.RadioButton, onClick = onSelect)
-            .padding(vertical = 10.dp),
+            .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -47,7 +47,7 @@ import com.rohitlko.swasthly.domain.ReminderSettings
 import com.rohitlko.swasthly.domain.WATER_HOURS
 import com.rohitlko.swasthly.domain.waterTimes
 import com.rohitlko.swasthly.ui.components.AppCard
-import com.rohitlko.swasthly.ui.gym.GymPage
+import com.rohitlko.swasthly.ui.components.AppPage
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
@@ -99,7 +99,7 @@ fun RemindersContent(
         }
     }
 
-    GymPage(stringResource(R.string.reminders_title), onBack) { innerPadding ->
+    AppPage(stringResource(R.string.reminders_title), onBack) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()

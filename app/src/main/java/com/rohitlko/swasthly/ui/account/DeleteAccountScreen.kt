@@ -38,7 +38,7 @@ import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.auth.GoogleButton
 import com.rohitlko.swasthly.ui.auth.PasswordField
 import com.rohitlko.swasthly.ui.components.AppCard
-import com.rohitlko.swasthly.ui.gym.GymPage
+import com.rohitlko.swasthly.ui.components.AppPage
 
 /** For the screens before the app itself opens: someone can also stop there. */
 @Composable
@@ -74,7 +74,7 @@ fun DeleteAccountContent(
     onDeleteWithPassword: () -> Unit,
     onDeleteWithGoogle: () -> Unit,
     onBack: () -> Unit,
-) = GymPage(stringResource(R.string.delete_title), onBack) { innerPadding ->
+) = AppPage(stringResource(R.string.delete_title), onBack) { innerPadding ->
     val canDelete = state.understands && !state.isBusy
     Column(
         modifier = Modifier

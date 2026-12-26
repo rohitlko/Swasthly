@@ -1,5 +1,7 @@
 package com.rohitlko.swasthly.ui.habits
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,16 +11,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,15 +32,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.habits.MAX_HABIT_NAME_LENGTH
+import com.rohitlko.swasthly.domain.HabitDay
 import com.rohitlko.swasthly.ui.auth.FormError
+import com.rohitlko.swasthly.ui.components.AppCard
+import com.rohitlko.swasthly.ui.components.AppPage
+import com.rohitlko.swasthly.ui.components.EmptyNote
+import com.rohitlko.swasthly.ui.components.Tag
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.TextStyle
@@ -76,7 +90,7 @@ fun HabitsContent(
 ) {
     var dialog by remember { mutableStateOf<HabitDialog?>(null) }
 
-    Scaffold { innerPadding ->
+    AppPage(stringResource(R.string.habits_title), onBack) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -88,16 +102,16 @@ fun HabitsContent(
                     .verticalScroll(rememberScrollState())
                     .widthIn(max = 480.dp)
                     .fillMaxWidth()
-                    .padding(24.dp),
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 8.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(stringResource(R.string.habits_title), style = MaterialTheme.typography.headlineMedium)
                 FormError(state.error)
                 val habits = state.habits
                 if (habits == null) {
                     HabitsNotShown(state.isLoading)
                 } else {
-                    if (habits.isEmpty()) Text(stringResource(R.string.habits_empty))
+                    if (habits.isEmpty()) EmptyNote(R.drawable.ic_habit, stringResource(R.string.habits_empty))
                     habits.forEach { habit ->
                         HabitCard(
                             habit = habit,
@@ -115,9 +129,6 @@ fun HabitsContent(
                         Text(stringResource(R.string.habits_add))
                     }
                     if (!state.canAdd) Text(stringResource(R.string.habits_limit, MAX_HABITS))
-                }
-                TextButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text(stringResource(R.string.profile_back))
                 }
             }
         }
@@ -159,11 +170,17 @@ private fun HabitCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    Card(Modifier.fillMaxWidth()) {
+    AppCard {
         Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp)) {
             Text(habit.name, style = MaterialTheme.typography.titleMedium)
-            Text(daysText(habit.weekdays), style = MaterialTheme.typography.bodyMedium)
-            Text(streakText(habit.streaks), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                daysText(habit.weekdays),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+            Tag(streakText(habit.streaks), isAccent = habit.streaks.current > 0)
+            if (habit.week.isNotEmpty()) LastWeek(habit.week, today)
             if (habit.isPlannedToday) {
                 TickRow(stringResource(R.string.habits_today), null, habit.isDoneToday) {
                     onSetDone(habit.id, today, it)
@@ -177,6 +194,53 @@ private fun HabitCard(
             Row {
                 TextButton(onClick = onEdit) { Text(stringResource(R.string.habits_edit_button)) }
                 TextButton(onClick = onDelete) { Text(stringResource(R.string.habits_delete_button)) }
+            }
+        }
+    }
+}
+
+/** Seven circles ending today. The shapes differ too, so it doesn't depend on colour alone. */
+@Composable
+private fun LastWeek(week: List<HabitDay>, today: LocalDate) {
+    val colors = MaterialTheme.colorScheme
+    val summary = pluralStringResource(R.plurals.habits_last_week, week.count { it == HabitDay.Done }, week.count { it == HabitDay.Done })
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp, bottom = 4.dp)
+            .clearAndSetSemantics { contentDescription = summary },
+    ) {
+        week.forEachIndexed { index, status ->
+            val day = today.minusDays((week.lastIndex - index).toLong())
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    day.dayOfWeek.getDisplayName(TextStyle.NARROW, LocalConfiguration.current.locales[0]),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.onSurfaceVariant,
+                )
+                val circle = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                Box(
+                    modifier = when (status) {
+                        HabitDay.Done -> circle.background(colors.primary)
+                        HabitDay.Missed -> circle.border(1.5.dp, colors.outlineVariant, CircleShape)
+                        HabitDay.Open -> circle.border(2.dp, colors.primary, CircleShape)
+                        HabitDay.NotPlanned -> circle
+                    },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    when (status) {
+                        HabitDay.Done ->
+                            Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp), colors.onPrimary)
+                        HabitDay.NotPlanned -> Box(Modifier.size(5.dp).background(colors.outlineVariant, CircleShape))
+                        else -> Unit
+                    }
+                }
             }
         }
     }

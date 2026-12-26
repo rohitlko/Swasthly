@@ -1,36 +1,23 @@
 package com.rohitlko.swasthly.ui.gym
 
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.profile.Units
@@ -39,33 +26,9 @@ import com.rohitlko.swasthly.domain.Equipment
 import com.rohitlko.swasthly.domain.LoggedSet
 import com.rohitlko.swasthly.domain.PlannedExercise
 import com.rohitlko.swasthly.ui.auth.FormError
-import com.rohitlko.swasthly.ui.components.IconAction
+import com.rohitlko.swasthly.ui.components.Tag
 import com.rohitlko.swasthly.ui.profile.formatNumber
 import com.rohitlko.swasthly.ui.profile.showWeight
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun GymPage(
-    title: String,
-    onBack: () -> Unit,
-    actions: @Composable RowScope.() -> Unit = {},
-    bottomBar: @Composable () -> Unit = {},
-    content: @Composable (PaddingValues) -> Unit,
-) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
-                },
-                navigationIcon = { IconAction(R.drawable.ic_arrow_back, stringResource(R.string.profile_back), onBack) },
-                actions = actions,
-            )
-        },
-        bottomBar = bottomBar,
-        content = content,
-    )
-}
 
 @Composable
 internal fun SectionTitle(@StringRes text: Int, modifier: Modifier = Modifier) {
@@ -88,37 +51,6 @@ internal fun BodyPartTags(bodyParts: List<BodyPart>, modifier: Modifier = Modifi
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         bodyParts.forEach { Tag(stringResource(it.text())) }
-    }
-}
-
-@Composable
-internal fun Tag(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = Modifier
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.secondaryContainer)
-            .padding(horizontal = 10.dp, vertical = 4.dp),
-    )
-}
-
-@Composable
-internal fun RoundIcon(@DrawableRes icon: Int, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .size(64.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primaryContainer),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painter = painterResource(icon),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier.size(30.dp),
-        )
     }
 }
 

@@ -2,8 +2,11 @@ package com.rohitlko.swasthly.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -37,6 +40,7 @@ internal fun AppCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     isHighlighted: Boolean = false,
+    enabled: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = CardDefaults.cardColors(
@@ -46,8 +50,14 @@ internal fun AppCard(
     if (onClick == null) {
         Card(modifier.fillMaxWidth(), CardShape, colors, content = content)
     } else {
-        Card(onClick, modifier.fillMaxWidth(), shape = CardShape, colors = colors, content = content)
+        Card(onClick, modifier.fillMaxWidth(), enabled, shape = CardShape, colors = colors, content = content)
     }
+}
+
+/** A card with some space around and between what's in it. */
+@Composable
+internal fun SpacedCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = AppCard(modifier) {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
 }
 
 /** The name of a card on the Today screen. */

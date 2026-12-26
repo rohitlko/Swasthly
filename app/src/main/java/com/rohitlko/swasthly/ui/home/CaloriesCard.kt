@@ -1,7 +1,9 @@
 package com.rohitlko.swasthly.ui.home
 
 import androidx.annotation.StringRes
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +27,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -211,7 +214,10 @@ fun CaloriesCard(
 /** Fills up with what was eaten. Eating more than the target isn't shown as something bad. */
 @Composable
 private fun Ring(calories: CaloriesLeft) {
-    val progress by animateFloatAsState(calories.progress, label = "eaten")
+    // Fills up when the screen opens, and moves on when food is added.
+    val filled = remember { Animatable(0f) }
+    LaunchedEffect(calories.progress) { filled.animateTo(calories.progress, tween(900, easing = FastOutSlowInEasing)) }
+    val progress = filled.value
     val color = MaterialTheme.colorScheme.primary
     val track = MaterialTheme.colorScheme.secondaryContainer
     Box(Modifier.size(200.dp), contentAlignment = Alignment.Center) {

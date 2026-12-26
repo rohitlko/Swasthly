@@ -44,8 +44,8 @@ import com.rohitlko.swasthly.data.profile.Profile
 import com.rohitlko.swasthly.domain.calendarOf
 import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.components.AppCard
+import com.rohitlko.swasthly.ui.components.AppPage
 import com.rohitlko.swasthly.ui.components.PeriodHeader
-import com.rohitlko.swasthly.ui.gym.GymPage
 import com.rohitlko.swasthly.ui.gym.WeekdayLetters
 import com.rohitlko.swasthly.ui.gym.locale
 import com.rohitlko.swasthly.ui.gym.weightUnit
@@ -90,7 +90,7 @@ fun WeightCalendarContent(
     var editing by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     val units = profile.units
     val isCurrent = state.month == YearMonth.from(state.today)
-    GymPage(stringResource(R.string.weight_calendar_title), onBack) { innerPadding ->
+    AppPage(stringResource(R.string.weight_calendar_title), onBack) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()

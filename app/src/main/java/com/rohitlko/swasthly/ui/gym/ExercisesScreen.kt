@@ -47,6 +47,7 @@ import com.rohitlko.swasthly.domain.BodyPart
 import com.rohitlko.swasthly.domain.Equipment
 import com.rohitlko.swasthly.domain.Exercise
 import com.rohitlko.swasthly.ui.auth.FormError
+import com.rohitlko.swasthly.ui.components.AppPage
 
 /** Choosing exercises for a workout. */
 class ExercisePicking(
@@ -87,7 +88,7 @@ fun ExercisesContent(
     onBack: () -> Unit,
 ) {
     var isAdding by remember { mutableStateOf(false) }
-    GymPage(
+    AppPage(
         title = stringResource(if (picking == null) R.string.gym_exercises else R.string.gym_add_exercises),
         onBack = onBack,
         actions = { TextButton({ isAdding = true }) { Text(stringResource(R.string.gym_own_exercise)) } },

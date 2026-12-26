@@ -39,6 +39,7 @@ import com.rohitlko.swasthly.domain.Workout
 import com.rohitlko.swasthly.domain.bodyParts
 import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.components.AppCard
+import com.rohitlko.swasthly.ui.components.AppPage
 import com.rohitlko.swasthly.ui.components.IconAction
 import com.rohitlko.swasthly.ui.food.ConfirmDialog
 import java.time.DayOfWeek
@@ -66,7 +67,7 @@ fun PlanContent(
 ) {
     var day by remember { mutableStateOf<DayOfWeek?>(null) }
     var replacing by remember { mutableStateOf<ReadyPlan?>(null) }
-    GymPage(stringResource(R.string.gym_plan_title), onBack) { padding ->
+    AppPage(stringResource(R.string.gym_plan_title), onBack) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()

@@ -39,12 +39,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.rohitlko.swasthly.R
 
@@ -68,6 +70,8 @@ fun AuthFormLayout(@StringRes title: Int, content: @Composable ColumnScope.() ->
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                // The picture has free space around it, so it may look bigger than it is.
+                Image(painterResource(R.drawable.ic_logo), contentDescription = null, Modifier.size(120.dp))
                 Text(
                     text = stringResource(R.string.app_name),
                     style = MaterialTheme.typography.displaySmall,
@@ -76,7 +80,10 @@ fun AuthFormLayout(@StringRes title: Int, content: @Composable ColumnScope.() ->
                 Text(
                     text = stringResource(title),
                     style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(bottom = 12.dp),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .padding(bottom = 12.dp)
+                        .semantics { heading() },
                 )
                 content()
             }

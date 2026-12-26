@@ -2,6 +2,8 @@ package com.rohitlko.swasthly.ui.progress
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -40,6 +42,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 import com.rohitlko.swasthly.domain.axisTicks
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -55,7 +58,8 @@ private const val GROW_SPREAD = 0.4f
 /** Where values are drawn. Every slot, a day or a week, is equally wide. */
 private class Plot(val area: Rect, val slots: Int, val lowest: Double, val highest: Double) {
     val slotWidth = area.width / slots
-    fun x(slot: Int) = area.left + slotWidth * (slot + 0.5f)
+    fun x(slot: Int) = x(slot.toFloat())
+    fun x(slot: Float) = area.left + slotWidth * (slot + 0.5f)
     fun y(value: Double) = area.bottom - ((value - lowest) / (highest - lowest) * area.height).toFloat()
 }
 
@@ -65,6 +69,22 @@ private fun grownIn(data: Any): Float {
     val grown = remember(data) { Animatable(0f) }
     LaunchedEffect(grown) { grown.animateTo(1f, tween(GROW_MILLIS, easing = FastOutSlowInEasing)) }
     return grown.value
+}
+
+/**
+ * The bars' heights, from 0 to 1. New bars grow from the bottom, one a little after the other. With the
+ * same number of bars, for example a week earlier, each one slides from its old height to the new one.
+ */
+@Composable
+private fun slidingHeights(heights: List<Float>): List<Float> {
+    val shown = remember(heights.size) { FloatArray(heights.size) }
+    val from = remember(heights) { shown.copyOf() }
+    val grown = grownIn(heights)
+    return heights.mapIndexed { slot, height ->
+        val start = GROW_SPREAD * slot / heights.size
+        val part = ((grown - start) / (1 - GROW_SPREAD)).coerceIn(0f, 1f)
+        lerp(from[slot], height, part).also { shown[slot] = it }
+    }
 }
 
 /**
@@ -93,6 +113,11 @@ private fun Chart(
     val select by rememberUpdatedState { slot: Int? ->
         if (slot != null && slot != selected) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         onSelect(slot)
+    }
+    // The bubble appears at the finger, and then glides along.
+    val glide = remember(selected == null) { Animatable(selected?.toFloat() ?: 0f) }
+    LaunchedEffect(glide, selected) {
+        if (selected != null) glide.animateTo(selected.toFloat(), spring(stiffness = Spring.StiffnessMediumLow))
     }
     val scheme = MaterialTheme.colorScheme
     val bubbleText = selectedText?.let {
@@ -143,7 +168,7 @@ private fun Chart(
             drawText(text, topLeft = Offset(x, area.bottom + gap))
             free = x + width + 4.dp.toPx()
         }
-        val x = selected?.let(plot::x)
+        val x = selected?.let { plot.x(glide.value) }
         if (x != null && bubbleText != null) {
             drawLine(grid.copy(alpha = 0.6f), Offset(x, area.top - gap), Offset(x, area.bottom), 1.5.dp.toPx())
         }
@@ -176,23 +201,21 @@ internal fun BarChart(
     val goalColor = MaterialTheme.colorScheme.onSurfaceVariant
     // Whole numbers only: there is no half workout.
     val highest = maxOf(values.maxOf { it ?: 0.0 }, goal ?: 0.0, 3.0)
-    val grown = grownIn(values)
-    Chart(axisTicks(0.0, highest), tickText, labels, description, selected, selectedText, onSelect) { plot ->
+    val ticks = axisTicks(0.0, highest)
+    val heights = slidingHeights(values.map { ((it ?: 0.0) / ticks.last()).toFloat() })
+    Chart(ticks, tickText, labels, description, selected, selectedText, onSelect) { plot ->
         val width = minOf(plot.slotWidth - 2.dp.toPx(), plot.slotWidth * 0.7f, WIDEST_BAR.toPx())
-        val corner = CornerRadius(minOf(4.dp.toPx(), width / 2))
-        values.forEachIndexed { slot, value ->
-            if (value == null || value <= 0) return@forEachIndexed
+        val corner = CornerRadius(minOf(6.dp.toPx(), width / 2))
+        heights.forEachIndexed { slot, height ->
+            if (height <= 0f) return@forEachIndexed
             val left = plot.x(slot) - width / 2
-            // From left to right, each a little after the one before it.
-            val start = GROW_SPREAD * slot / values.size
-            val part = ((grown - start) / (1 - GROW_SPREAD)).coerceIn(0f, 1f)
-            val top = plot.area.bottom - (plot.area.bottom - plot.y(value)) * part
+            val top = plot.area.bottom - plot.area.height * height
             val bar = RoundRect(
                 Rect(left, top, left + width, plot.area.bottom),
                 topLeft = corner, topRight = corner,
             )
             val isFaded = selected != null && selected != slot
-            val fill = Brush.verticalGradient(listOf(color, color.copy(alpha = 0.65f)), top, plot.area.bottom)
+            val fill = Brush.verticalGradient(listOf(color, color.copy(alpha = 0.55f)), top, plot.area.bottom)
             drawPath(Path().apply { addRoundRect(bar) }, fill, alpha = if (isFaded) 0.4f else 1f)
         }
         if (goal != null) goalLine(plot, goal, goalColor)
@@ -214,6 +237,7 @@ internal fun WeightChart(
 ) {
     val color = MaterialTheme.colorScheme.primary
     val dotColor = MaterialTheme.colorScheme.outline
+    val surface = MaterialTheme.colorScheme.surfaceContainer
     val targetColor = MaterialTheme.colorScheme.onSurfaceVariant
     val shown = dots.map { it.second } + listOfNotNull(target)
     // At least two units high, so a normal day-to-day change doesn't look like a jump.
@@ -240,8 +264,11 @@ internal fun WeightChart(
         clipRect(right = plot.area.left + plot.area.width * grown) {
             val glow = listOf(color.copy(alpha = 0.28f), color.copy(alpha = 0f))
             drawPath(area, Brush.verticalGradient(glow, points.minOf { it.y }, plot.area.bottom))
-            drawPath(line, color, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(line, color, style = Stroke(3.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
+        // Where the trend is now.
+        drawCircle(surface, 7.dp.toPx() * grown, points.last())
+        drawCircle(color, 5.dp.toPx() * grown, points.last())
     }
 }
 

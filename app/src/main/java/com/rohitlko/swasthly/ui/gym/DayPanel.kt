@@ -38,6 +38,7 @@ import com.rohitlko.swasthly.data.profile.Units
 import com.rohitlko.swasthly.domain.DayExercise
 import com.rohitlko.swasthly.domain.DayPlan
 import com.rohitlko.swasthly.ui.components.AppCard
+import com.rohitlko.swasthly.ui.components.RoundIcon
 import java.time.LocalDate
 
 /** What the user can do with a date. */

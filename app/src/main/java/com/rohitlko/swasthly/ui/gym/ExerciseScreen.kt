@@ -43,7 +43,9 @@ import com.rohitlko.swasthly.domain.BodyPart
 import com.rohitlko.swasthly.domain.Exercise
 import com.rohitlko.swasthly.domain.Session
 import com.rohitlko.swasthly.ui.auth.FormError
+import com.rohitlko.swasthly.ui.components.AppPage
 import com.rohitlko.swasthly.ui.components.CardShape
+import com.rohitlko.swasthly.ui.components.Tag
 import com.rohitlko.swasthly.ui.food.ConfirmDialog
 import com.rohitlko.swasthly.ui.food.NameField
 
@@ -73,7 +75,7 @@ fun ExerciseContent(
     var isEditing by remember { mutableStateOf(false) }
     var isDeleting by remember { mutableStateOf(false) }
     val exercise = state.exercise
-    GymPage(stringResource(R.string.gym_exercise), onBack) { padding ->
+    AppPage(stringResource(R.string.gym_exercise), onBack) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()

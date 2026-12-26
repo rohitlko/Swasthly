@@ -57,6 +57,7 @@ import com.rohitlko.swasthly.domain.calendarOf
 import com.rohitlko.swasthly.domain.weekOf
 import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.components.AppCard
+import com.rohitlko.swasthly.ui.components.AppPage
 import com.rohitlko.swasthly.ui.components.PeriodHeader
 import com.rohitlko.swasthly.ui.food.ConfirmDialog
 import java.time.LocalDate
@@ -137,7 +138,7 @@ fun GymContent(
     }
     var isChoosing by remember { mutableStateOf(false) }
     val actions = DayActions(onSetDone, onAllDone, { isChoosing = true }, onOpenPlan, onOpenExercise, onLog, onSetMinutes)
-    GymPage(
+    AppPage(
         title = stringResource(R.string.gym_title),
         onBack = onBack,
         actions = {

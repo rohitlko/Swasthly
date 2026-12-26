@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -15,10 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,6 +33,10 @@ import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.food.FoodEntry
 import com.rohitlko.swasthly.data.food.Meal
 import com.rohitlko.swasthly.data.food.toAmount
+import com.rohitlko.swasthly.ui.components.AppCard
+import com.rohitlko.swasthly.ui.components.AppPage
+import com.rohitlko.swasthly.ui.components.PeriodHeader
+import com.rohitlko.swasthly.ui.components.RoundIcon
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -76,20 +79,25 @@ fun FoodDiaryContent(
     onOpenMyFood: () -> Unit,
     onBack: () -> Unit,
 ) {
-    FoodPage(scrolls = true) {
-        Text(stringResource(R.string.food_diary), style = MaterialTheme.typography.headlineMedium)
-        Text(dayText(state.day, state.today), style = MaterialTheme.typography.titleMedium)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = onPreviousDay) { Text(stringResource(R.string.food_previous_day)) }
-            TextButton(onClick = onNextDay, enabled = state.day < state.today) {
-                Text(stringResource(R.string.food_next_day))
-            }
-        }
+    FoodPage(
+        title = stringResource(R.string.food_diary),
+        onBack = onBack,
+        scrolls = true,
+        actions = { TextButton(onOpenMyFood) { Text(stringResource(R.string.my_food_short)) } },
+    ) {
+        PeriodHeader(
+            title = dayText(state.day, state.today),
+            onPrevious = onPreviousDay,
+            onNext = onNextDay.takeIf { state.day < state.today },
+            onToday = null,
+        )
         val entries = state.entries
         if (entries == null) {
             FoodNotShown(state.isLoading)
         } else {
-            NutrientsSummary(state.total)
+            AppCard(isHighlighted = true) {
+                Column(Modifier.padding(16.dp)) { NutrientsSummary(state.total) }
+            }
             Meal.entries.forEach { meal ->
                 MealCard(
                     meal = meal,
@@ -99,12 +107,6 @@ fun FoodDiaryContent(
                     onSave = { onSaveMeal(meal) },
                 )
             }
-        }
-        FilledTonalButton(onClick = onOpenMyFood, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-            Text(stringResource(R.string.my_food_title))
-        }
-        TextButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-            Text(stringResource(R.string.profile_back))
         }
     }
 }
@@ -119,18 +121,27 @@ private fun MealCard(
     onSave: () -> Unit,
 ) {
     val name = stringResource(meal.text())
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(name, style = MaterialTheme.typography.titleMedium)
-                if (entries.isNotEmpty()) {
-                    val calories = entries.sumOf { it.nutrients.calories }.roundToInt()
-                    Text(stringResource(R.string.food_calories, calories))
+    AppCard {
+        Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RoundIcon(meal.icon(), size = 40.dp)
+                Column(Modifier.weight(1f)) {
+                    Text(name, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = if (entries.isEmpty()) {
+                            stringResource(R.string.food_nothing)
+                        } else {
+                            stringResource(R.string.food_calories, entries.sumOf { it.nutrients.calories }.roundToInt())
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
-            if (entries.isEmpty()) {
-                Text(stringResource(R.string.food_nothing), style = MaterialTheme.typography.bodyMedium)
-            }
+            if (entries.isNotEmpty()) HorizontalDivider(Modifier.padding(top = 12.dp))
             entries.forEach { entry ->
                 Row(
                     modifier = Modifier
@@ -141,7 +152,11 @@ private fun MealCard(
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(entry.name)
-                        Text(amountText(entry.toAmount()), style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            amountText(entry.toAmount()),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                     Text(stringResource(R.string.calories_number, entry.nutrients.calories.roundToInt()))
                 }
@@ -158,8 +173,14 @@ private fun MealCard(
 
 /** The page layout shared by the food screens. Pages with a list scroll by themselves. */
 @Composable
-internal fun FoodPage(scrolls: Boolean, content: @Composable ColumnScope.() -> Unit) {
-    Scaffold { innerPadding ->
+internal fun FoodPage(
+    title: String,
+    onBack: () -> Unit,
+    scrolls: Boolean,
+    actions: @Composable RowScope.() -> Unit = {},
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    AppPage(title, onBack, actions) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -172,7 +193,8 @@ internal fun FoodPage(scrolls: Boolean, content: @Composable ColumnScope.() -> U
                     .then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                     .widthIn(max = 480.dp)
                     .fillMaxWidth()
-                    .padding(24.dp),
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 8.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 content = content,
             )

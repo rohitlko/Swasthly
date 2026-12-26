@@ -26,6 +26,8 @@ class MainActivity : ComponentActivity() {
         val isOld = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         if (savedInstanceState == null && !isOld) tapped = intent.reminder()
         enableEdgeToEdge()
+        // Otherwise the launch picture would shine through when screens fade.
+        window.setBackgroundDrawableResource(R.color.background)
         setContent {
             SwasthlyTheme {
                 SwasthlyApp(tapped, onReminderOpened = { tapped = null })

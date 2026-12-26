@@ -1,14 +1,14 @@
 package com.rohitlko.swasthly.ui.food
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -21,6 +21,9 @@ import com.rohitlko.swasthly.data.food.FoodAmount
 import com.rohitlko.swasthly.data.food.MAX_INGREDIENTS
 import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.auth.SubmitButton
+import com.rohitlko.swasthly.ui.components.AppCard
+import com.rohitlko.swasthly.ui.components.CardTitle
+import com.rohitlko.swasthly.ui.components.SpacedCard
 
 @Composable
 fun DishEditorScreen(
@@ -53,11 +56,7 @@ fun DishEditorContent(
     onDelete: () -> Unit,
     onBack: () -> Unit,
 ) {
-    FoodPage(scrolls = true) {
-        Text(
-            text = stringResource(if (state.isEditing) R.string.dish_edit else R.string.dish_new),
-            style = MaterialTheme.typography.headlineMedium,
-        )
+    FoodPage(stringResource(if (state.isEditing) R.string.dish_edit else R.string.dish_new), onBack, scrolls = true) {
         if (state.isLoading || state.hasFailed) {
             FoodNotShown(state.isLoading)
         } else {
@@ -93,32 +92,31 @@ fun DishEditorContent(
                 )
             }
         }
-        TextButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-            Text(stringResource(R.string.profile_back))
-        }
     }
 }
 
 @Composable
-private fun ColumnScope.Ingredients(
+private fun Ingredients(
     form: DishForm,
     errors: DishErrors,
     onChange: (DishForm) -> Unit,
     onAdd: () -> Unit,
     onEdit: (Int, FoodAmount) -> Unit,
 ) {
-    Text(stringResource(R.string.dish_ingredients), style = MaterialTheme.typography.titleMedium)
-    FoodAmountList(
-        foods = form.ingredients,
-        onEdit = onEdit,
-        onRemove = { index ->
-            onChange(form.copy(ingredients = form.ingredients.filterIndexed { i, _ -> i != index }))
-        },
-    )
-    FilledTonalButton(onClick = onAdd, enabled = form.ingredients.size < MAX_INGREDIENTS) {
-        Text(stringResource(R.string.dish_add_ingredient))
+    SpacedCard {
+        CardTitle(R.string.dish_ingredients)
+        FoodAmountList(
+            foods = form.ingredients,
+            onEdit = onEdit,
+            onRemove = { index ->
+                onChange(form.copy(ingredients = form.ingredients.filterIndexed { i, _ -> i != index }))
+            },
+        )
+        FilledTonalButton(onClick = onAdd, enabled = form.ingredients.size < MAX_INGREDIENTS) {
+            Text(stringResource(R.string.dish_add_ingredient))
+        }
+        FormError(errors.ingredients)
     }
-    FormError(errors.ingredients)
     NumberField(
         value = form.servings,
         onChange = { onChange(form.copy(servings = it)) },
@@ -136,15 +134,19 @@ private fun ColumnScope.Ingredients(
     Text(stringResource(R.string.dish_cooked_weight_help), style = MaterialTheme.typography.bodySmall)
     val perServing = form.perServing
     if (form.ingredients.isNotEmpty() && perServing != null) {
-        Text(stringResource(R.string.dish_one_serving), style = MaterialTheme.typography.titleMedium)
-        NutrientsSummary(perServing)
+        AppCard(isHighlighted = true) {
+            Column(Modifier.padding(16.dp)) {
+                CardTitle(R.string.dish_one_serving)
+                NutrientsSummary(perServing)
+            }
+        }
     }
 }
 
 @Composable
-private fun ColumnScope.TypedNumbers(form: DishForm, errors: DishErrors, onChange: (DishForm) -> Unit) {
+private fun TypedNumbers(form: DishForm, errors: DishErrors, onChange: (DishForm) -> Unit) = SpacedCard {
     val hasError = errors.numbers != null
-    Text(stringResource(R.string.dish_one_serving), style = MaterialTheme.typography.titleMedium)
+    CardTitle(R.string.dish_one_serving)
     NumberField(form.calories, { onChange(form.copy(calories = it)) }, R.string.dish_calories, hasError)
     NumberField(form.protein, { onChange(form.copy(protein = it)) }, R.string.dish_protein, hasError)
     NumberField(form.carbs, { onChange(form.copy(carbs = it)) }, R.string.dish_carbs, hasError)

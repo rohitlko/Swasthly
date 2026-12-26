@@ -51,6 +51,7 @@ import com.rohitlko.swasthly.domain.trend
 import com.rohitlko.swasthly.domain.trendChangeKg
 import com.rohitlko.swasthly.domain.valueOf
 import com.rohitlko.swasthly.domain.workoutMinutes
+import com.rohitlko.swasthly.ui.components.EmptyNote
 import com.rohitlko.swasthly.ui.gym.locale
 import com.rohitlko.swasthly.ui.gym.weightUnit
 import com.rohitlko.swasthly.ui.profile.formatNumber
@@ -71,7 +72,7 @@ internal fun WeightProgress(all: List<WeightEntry>, period: ProgressPeriod, prof
     val entries = all.filter { it.day in dates }.sortedBy { it.day }
     val trend = all.trend().filter { it.day in dates }
     if (entries.isEmpty()) {
-        Muted(stringResource(R.string.progress_empty))
+        EmptyNote(R.drawable.ic_chart, stringResource(R.string.progress_empty))
     } else {
         fun shown(kg: Double) = if (units == Units.Metric) kg else kgToPounds(kg)
         fun slot(entry: WeightEntry) = ChronoUnit.DAYS.between(dates.from, entry.day).toInt()
@@ -202,7 +203,7 @@ private fun DailyBars(
     amountText: @Composable (Double) -> String,
     extra: String? = null,
 ) {
-    if (values.isEmpty()) return Muted(stringResource(R.string.progress_empty))
+    if (values.isEmpty()) return EmptyNote(R.drawable.ic_chart, stringResource(R.string.progress_empty))
     val slots = period.dates.slots(period.range)
     val isWeekly = period.range == ProgressRange.ThreeMonths
     val summary = values.averageIn(period.dates, period.today)

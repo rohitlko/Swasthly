@@ -1,10 +1,8 @@
 package com.rohitlko.swasthly.ui.food
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -13,7 +11,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -27,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -35,6 +34,9 @@ import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.food.SavedMeal
 import com.rohitlko.swasthly.data.food.barcodeKey
 import com.rohitlko.swasthly.ui.auth.FormError
+import com.rohitlko.swasthly.ui.components.AppCard
+import com.rohitlko.swasthly.ui.components.CardShape
+import com.rohitlko.swasthly.ui.components.EmptyNote
 import kotlin.math.roundToInt
 
 @Composable
@@ -74,12 +76,20 @@ fun FoodSearchContent(
     onScan: () -> Unit,
     @StringRes scanError: Int?,
 ) {
-    FoodPage(scrolls = false) {
-        Text(stringResource(R.string.food_add), style = MaterialTheme.typography.headlineMedium)
+    FoodPage(
+        title = stringResource(R.string.food_add),
+        onBack = onBack,
+        scrolls = false,
+        actions = {
+            if (state.isLogging) TextButton(onOpenMyFood) { Text(stringResource(R.string.my_food_short)) }
+        },
+    ) {
         OutlinedTextField(
             value = state.query,
             onValueChange = { onQueryChange(it.take(60)) },
             label = { Text(stringResource(R.string.food_search_label)) },
+            leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
+            shape = CardShape,
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             modifier = Modifier.fillMaxWidth(),
@@ -96,6 +106,7 @@ fun FoodSearchContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (state.query.isBlank()) {
                 title(R.string.saved_meals, state.meals)
@@ -118,18 +129,17 @@ fun FoodSearchContent(
                 if (state.results?.isEmpty() == true && state.meals.isEmpty() && state.dishes.isEmpty()) {
                     val isNumber = state.query.count { it.isDigit() } >= 8
                     item {
-                        Text(stringResource(if (isNumber) R.string.product_bad_number else R.string.food_no_results))
+                        val text = if (isNumber) R.string.product_bad_number else R.string.food_no_results
+                        EmptyNote(R.drawable.ic_search, stringResource(text))
                     }
                 }
             }
         }
-        Text(stringResource(R.string.food_source), style = MaterialTheme.typography.bodySmall)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            TextButton(onClick = onBack) { Text(stringResource(R.string.profile_back)) }
-            if (state.isLogging) {
-                TextButton(onClick = onOpenMyFood) { Text(stringResource(R.string.my_food_title)) }
-            }
-        }
+        Text(
+            stringResource(R.string.food_source),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -156,14 +166,14 @@ private fun SavedMealRow(meal: SavedMeal, enabled: Boolean, onAdd: (SavedMeal) -
 
 @Composable
 private fun ChoiceRow(name: String, details: String, enabled: Boolean = true, onClick: () -> Unit) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = 12.dp),
-    ) {
-        Text(name)
-        Text(details, style = MaterialTheme.typography.bodySmall)
+    AppCard(onClick = onClick, enabled = enabled) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Text(name)
+            Text(
+                details,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
-    HorizontalDivider()
 }

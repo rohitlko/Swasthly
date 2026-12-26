@@ -15,7 +15,7 @@ Kotlin, Jetpack Compose, Material 3, MVVM, Hilt, Firebase Auth, Firestore (EU re
 - Target the API level Play currently requires.
 
 ## Steps (strictly one at a time)
-Current: step 16 done. Next: step 17 (show a plan and wait for the OK first).
+Current: step 17a (design polish) done. Next: step 17b, crash reporting, signing key and release check (show a plan and wait for the OK first). Then 17c, Play Store.
 
 1. Email login: sign up, log in, log out (include only the setup this needs: Git, Hilt, Firebase, basic theme)
 2. Password reset and email verification
@@ -66,9 +66,11 @@ Health Connect, home screen widget, Claude meal logging through a server, Home A
 - `NotificationsTest` measures real time: run it while nothing else is building, or the rest alert can look late.
 - Don't build with Gradle's `--parallel`: lint fails while the release build runs.
 - Today screen: `ui/home/CaloriesCard.kt` puts food, workout and `users/{userId}/settings/calories` (`addsBurnt`, off by default) together. It shows an error rather than a wrong number when something is missing.
-- Progress: `domain/Progress.kt` has the maths, `ui/progress/Charts.kt` draws the charts itself (no library). Averages leave out today and days without anything logged. The weight trend is the average of the week around each weigh-in. Three months is the longest range, because every food is one Firestore read; a year view would need saved daily totals. The user wants lively, modern charts: polish them more in step 17.
+- Progress: `domain/Progress.kt` has the maths, `ui/progress/Charts.kt` draws the charts itself (no library). Averages leave out today and days without anything logged. The weight trend is the average of the week around each weigh-in. Three months is the longest range, because every food is one Firestore read; a year view would need saved daily totals. The user wants lively, modern charts: bars and lines glide to their new place, and the value bubble follows the finger.
 - Weight calendar: adding a weight for an old day only updates the profile if it is the newest weigh-in.
-- Design: the gym and Today screens set the look: top bar, rounded cards (`ui/components/AppCard.kt`), tags. Use it for new screens; older screens follow in step 17. The user wants the app to look beautiful and professional.
+- Design: teal and coral (`ui/theme/Color.kt`, chosen by the user), icon "heart in the ring". Colours also live in `res/values/colors.xml`, `values-night/colors.xml`, `web/public/style.css` and `icon.svg`: change them together. Every screen uses `ui/components/AppPage.kt` (top bar, `Tag`, `RoundIcon`, `EmptyNote`) and `AppCard.kt`. Coral is for goals reached and streaks. Icons are vector files in `res/drawable`, there is no icon library. The user wants the app to look beautiful and professional.
+- Check new screens in dark mode and with large text on a small phone (`font_scale 1.4`, `wm density 600`).
+- Run `assembleRelease` and `lintDebug` as separate commands: when lint fails, no new release file is made and an old one is easily tested by mistake.
 - When a step changes `firestore.rules`, ask the user to publish them BEFORE they test the app.
 - Start the spare emulator with `-no-window -gpu host`: device tests run several times faster than with software graphics.
 - Account deletion: `data/account/`. It deletes every collection from the server in batches, then the settings and profile, and the login last, so a failed try can be repeated. A new collection or settings document must be added to `AccountData.kt`, `web/public/delete-account.js` and get `delete` in the rules; `AccountDeletionTest` fails if one is forgotten. Test it only with temporary accounts, never the user's.

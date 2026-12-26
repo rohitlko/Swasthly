@@ -49,6 +49,7 @@ import com.rohitlko.swasthly.domain.bestSet
 import com.rohitlko.swasthly.domain.nextSet
 import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.components.AppCard
+import com.rohitlko.swasthly.ui.components.AppPage
 import com.rohitlko.swasthly.ui.components.Stepper
 import com.rohitlko.swasthly.ui.profile.parseNumber
 import com.rohitlko.swasthly.ui.profile.poundsToKg
@@ -112,7 +113,7 @@ fun LogContent(
     val plan = state.plans[date]
     val exercise = plan?.exercises?.find { it.exercise.exerciseKey == exerciseKey }
     val earlier = sessions?.filter { it.date < date }
-    GymPage(
+    AppPage(
         title = stringResource(R.string.gym_log_title),
         onBack = onBack,
         actions = { TextButton(onOpenExercise) { Text(stringResource(R.string.gym_how_to)) } },

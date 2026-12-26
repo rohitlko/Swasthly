@@ -7,7 +7,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -36,9 +39,9 @@ import com.rohitlko.swasthly.domain.calculateCaloriePlan
 import com.rohitlko.swasthly.domain.suggestedWaterGoalMl
 import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.components.AppCard
+import com.rohitlko.swasthly.ui.components.AppPage
 import com.rohitlko.swasthly.ui.components.CardTitle
 import com.rohitlko.swasthly.ui.components.PeriodHeader
-import com.rohitlko.swasthly.ui.gym.GymPage
 import com.rohitlko.swasthly.ui.gym.locale
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -80,7 +83,7 @@ fun ProgressContent(
     onBack: () -> Unit,
 ) {
     val period = state.period
-    GymPage(stringResource(R.string.progress_title), onBack) { innerPadding ->
+    AppPage(stringResource(R.string.progress_title), onBack) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -115,12 +118,18 @@ fun ProgressContent(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RangePicker(range: ProgressRange, onChange: (ProgressRange) -> Unit) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+    // With large text, one name may need two lines. The others then grow with it.
+    SingleChoiceSegmentedButtonRow(
+        Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min),
+    ) {
         ProgressRange.entries.forEachIndexed { index, option ->
             SegmentedButton(
                 selected = option == range,
                 onClick = { onChange(option) },
                 shape = SegmentedButtonDefaults.itemShape(index, ProgressRange.entries.size),
+                modifier = Modifier.fillMaxHeight(),
                 icon = {},
             ) {
                 Text(

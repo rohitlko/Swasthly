@@ -1,28 +1,53 @@
 package com.rohitlko.swasthly.ui.home
 
+import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import com.rohitlko.swasthly.data.food.FoodEntry
+import com.rohitlko.swasthly.data.food.Meal
+import com.rohitlko.swasthly.data.habits.Habit
 import com.rohitlko.swasthly.data.profile.ActivityLevel
 import com.rohitlko.swasthly.data.profile.Goal
 import com.rohitlko.swasthly.data.profile.Profile
 import com.rohitlko.swasthly.data.profile.Sex
 import com.rohitlko.swasthly.data.profile.Units
+import com.rohitlko.swasthly.domain.BodyPart
 import com.rohitlko.swasthly.domain.CaloriesLeft
+import com.rohitlko.swasthly.domain.DayExercise
+import com.rohitlko.swasthly.domain.DayPlan
+import com.rohitlko.swasthly.domain.HabitStreaks
 import com.rohitlko.swasthly.domain.Nutrients
+import com.rohitlko.swasthly.domain.PlannedExercise
+import com.rohitlko.swasthly.domain.ShownDay
+import com.rohitlko.swasthly.domain.WeightEntry
 import com.rohitlko.swasthly.domain.calculateCaloriePlan
+import com.rohitlko.swasthly.ui.food.DiaryState
+import com.rohitlko.swasthly.ui.food.TodaysMeals
+import com.rohitlko.swasthly.ui.gym.GymState
+import com.rohitlko.swasthly.ui.habits.HabitItem
+import com.rohitlko.swasthly.ui.habits.HabitsState
+import com.rohitlko.swasthly.ui.profile.ProfileScreen
+import com.rohitlko.swasthly.ui.profile.texts
 import com.rohitlko.swasthly.ui.theme.SwasthlyTheme
+import com.rohitlko.swasthly.ui.water.WaterState
+import com.rohitlko.swasthly.ui.weight.WeightState
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import java.time.DayOfWeek
 import java.time.LocalDate
 
 /** Needs the device set to US English. */
@@ -47,63 +72,61 @@ class HomeScreenTest {
     private var settings by mutableStateOf(CalorieSettingsState(isLoading = false, addsBurnt = false))
     private var opened = ""
 
-    private fun show(profile: Profile, eaten: Int = 860) = compose.setContent {
+    private fun show(profile: Profile = this.profile, eaten: Int = 860) = compose.setContent {
         val plan = calculateCaloriePlan(profile, LocalDate.now())
         SwasthlyTheme {
             HomeScreen(
-                email = "asha@example.com",
-                profile = profile,
-                onEditProfile = { opened = "profile" },
-                onOpenReminders = { opened = "reminders" },
-                onOpenProgress = { opened = "progress" },
-                onOpenPrivacy = { opened = "privacy" },
-                onDeleteAccount = { opened = "delete" },
-                onLogOut = { opened = "log out" },
-            ) {
-                CaloriesCard(
-                    today = TodayCalories(
-                        calories = CaloriesLeft(plan.target, eaten, 150, settings.addsBurnt == true),
-                        eaten = Nutrients(eaten.toDouble(), 41.0, 102.0, 33.0),
-                    ),
-                    plan = plan,
-                    profile = profile,
-                    settings = settings,
-                    onAddsBurntChange = { settings = settings.copy(addsBurnt = it) },
-                    onAddFood = { opened = "food" },
-                    onOpenGym = { opened = "gym" },
-                )
-            }
+                firstName = profile.firstName,
+                onOpenProfile = { opened = "profile" },
+                cards = listOf {
+                    CaloriesCard(
+                        today = TodayCalories(
+                            calories = CaloriesLeft(plan.target, eaten, 150, settings.addsBurnt == true),
+                            eaten = Nutrients(eaten.toDouble(), 41.0, 102.0, 33.0),
+                        ),
+                        plan = plan,
+                        profile = profile,
+                        settings = settings,
+                        onAddsBurntChange = { settings = settings.copy(addsBurnt = it) },
+                        onOpenNutrition = { opened = "nutrition" },
+                    )
+                },
+            )
         }
     }
 
     @Test
     fun showsWhatIsLeftAndExplainsTheTarget() {
-        show(profile)
-        listOf("500", "calories left", "1,360", "860", "150", "41 g", "102 g", "33 g").forEach {
+        show()
+        listOf("Hello, Asha 👋", "860", "Eaten", "500", "calories left", "1,360", "41 g", "102 g", "33 g").forEach {
             compose.onNodeWithText(it).assertIsDisplayed()
         }
-        compose.onNodeWithText("How is this worked out?").performScrollTo().performClick()
+        compose.onNodeWithText("Target").performClick()
         listOf("1,390", "1,910", "-550", "not medical advice").forEach {
             compose.onNodeWithText(it, substring = true).performScrollTo().assertIsDisplayed()
         }
         compose.onNodeWithText("OK").performClick()
         compose.onNodeWithText("-550").assertDoesNotExist()
+        compose.onNodeWithText("41 g").performClick()
+        assertEquals("nutrition", opened)
+        compose.onNodeWithContentDescription("Profile and account").performClick()
+        assertEquals("profile", opened)
     }
 
     @Test
     fun burntCaloriesCanBeAddedBack() {
-        show(profile)
-        compose.onNodeWithText("Burnt calories: not added").performScrollTo().performClick()
+        show()
+        compose.onNodeWithText("150 burnt · not added").performClick()
         compose.onNodeWithText("already includes regular activity", substring = true).assertExists()
         compose.onNodeWithText("Add burnt calories back").assertIsOff().performClick().assertIsOn()
         compose.onNodeWithText("OK").performClick()
-        compose.onNodeWithText("Burnt calories: added back").assertExists()
-        compose.onNodeWithText("650").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("150 burnt · added back").assertIsDisplayed()
+        compose.onNodeWithText("650").assertIsDisplayed()
     }
 
     @Test
     fun eatingMoreIsShownCalmly() {
-        show(profile, eaten = 1_500)
+        show(eaten = 1_500)
         compose.onNodeWithText("140").assertIsDisplayed()
         compose.onNodeWithText("over your target").assertIsDisplayed()
     }
@@ -118,20 +141,101 @@ class HomeScreenTest {
     }
 
     @Test
-    fun profileAndLogOutAreBehindTheAccountButton() {
-        show(profile)
-        compose.onNodeWithText("Workout").performScrollTo().performClick()
-        assertEquals("gym", opened)
-        compose.onNodeWithText("Progress").performClick()
-        assertEquals("progress", opened)
-        compose.onNodeWithContentDescription("Profile and account").performClick()
-        compose.onNodeWithText("asha@example.com").assertIsDisplayed()
-        compose.onNodeWithText("Log out").performClick()
-        assertEquals("log out", opened)
-        compose.onNodeWithText("Edit profile").performClick()
-        assertEquals("profile", opened)
-        compose.onNodeWithContentDescription("Profile and account").performClick()
-        compose.onNodeWithText("Privacy and data").performScrollTo().performClick()
-        assertEquals("privacy", opened)
+    fun tilesSayWhatWasDoneTodayAndOpenTheirPages() {
+        val today = LocalDate.of(2026, 12, 26)
+        fun habit(id: String, isDone: Boolean) =
+            HabitItem(Habit(id, id, DayOfWeek.entries.toSet(), emptySet()), HabitStreaks(1, 1), isPlanned = true, isDone)
+        val squat = DayExercise(PlannedExercise("repdb:1", "Squat", BodyPart.Legs, 3, 8..12, null, null))
+        val plan = DayPlan(today, "w", "Legs", listOf(squat, squat), isSaved = true)
+        compose.setContent {
+            SwasthlyTheme {
+                HomeTiles(
+                    WaterState(ShownDay(today), isLoading = false, totalMl = 1_250),
+                    HabitsState(ShownDay(today), isLoading = false, habits = listOf(habit("a", true), habit("b", false))),
+                    GymState(today, isLoading = false, plans = mapOf(today to plan)),
+                    WeightState(today, isLoading = false, listOf(WeightEntry(today.minusDays(1), 69.4))),
+                    profile.copy(weightKg = 70.0),
+                    { opened = "water" }, { opened = "habits" }, { opened = "gym" }, { opened = "weight" },
+                )
+            }
+        }
+        for ((page, texts) in mapOf(
+            "water" to listOf("Water", "1,250 ml"), "habits" to listOf("Habits", "1 of 2", "done"),
+            "gym" to listOf("Workout", "Legs", "0 of 2 done"), "weight" to listOf("Weight", "69.4 kg", "Fri, 25 Dec"),
+        )) {
+            texts.forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+            compose.onNodeWithText(texts[0]).performClick()
+            assertEquals(page, opened)
+        }
+    }
+
+    @Test
+    fun mealsShowTheirFoodAndEmptyOnesCanBeFilled() {
+        val day = LocalDate.of(2026, 12, 26)
+        fun food(id: String, name: String, calories: Double) =
+            FoodEntry(id, day, Meal.Lunch, "usda:$id", name, null, 100.0, 100.0, Nutrients(calories, 1.0, 1.0, 1.0), 0)
+        val state = DiaryState(day, isLoading = false, listOf(food("1", "Rice, white, cooked", 200.0), food("2", "Dal", 150.0)))
+        compose.setContent {
+            SwasthlyTheme { TodaysMeals(state, onAddFood = { opened = it.key }, onOpenDiary = { opened = "diary" }) }
+        }
+        compose.onNodeWithText("350 calories").assertIsDisplayed()
+        compose.onNodeWithText("Rice, Dal").performClick()
+        assertEquals("diary", opened)
+        compose.onNodeWithContentDescription("Add to Lunch").performClick()
+        assertEquals(Meal.Lunch.key, opened)
+        compose.onNodeWithText("Add to Dinner").performClick()
+        assertEquals(Meal.Dinner.key, opened)
+    }
+
+    @Test
+    fun theMenuShowsWhereYouAre() {
+        var tab by mutableStateOf(MenuTab.Home)
+        compose.setContent {
+            SwasthlyTheme { BottomMenu(tab, isAdding = false, onSelect = { tab = it }, onAdd = { opened = "add" }) }
+        }
+        compose.onNodeWithText("Home").assertIsSelected()
+        listOf("Diary", "Gym", "Progress").forEach { compose.onNodeWithText(it).performClick().assertIsSelected() }
+        compose.onNodeWithText("Home").assertIsNotSelected()
+        compose.onNodeWithContentDescription("Add something").performClick()
+        assertEquals("add", opened)
+    }
+
+    @Test
+    fun theAddWindowAddsDrinksRightAway() {
+        var water by mutableStateOf(WaterState(ShownDay(LocalDate.of(2026, 12, 26)), isLoading = false, totalMl = 500, customGoalMl = 2_000))
+        compose.setContent {
+            SwasthlyTheme {
+                AddContent(
+                    water, profile, { opened = "food" }, { opened = "scan" }, null, { opened = "weight" },
+                    onDrink = { water = water.copy(totalMl = water.totalMl!! + it) },
+                )
+            }
+        }
+        compose.onNodeWithText("+250 ml").performClick()
+        compose.onNodeWithText("750 of 2,000 ml").assertIsDisplayed()
+        for ((text, page) in listOf("Food" to "food", "Scan" to "scan", "Weight" to "weight")) {
+            compose.onNodeWithText(text).performClick()
+            assertEquals(page, opened)
+        }
+    }
+
+    @Test
+    fun theProfilePageHasTheAccount() {
+        compose.setContent {
+            SwasthlyTheme {
+                ProfileScreen(
+                    "asha@example.com", profile, { opened = "edit" }, { opened = "reminders" }, { opened = "privacy" },
+                    { opened = "delete" }, { opened = "log out" }, { opened = "back" },
+                )
+            }
+        }
+        listOf("Asha", "asha@example.com", "70 kg", "62 kg").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        for ((text, page) in listOf(
+            "Edit profile" to "edit", "Reminders" to "reminders", "Privacy and data" to "privacy", "Log out" to "log out",
+            "Delete account" to "delete",
+        )) {
+            compose.onNodeWithText(text).performScrollTo().performClick()
+            assertEquals(page, opened)
+        }
     }
 }

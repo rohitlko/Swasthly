@@ -48,13 +48,10 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlin.math.absoluteValue
 
-/** [opensDialog] is true when the user tapped the weigh-in reminder. */
+/** The newest weigh-in, at the top of the weight page. */
 @Composable
 fun WeightSection(
     profile: Profile,
-    opensDialog: Boolean,
-    onDialogOpened: () -> Unit,
-    onOpenCalendar: () -> Unit,
     onOpenReminders: () -> Unit,
     onEditProfile: () -> Unit,
     viewModel: WeightViewModel = hiltViewModel(),
@@ -65,13 +62,6 @@ fun WeightSection(
         onPauseOrDispose { }
     }
     var showsDialog by rememberSaveable { mutableStateOf(false) }
-    // Waits for the earlier weights, so the dialog starts from the right number.
-    LaunchedEffect(opensDialog, state.isLoading) {
-        if (opensDialog && !state.isLoading) {
-            showsDialog = state.entries != null
-            onDialogOpened()
-        }
-    }
     WeightCard(
         state = state,
         profile = profile,
@@ -79,10 +69,23 @@ fun WeightSection(
         onShowDialog = { showsDialog = it },
         onSave = { viewModel.save(it, profile) },
         onRemove = viewModel::removeToday,
-        onOpenCalendar = onOpenCalendar,
         onOpenReminders = onOpenReminders,
         onEditProfile = onEditProfile,
     )
+}
+
+/** Asks for today's weight on top of any page: from the reminder and the + button. */
+@Composable
+fun WeighIn(profile: Profile, onClose: () -> Unit, viewModel: WeightViewModel) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel) { viewModel.refreshDay() }
+    // Waits for the earlier weights, so the dialog starts from the right number.
+    if (state.isLoading) return
+    if (state.entries == null) {
+        LaunchedEffect(Unit) { onClose() }
+        return
+    }
+    TodayWeightDialog(state, profile, { viewModel.save(it, profile) }, viewModel::removeToday, onClose)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -94,7 +97,6 @@ fun WeightCard(
     onShowDialog: (Boolean) -> Unit,
     onSave: (weightKg: Double) -> Unit,
     onRemove: () -> Unit,
-    onOpenCalendar: () -> Unit,
     onOpenReminders: () -> Unit,
     onEditProfile: () -> Unit,
 ) {
@@ -134,22 +136,28 @@ fun WeightCard(
                 FilledTonalButton({ onShowDialog(true) }) {
                     Text(stringResource(if (state.isDoneToday) R.string.weight_change else R.string.weight_add))
                 }
-                TextButton(onOpenCalendar) { Text(stringResource(R.string.weight_calendar)) }
                 TextButton(onOpenReminders) { Text(stringResource(R.string.weight_reminder)) }
             }
         }
     }
-    if (showsDialog) {
-        WeightDialog(
-            title = stringResource(R.string.weight_dialog_title),
-            startKg = state.latest?.weightKg ?: profile.weightKg,
-            units = units,
-            onSave = onSave,
-            onRemove = onRemove.takeIf { state.isDoneToday },
-            onClose = { onShowDialog(false) },
-        )
-    }
+    if (showsDialog) TodayWeightDialog(state, profile, onSave, onRemove) { onShowDialog(false) }
 }
+
+@Composable
+private fun TodayWeightDialog(
+    state: WeightState,
+    profile: Profile,
+    onSave: (Double) -> Unit,
+    onRemove: () -> Unit,
+    onClose: () -> Unit,
+) = WeightDialog(
+    title = stringResource(R.string.weight_dialog_title),
+    startKg = state.latest?.weightKg ?: profile.weightKg,
+    units = profile.units,
+    onSave = onSave,
+    onRemove = onRemove.takeIf { state.isDoneToday },
+    onClose = onClose,
+)
 
 @Composable
 internal fun WeightDialog(
@@ -217,7 +225,7 @@ private fun changeText(latest: WeightEntry, earlier: WeightEntry, units: Units):
 }
 
 @Composable
-private fun weightText(number: String, units: Units) = "$number ${stringResource(unitName(units))}"
+internal fun weightText(number: String, units: Units) = "$number ${stringResource(unitName(units))}"
 
 private fun unitName(units: Units) = if (units == Units.Metric) R.string.unit_kg else R.string.unit_lb
 

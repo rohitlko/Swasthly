@@ -1,20 +1,37 @@
 package com.rohitlko.swasthly.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.navArgument
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.account.DeletionState
+import com.rohitlko.swasthly.data.food.Meal
+import com.rohitlko.swasthly.data.food.barcodeKey
+import com.rohitlko.swasthly.data.profile.Profile
 import com.rohitlko.swasthly.domain.ReminderKind
+import com.rohitlko.swasthly.domain.Workout
+import com.rohitlko.swasthly.domain.current
 import com.rohitlko.swasthly.ui.account.ConsentScreen
 import com.rohitlko.swasthly.ui.account.DeleteAccountScreen
 import com.rohitlko.swasthly.ui.account.PrivacyScreen
@@ -24,27 +41,36 @@ import com.rohitlko.swasthly.ui.auth.ResetPasswordScreen
 import com.rohitlko.swasthly.ui.auth.SignUpScreen
 import com.rohitlko.swasthly.ui.auth.VerifyEmailScreen
 import com.rohitlko.swasthly.ui.food.FOOD_DIARY
-import com.rohitlko.swasthly.ui.food.FoodSection
+import com.rohitlko.swasthly.ui.food.MealsSection
 import com.rohitlko.swasthly.ui.food.foodScreens
+import com.rohitlko.swasthly.ui.food.openFood
 import com.rohitlko.swasthly.ui.food.openFoodSearch
+import com.rohitlko.swasthly.ui.food.openNutrition
+import com.rohitlko.swasthly.ui.food.scanBarcode
 import com.rohitlko.swasthly.ui.gym.GYM
-import com.rohitlko.swasthly.ui.gym.GymSection
 import com.rohitlko.swasthly.ui.gym.gymScreens
 import com.rohitlko.swasthly.ui.habits.HabitFormScreen
 import com.rohitlko.swasthly.ui.habits.HabitStatsScreen
 import com.rohitlko.swasthly.ui.habits.HabitsScreen
 import com.rohitlko.swasthly.ui.habits.HabitsSection
+import com.rohitlko.swasthly.ui.home.AddSheet
+import com.rohitlko.swasthly.ui.home.BottomMenu
 import com.rohitlko.swasthly.ui.home.CaloriesSection
 import com.rohitlko.swasthly.ui.home.HomeScreen
+import com.rohitlko.swasthly.ui.home.HomeSearch
+import com.rohitlko.swasthly.ui.home.MenuTab
+import com.rohitlko.swasthly.ui.home.TilesSection
 import com.rohitlko.swasthly.ui.profile.ProfileFormScreen
 import com.rohitlko.swasthly.ui.profile.ProfileFormViewModel
+import com.rohitlko.swasthly.ui.profile.ProfileScreen
 import com.rohitlko.swasthly.ui.progress.ProgressScreen
 import com.rohitlko.swasthly.ui.reminders.RemindersScreen
 import com.rohitlko.swasthly.ui.water.WaterScreen
-import com.rohitlko.swasthly.ui.water.WaterSection
+import com.rohitlko.swasthly.ui.weight.WeighIn
 import com.rohitlko.swasthly.ui.weight.WeightCalendarScreen
-import com.rohitlko.swasthly.ui.weight.WeightSection
+import kotlinx.coroutines.flow.first
 import java.time.LocalDate
+import java.time.LocalTime
 
 private const val LOGIN = "login"
 private const val SIGN_UP = "signup"
@@ -58,8 +84,18 @@ private const val PROGRESS = "progress"
 private const val DELETE_ACCOUNT = "delete_account"
 private const val PRIVACY = "privacy"
 private const val WEIGHT_CALENDAR = "weight_calendar"
+private const val PROFILE = "profile"
 private const val EDIT_PROFILE = "edit_profile"
 private const val RESET_PASSWORD = "reset_password"
+
+/** The pages of the bottom menu. Everything else opens on top, without the menu. */
+private val TABS = mapOf(HOME to MenuTab.Home, FOOD_DIARY to MenuTab.Diary, GYM to MenuTab.Gym, PROGRESS to MenuTab.Progress)
+
+/** Every tab lies right on Home, so back always leads there. */
+private fun NavController.openTab(tab: MenuTab) {
+    popBackStack(HOME, inclusive = false)
+    if (tab != MenuTab.Home) navigate(TABS.entries.first { it.value == tab }.key) { launchSingleTop = true }
+}
 
 @Composable
 fun SwasthlyApp(
@@ -114,48 +150,96 @@ private fun LoggedInNavigation(
     val navController = rememberNavController()
     val openReminders = { navController.navigate(REMINDERS) { launchSingleTop = true } }
     val openCalendar = { navController.navigate(WEIGHT_CALENDAR) { launchSingleTop = true } }
-    var opensWeighIn by remember { mutableStateOf(false) }
+    val editProfile = { navController.navigate(EDIT_PROFILE) { launchSingleTop = true } }
+    var isWeighingIn by rememberSaveable { mutableStateOf(false) }
+    var isAdding by rememberSaveable { mutableStateOf(false) }
+    val page by navController.currentBackStackEntryAsState()
+    val tab = TABS[page?.destination?.route ?: HOME]
+    Column {
+        Box(
+            Modifier
+                .weight(1f)
+                // The menu already keeps clear of the phone's own buttons.
+                .then(if (tab != null) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier),
+        ) {
+            Pages(session, navController, onLogOut, openReminders, openCalendar, editProfile)
+        }
+        if (tab != null) BottomMenu(tab, isAdding, onSelect = navController::openTab, onAdd = { isAdding = true })
+    }
+    // Home is always underneath, so these share its water and weight.
+    if (isAdding) {
+        val home = remember(page) { navController.getBackStackEntry(HOME) }
+        val close = { isAdding = false }
+        AddSheet(
+            profile = session.profile,
+            waterViewModel = hiltViewModel(home),
+            onAddFood = {
+                close()
+                navController.openFoodSearch(LocalDate.now(), Meal.suggestedAt(LocalTime.now()))
+            },
+            onScanned = {
+                close()
+                navController.openFood(LocalDate.now(), Meal.suggestedAt(LocalTime.now()), barcodeKey(it))
+            },
+            onWeighIn = {
+                close()
+                isWeighingIn = true
+            },
+            onClose = close,
+        )
+    }
+    if (isWeighingIn) {
+        val home = remember(page) { navController.getBackStackEntry(HOME) }
+        WeighIn(session.profile, onClose = { isWeighingIn = false }, viewModel = hiltViewModel(home))
+    }
+    // After the NavHost, so there is something to navigate in.
+    LaunchedEffect(tappedReminder) {
+        val kind = tappedReminder ?: return@LaunchedEffect
+        val meal = kind.meal
+        isAdding = false
+        when {
+            meal != null -> navController.openFoodSearch(LocalDate.now(), meal)
+            kind == ReminderKind.Workout -> navController.openTab(MenuTab.Gym)
+            kind == ReminderKind.Habits -> navController.navigate(HABITS) { launchSingleTop = true }
+            else -> {
+                navController.openTab(MenuTab.Home)
+                isWeighingIn = kind == ReminderKind.Weight
+            }
+        }
+        onReminderOpened()
+    }
+}
+
+@Composable
+private fun Pages(
+    session: SessionState.Ready,
+    navController: NavHostController,
+    onLogOut: () -> Unit,
+    openReminders: () -> Unit,
+    openCalendar: () -> Unit,
+    editProfile: () -> Unit,
+) {
     NavHost(navController = navController, startDestination = HOME) {
         composable(REMINDERS) {
             RemindersScreen(onBack = { navController.popBackStack(REMINDERS, inclusive = true) })
         }
         composable(HOME) {
             HomeScreen(
+                firstName = session.profile.firstName,
+                onOpenProfile = { navController.navigate(PROFILE) { launchSingleTop = true } },
+                cards = homeCards(session.profile, navController, openCalendar),
+            )
+        }
+        composable(PROFILE) {
+            ProfileScreen(
                 email = session.user.email,
                 profile = session.profile,
-                onEditProfile = { navController.navigate(EDIT_PROFILE) { launchSingleTop = true } },
+                onEdit = editProfile,
                 onOpenReminders = openReminders,
-                onOpenProgress = { navController.navigate(PROGRESS) { launchSingleTop = true } },
                 onOpenPrivacy = { navController.navigate(PRIVACY) { launchSingleTop = true } },
                 onDeleteAccount = { navController.navigate(DELETE_ACCOUNT) { launchSingleTop = true } },
                 onLogOut = onLogOut,
-                cards = {
-                    CaloriesSection(
-                        profile = session.profile,
-                        onAddFood = { day, meal -> navController.openFoodSearch(day, meal) },
-                        onOpenGym = { navController.navigate(GYM) { launchSingleTop = true } },
-                    )
-                    FoodSection(
-                        onAddFood = { day, meal -> navController.openFoodSearch(day, meal) },
-                        onOpenDiary = { navController.navigate(FOOD_DIARY) { launchSingleTop = true } },
-                    )
-                    GymSection(onOpen = { navController.navigate(GYM) { launchSingleTop = true } })
-                    WeightSection(
-                        profile = session.profile,
-                        opensDialog = opensWeighIn,
-                        onDialogOpened = { opensWeighIn = false },
-                        onOpenCalendar = openCalendar,
-                        onOpenReminders = openReminders,
-                        onEditProfile = { navController.navigate(EDIT_PROFILE) { launchSingleTop = true } },
-                    )
-                    HabitsSection(
-                        onOpenHabits = { navController.navigate(HABITS) { launchSingleTop = true } },
-                    )
-                    WaterSection(
-                        profile = session.profile,
-                        onOpen = { navController.navigate(WATER) { launchSingleTop = true } },
-                    )
-                },
+                onBack = { navController.popBackStack(PROFILE, inclusive = true) },
             )
         }
         composable(HABITS) {
@@ -202,12 +286,14 @@ private fun LoggedInNavigation(
             ProgressScreen(
                 profile = session.profile,
                 onOpenCalendar = openCalendar,
-                onBack = { navController.popBackStack(PROGRESS, inclusive = true) },
+                onBack = null,
             )
         }
         composable(WEIGHT_CALENDAR) {
             WeightCalendarScreen(
                 profile = session.profile,
+                onOpenReminders = openReminders,
+                onEditProfile = editProfile,
                 onBack = { navController.popBackStack(WEIGHT_CALENDAR, inclusive = true) },
             )
         }
@@ -216,31 +302,60 @@ private fun LoggedInNavigation(
         composable(EDIT_PROFILE) {
             val newViewModel: ProfileFormViewModel = hiltViewModel()
             val formViewModel = remember(newViewModel) { newViewModel.apply { load(session.profile) } }
-            val goHome: () -> Unit = { navController.popBackStack(HOME, inclusive = false) }
+            val close: () -> Unit = { navController.popBackStack(EDIT_PROFILE, inclusive = true) }
             ProfileFormScreen(
                 userId = session.user.id,
                 viewModel = formViewModel,
                 exitText = R.string.cancel,
-                onExit = goHome,
-                onSaved = goHome,
+                onExit = close,
+                onSaved = close,
             )
         }
     }
-    // After the NavHost, so there is something to navigate in.
-    LaunchedEffect(tappedReminder) {
-        val kind = tappedReminder ?: return@LaunchedEffect
-        val meal = kind.meal
-        when {
-            meal != null -> navController.openFoodSearch(LocalDate.now(), meal)
-            kind == ReminderKind.Workout -> navController.navigate(GYM) { launchSingleTop = true }
-            kind == ReminderKind.Habits -> navController.navigate(HABITS) { launchSingleTop = true }
-            else -> {
-                navController.popBackStack(HOME, inclusive = false)
-                opensWeighIn = kind == ReminderKind.Weight
-            }
-        }
-        onReminderOpened()
-    }
+}
+
+/** Home from top to bottom. */
+private fun homeCards(
+    profile: Profile,
+    navController: NavController,
+    openWeight: () -> Unit,
+): List<@Composable () -> Unit> {
+    val openHabits = { navController.navigate(HABITS) { launchSingleTop = true } }
+    return listOf(
+        { CaloriesSection(profile, onOpenNutrition = navController::openNutrition) },
+        {
+            val context = LocalContext.current
+            var scanError by remember { mutableStateOf<Int?>(null) }
+            HomeSearch(
+                onOpen = { navController.openFoodSearch(LocalDate.now(), Meal.suggestedAt(LocalTime.now())) },
+                onScan = {
+                    scanError = null
+                    scanBarcode(
+                        context,
+                        { navController.openFood(LocalDate.now(), Meal.suggestedAt(LocalTime.now()), barcodeKey(it)) },
+                        { scanError = it },
+                    )
+                },
+                scanError = scanError,
+            )
+        },
+        {
+            TilesSection(
+                profile = profile,
+                onOpenWater = { navController.navigate(WATER) { launchSingleTop = true } },
+                onOpenHabits = openHabits,
+                onOpenGym = { navController.openTab(MenuTab.Gym) },
+                onOpenWeight = openWeight,
+            )
+        },
+        {
+            MealsSection(
+                onAddFood = navController::openFoodSearch,
+                onOpenDiary = { navController.openTab(MenuTab.Diary) },
+            )
+        },
+        { HabitsSection(onOpenHabits = openHabits) },
+    )
 }
 
 @Composable

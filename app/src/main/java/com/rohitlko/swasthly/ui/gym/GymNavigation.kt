@@ -40,7 +40,7 @@ fun NavGraphBuilder.gymScreens(navController: NavController, units: Units) {
             onOpenExercises = { navController.open(EXERCISES) },
             onOpenExercise = navController::openExercise,
             onLog = navController::openLog,
-            onBack = { navController.close(GYM) },
+            onBack = null,
         )
     }
     composable(LOG) { screen ->

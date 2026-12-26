@@ -5,6 +5,7 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -17,14 +18,23 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -37,6 +47,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import com.rohitlko.swasthly.domain.HabitDay
+import kotlinx.coroutines.flow.first
 import kotlin.random.Random
 
 // All of these stand still when animations are turned off in the phone's settings.
@@ -85,6 +96,39 @@ internal fun Modifier.pulseWhenGrowing(value: Int, peak: Float = 1.25f, origin: 
         scaleY = scale.value
         transformOrigin = origin
     }
+}
+
+/** Gives way a little under the finger. */
+@Composable
+internal fun Modifier.shrinkWhenPressed(touches: InteractionSource, pressed: Float = 0.94f): Modifier {
+    val isPressed by touches.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) pressed else 1f,
+        animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium),
+        label = "press",
+    )
+    return graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
+}
+
+/** Rises into place when the page is first opened, a moment after the one before it. */
+@Composable
+internal fun Entering(order: Int, content: @Composable () -> Unit) {
+    // Not again when coming back to the page.
+    var hasEntered by rememberSaveable { mutableStateOf(false) }
+    val shown = remember { Animatable(if (hasEntered) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        hasEntered = true
+        shown.animateTo(1f, tween(450, delayMillis = order * 70, easing = FastOutSlowInEasing))
+    }
+    Box(
+        Modifier.graphicsLayer {
+            alpha = shown.value
+            translationY = (1 - shown.value) * 40.dp.toPx()
+        },
+    ) { content() }
 }
 
 /** How a habit's day went. When done, the circle fills with a bounce and the tick draws itself. */

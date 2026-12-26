@@ -10,7 +10,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -35,7 +34,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -50,6 +48,7 @@ import com.rohitlko.swasthly.domain.ShownDay
 import com.rohitlko.swasthly.domain.mlToShown
 import com.rohitlko.swasthly.ui.components.WeekRings
 import com.rohitlko.swasthly.ui.components.countingTo
+import com.rohitlko.swasthly.ui.components.shrinkWhenPressed
 import com.rohitlko.swasthly.ui.gym.locale
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -177,18 +176,9 @@ internal fun WaterWeek(
 @Composable
 internal fun DrinkButton(text: String, @DrawableRes icon: Int, onClick: () -> Unit) {
     val touches = remember { MutableInteractionSource() }
-    val isPressed by touches.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.9f else 1f,
-        animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium),
-        label = "press",
-    )
     FilledTonalButton(
         onClick = onClick,
-        modifier = Modifier.graphicsLayer {
-            scaleX = scale
-            scaleY = scale
-        },
+        modifier = Modifier.shrinkWhenPressed(touches, 0.9f),
         contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
         interactionSource = touches,
     ) {

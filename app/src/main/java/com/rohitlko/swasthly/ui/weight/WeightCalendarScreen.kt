@@ -57,6 +57,8 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun WeightCalendarScreen(
     profile: Profile,
+    onOpenReminders: () -> Unit,
+    onEditProfile: () -> Unit,
     onBack: () -> Unit,
     viewModel: WeightCalendarViewModel = hiltViewModel(),
 ) {
@@ -73,6 +75,7 @@ fun WeightCalendarScreen(
         onSave = { day, kg -> viewModel.save(day, kg, profile) },
         onRemove = viewModel::remove,
         onBack = onBack,
+        today = { WeightSection(profile, onOpenReminders, onEditProfile) },
     )
 }
 
@@ -86,6 +89,7 @@ fun WeightCalendarContent(
     onSave: (LocalDate, Double) -> Unit,
     onRemove: (LocalDate) -> Unit,
     onBack: () -> Unit,
+    today: @Composable () -> Unit = {},
 ) {
     var editing by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     val units = profile.units
@@ -100,6 +104,7 @@ fun WeightCalendarContent(
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            today()
             PeriodHeader(
                 title = state.month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale())),
                 onPrevious = { onMove(-1) },

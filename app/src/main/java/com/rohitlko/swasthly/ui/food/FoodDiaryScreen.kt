@@ -59,7 +59,7 @@ fun FoodDiaryScreen(
     onSaveMeal: (LocalDate, Meal) -> Unit,
     onOpenMyFood: () -> Unit,
     onOpenNutrition: (LocalDate) -> Unit,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     viewModel: FoodDayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -104,7 +104,7 @@ fun FoodDiaryContent(
     onSaveMeal: (Meal) -> Unit,
     onOpenMyFood: () -> Unit,
     onOpenNutrition: () -> Unit,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
 ) {
     val days = state.days
     // Stays folded on every day.

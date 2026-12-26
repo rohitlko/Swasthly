@@ -123,10 +123,7 @@
     <string name="calories_over">over your target</string>
     <string name="calories_target">Target</string>
     <string name="calories_eaten">Eaten</string>
-    <string name="calories_burnt">Burnt</string>
     <string name="calories_error_load">Couldn\'t work out your calories right now. Please try again later.</string>
-    <string name="calories_burnt_added">Burnt calories: added back</string>
-    <string name="calories_burnt_not_added">Burnt calories: not added</string>
     <string name="calories_burnt_title">Burnt calories</string>
     <string name="calories_burnt_switch">Add burnt calories back</string>
     <string name="calories_burnt_what">When this is on, you can eat the calories you burn in your workouts on top of your target.</string>
@@ -137,9 +134,7 @@
     <string name="macro_carbs">Carbs</string>
     <string name="macro_fat">Fat</string>
     <string name="macro_grams">%1$,d g</string>
-    <string name="home_open_workout">Workout</string>
     <string name="home_account">Profile and account</string>
-    <string name="food_today_title">Eaten today</string>
     <string name="food_calories">%1$,d calories</string>
     <string name="food_add">Add food</string>
     <string name="food_diary">Food diary</string>
@@ -535,10 +530,6 @@
     <string name="gym_plan_title">My plan</string>
     <string name="gym_exercises">Exercises</string>
     <string name="gym_exercise">Exercise</string>
-    <string name="gym_home_title">Today\'s workout</string>
-    <string name="gym_home_nothing">Plan your week, or pick a workout for today.</string>
-    <string name="gym_home_start">Get started</string>
-    <string name="gym_home_open">Open</string>
     <string name="gym_nothing_title">Nothing planned</string>
     <string name="gym_nothing_short">Nothing planned</string>
     <string name="gym_nothing_text">Start with a ready-made plan or build your own workout.</string>
@@ -688,11 +679,39 @@
         <item quantity="other">%1$d exercises</item>
     </plurals>
 
-    <string name="home_hello">Hello!</string>
-    <string name="home_hello_name">Hello, %1$s!</string>
-    <string name="home_goal">Goal: %1$s</string>
-    <string name="home_weight">Weight: %1$s</string>
-    <string name="home_weight_and_target">Weight: %1$s → %2$s</string>
+    <string name="home_hello">Hello 👋</string>
+    <string name="home_hello_name">Hello, %1$s 👋</string>
+    <string name="home_burnt_added">%1$s burnt · added back</string>
+    <string name="home_burnt_not_added">%1$s burnt · not added</string>
+    <string name="home_search">Search foods or quick add</string>
+    <string name="home_meals">Today\'s meals</string>
+    <string name="home_view_all">View all</string>
+    <string name="home_water">Water</string>
+    <string name="home_habits">Habits</string>
+    <string name="home_workout">Workout</string>
+    <string name="home_weight">Weight</string>
+    <string name="home_of">of %1$s</string>
+    <string name="home_done">%1$d of %2$d</string>
+    <string name="home_done_word">done</string>
+    <string name="home_all_done">Done ✓</string>
+    <string name="home_part_done">%1$d of %2$d done</string>
+    <string name="home_none_today">None today</string>
+    <string name="home_add_one">Add one</string>
+    <string name="home_plan_week">Plan your week</string>
+    <string name="home_weigh_in">Weigh in</string>
+    <string name="home_weighed_today">Today</string>
+    <string name="home_target_reached">Target reached</string>
+    <string name="menu_home">Home</string>
+    <string name="menu_diary">Diary</string>
+    <string name="menu_gym">Gym</string>
+    <string name="menu_add">Add something</string>
+    <string name="add_title">What would you like to add?</string>
+    <string name="add_food">Food</string>
+    <string name="add_scan">Scan</string>
+    <string name="profile_title_page">Profile</string>
+    <string name="profile_fact_goal">Goal</string>
+    <string name="profile_fact_weight">Weight</string>
+    <string name="profile_fact_target">Target</string>
     <string name="home_edit_profile">Edit profile</string>
     <string name="logout_button">Log out</string>
 
@@ -751,7 +770,7 @@
     <string name="rest_over_text">Ready for your next set?</string>
 
     <string name="weight_calendar">Calendar</string>
-    <string name="weight_calendar_title">Weight calendar</string>
+    <string name="weight_calendar_title">Weight</string>
     <string name="weight_calendar_empty">No weights this month.</string>
     <string name="weight_calendar_hint">Tap a day to add or change its weight.</string>
     <plurals name="weight_calendar_average">

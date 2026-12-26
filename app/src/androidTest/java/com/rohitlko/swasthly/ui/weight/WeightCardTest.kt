@@ -39,7 +39,7 @@ class WeightCardTest {
         SwasthlyTheme {
             WeightCard(
                 WeightState(today, isLoading = false, entries.toList()), profile, showsDialog, { showsDialog = it },
-                { saved = it }, { removed = true }, {}, {}, {},
+                { saved = it }, { removed = true }, {}, {},
             )
         }
     }

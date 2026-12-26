@@ -29,12 +29,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rohitlko.swasthly.R
 
-/** A screen with its name and a back arrow at the top. */
+/** A screen with its name at the top, and a back arrow unless it belongs to the bottom menu. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AppPage(
     title: String,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
@@ -43,7 +43,9 @@ internal fun AppPage(
         topBar = {
             TopAppBar(
                 title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { IconAction(R.drawable.ic_arrow_back, stringResource(R.string.profile_back), onBack) },
+                navigationIcon = {
+                    if (onBack != null) IconAction(R.drawable.ic_arrow_back, stringResource(R.string.profile_back), onBack)
+                },
                 actions = actions,
             )
         },

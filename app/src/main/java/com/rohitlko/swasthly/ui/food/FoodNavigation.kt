@@ -43,6 +43,14 @@ private const val PICK_AMOUNT = "pick_amount/{$ARG_TARGET}?$ARG_FOOD={$ARG_FOOD}
 
 fun NavController.openFoodSearch(day: LocalDate, meal: Meal) = open("food_search/$day/${meal.key}")
 
+fun NavController.openNutrition(day: LocalDate) = open("nutrition/$day")
+
+/** With the search underneath, as if the food had been found there. */
+fun NavController.openFood(day: LocalDate, meal: Meal, foodKey: String) {
+    openFoodSearch(day, meal)
+    open("add_food/$day/${meal.key}?$ARG_FOOD=${Uri.encode(foodKey)}")
+}
+
 private fun NavController.open(route: String) = navigate(route) { launchSingleTop = true }
 
 private fun NavController.close(route: String) {
@@ -57,8 +65,8 @@ fun NavGraphBuilder.foodScreens(navController: NavController, profile: Profile) 
             onEdit = { entry -> navController.open("edit_food/${entry.day}/${entry.id}") },
             onSaveMeal = { day, meal -> navController.open("saved_meal?$ARG_DAY=$day&$ARG_MEAL=${meal.key}") },
             onOpenMyFood = { navController.open(MY_FOOD) },
-            onOpenNutrition = { day -> navController.open("nutrition/$day") },
-            onBack = { navController.close(FOOD_DIARY) },
+            onOpenNutrition = navController::openNutrition,
+            onBack = null,
         )
     }
     composable(NUTRITION) { NutritionScreen(onBack = { navController.close(NUTRITION) }) }

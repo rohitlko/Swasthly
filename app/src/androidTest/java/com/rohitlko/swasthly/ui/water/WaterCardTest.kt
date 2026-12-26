@@ -3,7 +3,6 @@ package com.rohitlko.swasthly.ui.water
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
@@ -15,12 +14,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.unit.dp
 import com.rohitlko.swasthly.data.profile.Units
 import com.rohitlko.swasthly.domain.ShownDay
 import com.rohitlko.swasthly.ui.theme.SwasthlyTheme
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import java.time.LocalDate
@@ -32,7 +28,6 @@ class WaterCardTest {
     val compose = createComposeRule()
 
     private val today = LocalDate.of(2026, 12, 25)
-    private var opened = 0
     private var state by mutableStateOf(WaterState(ShownDay(today), isLoading = false, totalMl = 0))
 
     private fun show(units: Units) = compose.setContent {
@@ -44,7 +39,7 @@ class WaterCardTest {
                 onAdd = { state = state.copy(totalMl = state.totalMl!! + it, canUndo = true) },
                 onUndo = { state = state.copy(totalMl = 0, canUndo = false) },
                 onGoalChange = { state = state.copy(customGoalMl = it) },
-                onOpen = { opened++ },
+                onTotalChange = {},
             )
         }
     }
@@ -78,11 +73,6 @@ class WaterCardTest {
         click("Use suggested: 2,500 ml")
         sees("1,080 of 2,500 ml")
         click("Undo")
-        sees("0 of 2,500 ml")
-        compose.runOnIdle { assertEquals(0, opened) }
-        // The card is one element: tap its title, because the middle is a button of its own.
-        compose.onNodeWithText("Water today").performTouchInput { click(Offset(centerX, 24.dp.toPx())) }
-        compose.runOnIdle { assertEquals(1, opened) }
         sees("0 of 2,500 ml")
     }
 

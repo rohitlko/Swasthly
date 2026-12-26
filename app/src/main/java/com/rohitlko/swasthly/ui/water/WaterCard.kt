@@ -2,19 +2,15 @@ package com.rohitlko.swasthly.ui.water
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -33,42 +29,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rohitlko.swasthly.R
-import com.rohitlko.swasthly.data.profile.Profile
 import com.rohitlko.swasthly.data.profile.Units
 import com.rohitlko.swasthly.data.water.MAX_WATER_PER_DAY_ML
 import com.rohitlko.swasthly.domain.DRINK_RANGE_ML
 import com.rohitlko.swasthly.domain.WATER_GOAL_RANGE_ML
 import com.rohitlko.swasthly.domain.mlToShown
 import com.rohitlko.swasthly.domain.shownToMl
-import com.rohitlko.swasthly.domain.suggestedWaterGoalMl
 import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.components.AppCard
-import com.rohitlko.swasthly.ui.components.OpeningCardTitle
 import com.rohitlko.swasthly.ui.components.Tag
-import com.rohitlko.swasthly.ui.components.countingTo
 import com.rohitlko.swasthly.ui.profile.parseNumber
-
-@Composable
-fun WaterSection(profile: Profile, onOpen: () -> Unit, viewModel: WaterViewModel = hiltViewModel()) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    LifecycleResumeEffect(viewModel) {
-        viewModel.refreshDay()
-        onPauseOrDispose { }
-    }
-    WaterCard(
-        state = state,
-        suggestedGoalMl = suggestedWaterGoalMl(profile.weightKg),
-        units = profile.units,
-        onAdd = viewModel::add,
-        onUndo = viewModel::undo,
-        onGoalChange = viewModel::setGoal,
-        onOpen = onOpen,
-    )
-}
 
 private enum class WaterDialog { Drink, Goal, Total }
 
@@ -81,21 +52,15 @@ fun WaterCard(
     onAdd: (Int) -> Unit,
     onUndo: () -> Unit,
     onGoalChange: (Int?) -> Unit,
-    /** On Today, the card opens the water page. */
-    onOpen: (() -> Unit)? = null,
-    /** On the water page, a day's total can be corrected. */
-    onTotalChange: ((Int) -> Unit)? = null,
-    /** The days below the glass on the water page. */
+    onTotalChange: (Int) -> Unit,
+    /** The days below the glass. */
     week: @Composable () -> Unit = {},
 ) {
     var dialog by remember { mutableStateOf<WaterDialog?>(null) }
-    val isMetric = units == Units.Metric
     val goalMl = state.customGoalMl ?: suggestedGoalMl
     val total = state.totalMl
-    // Today keeps a simple bar.
-    val isPage = onOpen == null
 
-    AppCard(onClick = onOpen) {
+    AppCard {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -103,10 +68,8 @@ fun WaterCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (onOpen != null) OpeningCardTitle(R.string.water_title)
-            if (total == null && !(isPage && state.isLoading)) {
-                if (state.isLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
-                else FormError(R.string.water_error_load)
+            if (total == null && !state.isLoading) {
+                FormError(R.string.water_error_load)
                 return@Column
             }
             // The page keeps the water of the day before while another day loads, so nothing jumps.
@@ -114,28 +77,7 @@ fun WaterCard(
             if (total != null) known[0] = total
             val shownMl = known[0]
             val isReached = shownMl >= goalMl
-            val description = @Composable { shown: Int ->
-                stringResource(
-                    if (isMetric) R.string.water_progress_ml else R.string.water_progress_oz, shown, mlToShown(goalMl, units),
-                )
-            }
-            if (isPage) {
-                WaterGlass(shownMl, goalMl, units, isLoading = total == null, description(mlToShown(shownMl, units)))
-            } else {
-                Text(
-                    text = description(countingTo(mlToShown(shownMl, units))),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                val progress by animateFloatAsState((shownMl / goalMl.toFloat()).coerceIn(0f, 1f), label = "water")
-                LinearProgressIndicator(
-                    progress = { progress },
-                    drawStopIndicator = {},
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(12.dp),
-                )
-            }
+            WaterGlass(shownMl, goalMl, units, isLoading = total == null, waterProgressText(shownMl, goalMl, units))
             AnimatedVisibility(isReached) {
                 val text = if (state.shown.isToday) R.string.water_reached else R.string.water_reached_day
                 Tag(stringResource(text), isAccent = true)
@@ -150,16 +92,7 @@ fun WaterCard(
             }
             week()
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                // A glass and a bottle.
-                (if (isMetric) listOf(250, 500) else listOf(8, 16)).forEach { amount ->
-                    val text = stringResource(if (isMetric) R.string.water_add_ml else R.string.water_add_oz, amount)
-                    val add = { onAdd(shownToMl(amount.toDouble(), units)) }
-                    when {
-                        !isPage -> FilledTonalButton(add) { Text(text) }
-                        amount == 250 || amount == 8 -> DrinkButton(text, R.drawable.ic_glass, add)
-                        else -> DrinkButton(text, R.drawable.ic_bottle, add)
-                    }
-                }
+                DrinkButtons(units, onAdd)
                 TextButton(onClick = { dialog = WaterDialog.Drink }) {
                     Text(stringResource(R.string.water_other))
                 }
@@ -169,10 +102,8 @@ fun WaterCard(
                 TextButton(onClick = onUndo, enabled = state.canUndo) {
                     Text(stringResource(R.string.water_undo))
                 }
-                if (onTotalChange != null) {
-                    TextButton(onClick = { dialog = WaterDialog.Total }) {
-                        Text(stringResource(R.string.water_correct))
-                    }
+                TextButton(onClick = { dialog = WaterDialog.Total }) {
+                    Text(stringResource(R.string.water_correct))
                 }
                 TextButton(onClick = { dialog = WaterDialog.Goal }) {
                     Text(stringResource(R.string.water_change_goal))
@@ -217,7 +148,7 @@ fun WaterCard(
             initialMl = total,
             rangeMl = 0..MAX_WATER_PER_DAY_ML,
             units = units,
-            onConfirm = { onTotalChange?.invoke(it) },
+            onConfirm = onTotalChange,
             onClose = close,
         )
         null -> Unit
@@ -293,6 +224,23 @@ private fun AmountDialog(
         dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.cancel)) } },
     )
 }
+
+/** A glass and a bottle. */
+@Composable
+internal fun DrinkButtons(units: Units, onAdd: (Int) -> Unit) {
+    val isMetric = units == Units.Metric
+    val icons = listOf(R.drawable.ic_glass, R.drawable.ic_bottle)
+    (if (isMetric) listOf(250, 500) else listOf(8, 16)).zip(icons).forEach { (amount, icon) ->
+        val text = stringResource(if (isMetric) R.string.water_add_ml else R.string.water_add_oz, amount)
+        DrinkButton(text, icon) { onAdd(shownToMl(amount.toDouble(), units)) }
+    }
+}
+
+@Composable
+internal fun waterProgressText(totalMl: Int, goalMl: Int, units: Units): String = stringResource(
+    if (units == Units.Metric) R.string.water_progress_ml else R.string.water_progress_oz,
+    mlToShown(totalMl, units), mlToShown(goalMl, units),
+)
 
 @Composable
 internal fun amountText(ml: Int, units: Units, atLeast: Int = 0): String = stringResource(

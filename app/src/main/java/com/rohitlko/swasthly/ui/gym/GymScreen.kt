@@ -79,7 +79,7 @@ fun GymScreen(
     onOpenExercises: () -> Unit,
     onOpenExercise: (key: String) -> Unit,
     onLog: (LocalDate, key: String) -> Unit,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     viewModel: GymViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -129,7 +129,7 @@ fun GymContent(
     onAddRest: (seconds: Int) -> Unit,
     onSkipRest: () -> Unit,
     onRestOver: () -> Unit,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
 ) {
     /** Waiting for the user to agree that what they logged will be lost. */
     var replacing by remember { mutableStateOf<(() -> Unit)?>(null) }

@@ -5,28 +5,38 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,44 +45,62 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rohitlko.swasthly.R
-import com.rohitlko.swasthly.data.food.Meal
 import com.rohitlko.swasthly.data.profile.ActivityLevel
 import com.rohitlko.swasthly.data.profile.Profile
 import com.rohitlko.swasthly.domain.CaloriePlan
 import com.rohitlko.swasthly.domain.CaloriesLeft
 import com.rohitlko.swasthly.domain.Nutrients
 import com.rohitlko.swasthly.domain.calculateCaloriePlan
+import com.rohitlko.swasthly.domain.current
+import com.rohitlko.swasthly.domain.macroShares
+import com.rohitlko.swasthly.domain.total
 import com.rohitlko.swasthly.ui.auth.FormError
-import com.rohitlko.swasthly.ui.components.AppCard
+import com.rohitlko.swasthly.ui.components.countingTo
 import com.rohitlko.swasthly.ui.food.DiaryState
 import com.rohitlko.swasthly.ui.food.DiaryViewModel
+import com.rohitlko.swasthly.ui.food.ShareBar
+import com.rohitlko.swasthly.ui.food.macroColors
 import com.rohitlko.swasthly.ui.gym.GymState
 import com.rohitlko.swasthly.ui.gym.GymViewModel
 import com.rohitlko.swasthly.ui.profile.texts
+import com.rohitlko.swasthly.ui.theme.DarkHero
+import com.rohitlko.swasthly.ui.theme.HeroMint
+import com.rohitlko.swasthly.ui.theme.LightHero
+import com.rohitlko.swasthly.ui.theme.isDarkTheme
+import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 
-/** Today's calories: target, eaten, burnt and what's left. Shares its data with the cards below. */
+/** Today's calories: eaten, target, what's left and burnt. Shares its data with the cards below. */
 @Composable
 fun CaloriesSection(
     profile: Profile,
-    onAddFood: (LocalDate, Meal) -> Unit,
-    onOpenGym: () -> Unit,
+    onOpenNutrition: (LocalDate) -> Unit,
     diaryViewModel: DiaryViewModel = hiltViewModel(),
     gymViewModel: GymViewModel = hiltViewModel(),
     settingsViewModel: CalorieSettingsViewModel = hiltViewModel(),
@@ -93,8 +121,7 @@ fun CaloriesSection(
         profile = profile,
         settings = settings,
         onAddsBurntChange = settingsViewModel::setAddsBurnt,
-        onAddFood = { onAddFood(diary.today, diaryViewModel.suggestedMeal()) },
-        onOpenGym = onOpenGym,
+        onOpenNutrition = { onOpenNutrition(diary.today) },
     )
 }
 
@@ -140,67 +167,63 @@ fun CaloriesCard(
     profile: Profile,
     settings: CalorieSettingsState,
     onAddsBurntChange: (Boolean) -> Unit,
-    onAddFood: () -> Unit,
-    onOpenGym: () -> Unit,
+    onOpenNutrition: () -> Unit,
 ) {
     var dialog by rememberSaveable { mutableStateOf<CaloriesDialog?>(null) }
-    AppCard {
+    val hero = if (isDarkTheme()) DarkHero else LightHero
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(
-            modifier = Modifier
+            Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .clip(RoundedCornerShape(28.dp))
+                .background(Brush.linearGradient(listOf(hero.top, hero.bottom))),
         ) {
             val calories = today.calories
-            when {
-                today.isLoading -> Box(Modifier.size(200.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+            if (calories == null || today.eaten == null) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 190.dp)
+                        .padding(20.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (today.isLoading) CircularProgressIndicator(color = Color.White)
+                    else Text(stringResource(R.string.calories_error_load), color = Color.White, textAlign = TextAlign.Center)
                 }
-                calories == null || today.eaten == null -> FormError(R.string.calories_error_load)
-                else -> {
-                    Ring(calories)
-                    Row {
-                        Number(R.string.calories_target, stringResource(R.string.calories_number, plan.target))
-                        Number(R.string.calories_eaten, stringResource(R.string.calories_number, calories.eaten))
-                        Number(
-                            R.string.calories_burnt,
-                            if (today.knowsBurnt) stringResource(R.string.calories_number, calories.burnt) else "–",
-                        )
+            } else {
+                val numbers = @Composable { modifier: Modifier ->
+                    Numbers(today, calories, settings, modifier) { dialog = it }
+                }
+                // Large text needs the whole width.
+                if (LocalDensity.current.fontScale > 1.2f) {
+                    Column(
+                        Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Ring(calories, 184.dp, onOpenNutrition)
+                        numbers(Modifier.fillMaxWidth())
                     }
-                    HorizontalDivider()
-                    Row {
-                        Number(R.string.macro_protein, grams(today.eaten.protein))
-                        Number(R.string.macro_carbs, grams(today.eaten.carbs))
-                        Number(R.string.macro_fat, grams(today.eaten.fat))
-                    }
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onAddFood, Modifier.weight(1f)) { Text(stringResource(R.string.food_add)) }
-                FilledTonalButton(onOpenGym, Modifier.weight(1f)) {
-                    Text(stringResource(R.string.home_open_workout))
-                }
-            }
-            if (plan.isLimited) {
-                Text(
-                    text = limitText(plan, profile.goal, profile.units),
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center,
-                )
-            }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                TextButton({ dialog = CaloriesDialog.Target }) { Text(stringResource(R.string.calories_how)) }
-                settings.addsBurnt?.let { addsBurnt ->
-                    TextButton({ dialog = CaloriesDialog.Burnt }) {
-                        Text(
-                            stringResource(
-                                if (addsBurnt) R.string.calories_burnt_added else R.string.calories_burnt_not_added,
-                            ),
-                        )
+                } else {
+                    Row(
+                        Modifier.padding(20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(20.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Ring(calories, 148.dp, onOpenNutrition)
+                        numbers(Modifier.weight(1f))
                     }
                 }
+                MacroStrip(today.eaten, onOpenNutrition)
             }
+        }
+        if (plan.isLimited) {
+            Text(
+                text = limitText(plan, profile.goal, profile.units),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 8.dp),
+            )
         }
     }
     when (dialog) {
@@ -213,64 +236,161 @@ fun CaloriesCard(
 
 /** Fills up with what was eaten. Eating more than the target isn't shown as something bad. */
 @Composable
-private fun Ring(calories: CaloriesLeft) {
+private fun Ring(calories: CaloriesLeft, size: Dp, onClick: () -> Unit) {
     // Fills up when the screen opens, and moves on when food is added.
     val filled = remember { Animatable(0f) }
-    LaunchedEffect(calories.progress) { filled.animateTo(calories.progress, tween(900, easing = FastOutSlowInEasing)) }
-    val progress = filled.value
-    val color = MaterialTheme.colorScheme.primary
-    val track = MaterialTheme.colorScheme.secondaryContainer
-    Box(Modifier.size(200.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val stroke = Stroke(16.dp.toPx(), cap = StrokeCap.Round)
-            val corner = Offset(stroke.width / 2, stroke.width / 2)
-            val area = Size(size.width - stroke.width, size.height - stroke.width)
-            drawArc(track, 0f, 360f, useCenter = false, corner, area, style = stroke)
+    LaunchedEffect(calories.progress) { filled.animateTo(calories.progress, tween(1_100, easing = FastOutSlowInEasing)) }
+    Box(
+        Modifier
+            .size(size)
+            .clip(CircleShape)
+            .clickable(onClickLabel = stringResource(R.string.nutrition_all), onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.matchParentSize()) {
+            val line = 14.dp.toPx()
+            val corner = Offset(line / 2, line / 2)
+            val area = Size(this.size.width - line, this.size.height - line)
+            drawArc(Color.White.copy(alpha = 0.18f), 0f, 360f, false, corner, area, style = Stroke(line))
             // A round end would show a dot even when nothing was eaten.
-            if (progress > 0) drawArc(color, -90f, 360 * progress, useCenter = false, corner, area, style = stroke)
+            if (filled.value > 0) {
+                drawArc(
+                    Brush.verticalGradient(listOf(Color.White, HeroMint)), -90f, 360 * filled.value, false, corner, area,
+                    style = Stroke(line, cap = StrokeCap.Round),
+                )
+            }
         }
-        Column(
-            // Read out as one item.
-            modifier = Modifier
-                .padding(28.dp)
-                .semantics(mergeDescendants = true) {},
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = stringResource(R.string.calories_number, calories.left.absoluteValue),
-                style = MaterialTheme.typography.displayMedium,
-                fontWeight = FontWeight.SemiBold,
+                stringResource(R.string.calories_number, countingTo(calories.eaten, startsAtZero = true)),
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
                 maxLines = 1,
             )
-            Text(
-                text = stringResource(if (calories.left < 0) R.string.calories_over else R.string.calories_left),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
+            Text(stringResource(R.string.calories_eaten), style = MaterialTheme.typography.labelLarge, color = Color.White)
         }
     }
 }
 
 @Composable
-private fun RowScope.Number(@StringRes label: Int, value: String) {
-    Column(
-        modifier = Modifier
-            .weight(1f)
-            .semantics(mergeDescendants = true) {},
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+private fun Numbers(
+    today: TodayCalories,
+    calories: CaloriesLeft,
+    settings: CalorieSettingsState,
+    modifier: Modifier,
+    onOpen: (CaloriesDialog) -> Unit,
+) = Column(modifier) {
+    HeroRow(stringResource(R.string.calories_how), { onOpen(CaloriesDialog.Target) }) {
         Text(
-            stringResource(label),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            stringResource(R.string.calories_number, calories.target),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(stringResource(R.string.calories_target), style = MaterialTheme.typography.labelLarge)
+    }
+    HorizontalDivider(color = Color.White.copy(alpha = 0.25f))
+    Column(
+        Modifier
+            .padding(vertical = 8.dp)
+            // Read out as one item.
+            .semantics(mergeDescendants = true) {},
+    ) {
+        Text(
+            stringResource(R.string.calories_number, countingTo(calories.left.absoluteValue, startsAtZero = true)),
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.Bold,
+            color = Color.White,
+            maxLines = 1,
+        )
+        Text(
+            stringResource(if (calories.left < 0) R.string.calories_over else R.string.calories_left),
+            style = MaterialTheme.typography.labelLarge,
+            color = Color.White,
+        )
+    }
+    HorizontalDivider(color = Color.White.copy(alpha = 0.25f))
+    HeroRow(stringResource(R.string.calories_burnt_title), { onOpen(CaloriesDialog.Burnt) }) {
+        val burnt = if (today.knowsBurnt) stringResource(R.string.calories_number, calories.burnt) else "–"
+        Text(
+            stringResource(if (settings.addsBurnt == true) R.string.home_burnt_added else R.string.home_burnt_not_added, burnt),
+            style = MaterialTheme.typography.labelLarge,
         )
     }
 }
 
+/** The arrow shows that it opens something. */
 @Composable
-private fun grams(value: Double) = stringResource(R.string.macro_grams, value.roundToInt())
+private fun HeroRow(action: String, onClick: () -> Unit, content: @Composable ColumnScope.() -> Unit) = Row(
+    Modifier
+        .fillMaxWidth()
+        .clip(RoundedCornerShape(12.dp))
+        .clickable(onClickLabel = action, role = Role.Button, onClick = onClick)
+        .heightIn(min = 48.dp)
+        .padding(vertical = 6.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    CompositionLocalProvider(LocalContentColor provides Color.White) {
+        Column(Modifier.weight(1f), content = content)
+        Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, Modifier.size(20.dp))
+    }
+}
+
+/** Protein, carbs and fat, each with its share of the calories. */
+@Composable
+private fun MacroStrip(eaten: Nutrients, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val colors = macroColors()
+    val shares = eaten.macroShares()
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(if (isDarkTheme()) scheme.surfaceContainerHigh else scheme.surfaceContainerLowest)
+            .clickable(onClickLabel = stringResource(R.string.nutrition_all), onClick = onClick)
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        MacroPart(R.string.macro_protein, eaten.protein, shares?.protein, colors.protein)
+        MacroPart(R.string.macro_carbs, eaten.carbs, shares?.carbs, colors.carbs)
+        MacroPart(R.string.macro_fat, eaten.fat, shares?.fat, colors.fat)
+    }
+}
+
+@Composable
+private fun RowScope.MacroPart(@StringRes name: Int, grams: Double, share: Int?, color: Color) = Column(
+    Modifier.weight(1f),
+    verticalArrangement = Arrangement.spacedBy(4.dp),
+) {
+    val scheme = MaterialTheme.colorScheme
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier
+                .size(8.dp)
+                .clip(CircleShape)
+                .background(color),
+        )
+        Text(
+            stringResource(name),
+            style = MaterialTheme.typography.labelLarge,
+            color = scheme.onSurface,
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(9.sp, MaterialTheme.typography.labelLarge.fontSize),
+        )
+    }
+    Text(
+        stringResource(R.string.macro_grams, countingTo(grams.roundToInt(), startsAtZero = true)),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        color = scheme.onSurface,
+    )
+    Text(
+        share?.let { stringResource(R.string.habits_percent, it) }.orEmpty(),
+        style = MaterialTheme.typography.labelMedium,
+        color = scheme.onSurfaceVariant,
+    )
+    ShareBar((share ?: 0) / 100f, color)
+}
 
 @Composable
 private fun BurntDialog(

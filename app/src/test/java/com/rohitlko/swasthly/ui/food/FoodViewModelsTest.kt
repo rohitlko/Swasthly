@@ -263,7 +263,7 @@ class FoodViewModelsTest {
 
     @Test
     fun `Today shows today's food, also after midnight`() = runTest {
-        val home = DiaryViewModel(auth, FakeFoodLogRepository(testDalEntry, testDalEntry.copy(id = "e3")), clock)
+        val home = DiaryViewModel(auth, FakeFoodLogRepository(testDalEntry, testDalEntry.copy(id = "e3")), FakeMyFoodRepository(), clock)
         backgroundScope.launch { home.state.collect {} }
         runCurrent()
         assertEquals(1044.0, home.state.value.total.calories, 0.001)

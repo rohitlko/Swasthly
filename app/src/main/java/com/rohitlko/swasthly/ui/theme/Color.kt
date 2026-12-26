@@ -1,8 +1,11 @@
 package com.rohitlko.swasthly.ui.theme
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 // Teal is the main colour. Coral (tertiary) is only for streaks and reached goals.
 // The icon, launch screen and web pages use the same colours: res/values/colors.xml, web/public/style.css.
@@ -74,3 +77,34 @@ internal data class MacroColors(val protein: Color, val carbs: Color, val fat: C
 
 internal val LightMacros = MacroColors(Color(0xFF0081A7), Color(0xFFB45309), Color(0xFF7C3AED))
 internal val DarkMacros = MacroColors(Color(0xFF1FA3B5), Color(0xFFC98500), Color(0xFF9085E9))
+
+/** The gradient behind the calories on Home, with white text on top. */
+internal data class HeroColors(val top: Color, val bottom: Color)
+
+internal val LightHero = HeroColors(Color(0xFF00797F), Color(0xFF004448))
+internal val DarkHero = HeroColors(Color(0xFF00616A), Color(0xFF00363B))
+
+/** The end of the ring on the gradient. */
+internal val HeroMint = Color(0xFF8FF0DC)
+
+/** A tile on Home: a soft background, and a strong colour of the same kind for its icon and name. */
+internal data class TileColors(val background: Color, val content: Color)
+
+internal data class HomeTileColors(val water: TileColors, val habits: TileColors, val workout: TileColors, val weight: TileColors)
+
+internal val LightTiles = HomeTileColors(
+    water = TileColors(Color(0xFFD9ECFB), Color(0xFF0B5A8C)),
+    habits = TileColors(Color(0xFFE9E2FB), Color(0xFF5A3BBF)),
+    workout = TileColors(Color(0xFFFDEACC), Color(0xFF854500)),
+    weight = TileColors(Color(0xFFD3F1E2), Color(0xFF0A6646)),
+)
+internal val DarkTiles = HomeTileColors(
+    water = TileColors(Color(0xFF14303F), Color(0xFF93CEF5)),
+    habits = TileColors(Color(0xFF2A2444), Color(0xFFC9BAFB)),
+    workout = TileColors(Color(0xFF3A2A12), Color(0xFFF7C680)),
+    weight = TileColors(Color(0xFF153428), Color(0xFF8ADDB7)),
+)
+
+/** The theme is dark when its background is. */
+@Composable
+internal fun isDarkTheme(): Boolean = MaterialTheme.colorScheme.background.luminance() < 0.5f

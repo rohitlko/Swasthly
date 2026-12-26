@@ -4,6 +4,7 @@ import com.google.android.gms.tasks.Task
 import com.google.firebase.FirebaseException
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseTooManyRequestsException
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
@@ -71,6 +72,32 @@ class FirebaseAuthRepository @Inject constructor(
     }
 
     override fun logOut() = firebaseAuth.signOut()
+
+    override fun loginMethods(): Set<LoginMethod> =
+        firebaseAuth.currentUser?.providerData.orEmpty().mapNotNull {
+            when (it.providerId) {
+                EmailAuthProvider.PROVIDER_ID -> LoginMethod.Password
+                GoogleAuthProvider.PROVIDER_ID -> LoginMethod.Google
+                else -> null
+            }
+        }.toSet()
+
+    override suspend fun confirmPassword(password: String): AuthError? {
+        val current = firebaseAuth.currentUser ?: return AuthError.Unknown
+        val credential = EmailAuthProvider.getCredential(current.email.orEmpty(), password)
+        return errorOrNull { current.reauthenticate(credential) }
+    }
+
+    override suspend fun confirmGoogle(idToken: String): AuthError? {
+        val current = firebaseAuth.currentUser ?: return AuthError.Unknown
+        val error = errorOrNull { current.reauthenticate(GoogleAuthProvider.getCredential(idToken, null)) }
+        return if (error == AuthError.WrongCredentials) AuthError.OtherGoogleAccount else error
+    }
+
+    override suspend fun deleteUser(): AuthError? {
+        val current = firebaseAuth.currentUser ?: return AuthError.Unknown
+        return errorOrNull { current.delete() }
+    }
 
     private fun publishUser() {
         _user.value = firebaseAuth.currentUser?.toAuthUser()

@@ -192,6 +192,13 @@ service cloud.firestore {
         && w.updatedAt == request.time;
     }
 
+    // The user agreed to this version of the privacy policy, at updatedAt.
+    function isConsent(c) {
+      return c.keys().hasAll(['version', 'updatedAt']) && c.keys().hasOnly(['version', 'updatedAt'])
+        && c.version is int && c.version >= 1 && c.version <= 1000
+        && c.updatedAt == request.time;
+    }
+
     function isCalorieSettings(s) {
       return s.keys().hasAll(['addsBurnt', 'updatedAt']) && s.keys().hasOnly(['addsBurnt', 'updatedAt'])
         && s.addsBurnt is bool
@@ -199,12 +206,13 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow get: if isOwner(userId);
+      // Deleting is for the whole account: the app deletes everything else first.
+      allow get, delete: if isOwner(userId);
       allow create, update: if isOwner(userId) && isValidProfile(request.resource.data);
 
-      // One document per day, named like "2026-12-25". Undo lowers the total, so no deletes.
+      // One document per day, named like "2026-12-25". Undo lowers the total.
       match /water/{day} {
-        allow read: if isOwner(userId);
+        allow read, delete: if isOwner(userId);
         allow create, update: if isOwner(userId)
           && day.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$')
           && isWaterDay(request.resource.data);
@@ -270,17 +278,22 @@ service cloud.firestore {
       }
 
       match /settings/calories {
-        allow get: if isOwner(userId);
+        allow get, delete: if isOwner(userId);
         allow create, update: if isOwner(userId) && isCalorieSettings(request.resource.data);
       }
 
+      match /settings/consent {
+        allow get, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isConsent(request.resource.data);
+      }
+
       match /settings/gym {
-        allow get: if isOwner(userId);
+        allow get, delete: if isOwner(userId);
         allow create, update: if isOwner(userId) && isGymSchedule(request.resource.data);
       }
 
       match /settings/water {
-        allow get: if isOwner(userId);
+        allow get, delete: if isOwner(userId);
         allow create, update: if isOwner(userId) && isWaterSettings(request.resource.data);
       }
     }

@@ -12,8 +12,11 @@ enum class AuthError {
     NoInternet,
     TooManyAttempts,
     NoGoogleAccount,
+    OtherGoogleAccount,
     Unknown,
 }
+
+enum class LoginMethod { Password, Google }
 
 /** Every function that returns [AuthError] returns null on success. */
 interface AuthRepository {
@@ -37,4 +40,15 @@ interface AuthRepository {
     suspend fun refreshUser(): AuthError?
 
     fun logOut()
+
+    /** How this account can log in. Empty when logged out. */
+    fun loginMethods(): Set<LoginMethod>
+
+    /** Checks that it's really the user, which is needed right before [deleteUser]. */
+    suspend fun confirmPassword(password: String): AuthError?
+
+    suspend fun confirmGoogle(idToken: String): AuthError?
+
+    /** Deletes the login itself, for good. */
+    suspend fun deleteUser(): AuthError?
 }

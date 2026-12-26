@@ -12,7 +12,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.rohitlko.swasthly.R
+import com.rohitlko.swasthly.data.account.DeletionState
 import com.rohitlko.swasthly.domain.ReminderKind
+import com.rohitlko.swasthly.ui.account.ConsentScreen
+import com.rohitlko.swasthly.ui.account.DeleteAccountScreen
+import com.rohitlko.swasthly.ui.account.WithAccountDeletion
 import com.rohitlko.swasthly.ui.auth.LoginScreen
 import com.rohitlko.swasthly.ui.auth.ResetPasswordScreen
 import com.rohitlko.swasthly.ui.auth.SignUpScreen
@@ -43,6 +47,7 @@ private const val HOME = "home"
 private const val HABITS = "habits"
 private const val REMINDERS = "reminders"
 private const val PROGRESS = "progress"
+private const val DELETE_ACCOUNT = "delete_account"
 private const val WEIGHT_CALENDAR = "weight_calendar"
 private const val EDIT_PROFILE = "edit_profile"
 private const val RESET_PASSWORD = "reset_password"
@@ -55,23 +60,36 @@ fun SwasthlyApp(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
+    val deletion by viewModel.deletion.collectAsStateWithLifecycle()
+    if (deletion == DeletionState.Done || deletion == DeletionState.Failed) {
+        DeletionResultDialog(isDone = deletion == DeletionState.Done, onClose = viewModel::dismissDeletion)
+    }
+
     when (val current = state) {
         SessionState.LoggedOut -> LoggedOutNavigation()
-        is SessionState.VerifyEmail ->
-            VerifyEmailScreen(user = current.user, onLogOut = viewModel::logOut)
+        is SessionState.VerifyEmail -> WithAccountDeletion(current.user.id) { onDelete ->
+            VerifyEmailScreen(user = current.user, onDelete = onDelete, onLogOut = viewModel::logOut)
+        }
         SessionState.LoadingProfile -> LoadingScreen()
+        SessionState.DeletingAccount -> DeletingAccountScreen()
+        is SessionState.NeedsConsent -> WithAccountDeletion(current.user.id) { onDelete ->
+            ConsentScreen(current.hasFailed, viewModel::agree, onDelete, viewModel::logOut)
+        }
         is SessionState.ProfileUnavailable -> ProfileUnavailableScreen(
             isOffline = current.isOffline,
             onRetry = viewModel::retry,
             onLogOut = viewModel::logOut,
         )
-        is SessionState.NeedsProfile -> ProfileFormScreen(
-            userId = current.user.id,
-            // One per account, so nobody sees what another person typed.
-            viewModel = hiltViewModel(key = "profile-${current.user.id}"),
-            exitText = R.string.logout_button,
-            onExit = viewModel::logOut,
-        )
+        is SessionState.NeedsProfile -> WithAccountDeletion(current.user.id) { onDelete ->
+            ProfileFormScreen(
+                userId = current.user.id,
+                // One per account, so nobody sees what another person typed.
+                viewModel = hiltViewModel(key = "profile-${current.user.id}"),
+                exitText = R.string.logout_button,
+                onExit = viewModel::logOut,
+                onDelete = onDelete,
+            )
+        }
         is SessionState.Ready -> 
             LoggedInNavigation(current, tappedReminder, onReminderOpened, onLogOut = viewModel::logOut)
     }
@@ -99,6 +117,7 @@ private fun LoggedInNavigation(
                 onEditProfile = { navController.navigate(EDIT_PROFILE) { launchSingleTop = true } },
                 onOpenReminders = openReminders,
                 onOpenProgress = { navController.navigate(PROGRESS) { launchSingleTop = true } },
+                onDeleteAccount = { navController.navigate(DELETE_ACCOUNT) { launchSingleTop = true } },
                 onLogOut = onLogOut,
                 cards = {
                     CaloriesSection(
@@ -128,6 +147,12 @@ private fun LoggedInNavigation(
         }
         composable(HABITS) {
             HabitsScreen(onBack = { navController.popBackStack(HOME, inclusive = false) })
+        }
+        composable(DELETE_ACCOUNT) {
+            DeleteAccountScreen(
+                userId = session.user.id,
+                onBack = { navController.popBackStack(DELETE_ACCOUNT, inclusive = true) },
+            )
         }
         composable(PROGRESS) {
             ProgressScreen(

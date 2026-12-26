@@ -56,6 +56,7 @@ class HomeScreenTest {
                 onEditProfile = { opened = "profile" },
                 onOpenReminders = { opened = "reminders" },
                 onOpenProgress = { opened = "progress" },
+                onDeleteAccount = { opened = "delete" },
                 onLogOut = { opened = "log out" },
             ) {
                 CaloriesCard(

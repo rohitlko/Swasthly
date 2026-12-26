@@ -43,6 +43,26 @@ class FakeAuthRepository(initialUser: AuthUser? = null) : AuthRepository {
         return nextError
     }
 
+    var methods = setOf(LoginMethod.Password)
+
+    override fun loginMethods() = methods
+
+    override suspend fun confirmPassword(password: String): AuthError? {
+        calls += "confirmPassword $password"
+        return nextError
+    }
+
+    override suspend fun confirmGoogle(idToken: String): AuthError? {
+        calls += "confirmGoogle $idToken"
+        return nextError
+    }
+
+    override suspend fun deleteUser(): AuthError? {
+        calls += "deleteUser"
+        if (nextError == null) user.value = null
+        return nextError
+    }
+
     override fun logOut() {
         user.value = null
     }

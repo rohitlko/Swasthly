@@ -20,5 +20,6 @@ internal fun AuthError.message(): Int = when (this) {
     AuthError.NoInternet -> R.string.error_no_internet
     AuthError.TooManyAttempts -> R.string.error_too_many_attempts
     AuthError.NoGoogleAccount -> R.string.error_no_google_account
+    AuthError.OtherGoogleAccount -> R.string.error_other_google_account
     AuthError.Unknown -> R.string.error_unknown
 }

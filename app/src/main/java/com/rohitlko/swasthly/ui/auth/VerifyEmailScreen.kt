@@ -18,6 +18,7 @@ import com.rohitlko.swasthly.data.auth.AuthUser
 @Composable
 fun VerifyEmailScreen(
     user: AuthUser,
+    onDelete: () -> Unit,
     onLogOut: () -> Unit,
     // One per account, so logging in as someone else starts fresh.
     viewModel: VerifyEmailViewModel = hiltViewModel(key = "verify-${user.id}"),
@@ -54,5 +55,6 @@ fun VerifyEmailScreen(
         TextButton(onClick = onLogOut) {
             Text(stringResource(R.string.logout_button))
         }
+        TextButton(onDelete) { Text(stringResource(R.string.delete_title)) }
     }
 }

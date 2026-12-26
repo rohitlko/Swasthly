@@ -587,4 +587,36 @@
     <string name="progress_habit_legend_missed">Not done</string>
     <string name="progress_habit_legend_free">Not planned</string>
     <string name="progress_note">Averages leave out today and days without anything logged. Past days are compared with your target and goal of today.</string>
+
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="signup_privacy">The privacy policy explains what is saved and why.</string>
+    <string name="error_other_google_account">That\'s a different Google account. Please choose the one you use for Swasthly.</string>
+
+    <string name="consent_title">Your data, your choice</string>
+    <string name="consent_what">To work, Swasthly saves what you enter: your body data, food, water, weight, habits and workouts. Some of this is health data, so we ask you first.</string>
+    <string name="consent_where">It\'s saved in your own account on Google servers in the EU. Your login is handled by Google in the US.</string>
+    <string name="consent_never">We never sell your data, and there are no ads.</string>
+    <string name="consent_change">You can change your mind at any time by deleting your account in the app. That deletes your data too.</string>
+    <string name="consent_agree">I agree to saving my health data</string>
+    <string name="consent_log_out">Not now, log out</string>
+
+    <string name="delete_title">Delete account</string>
+    <string name="delete_what">This will be deleted</string>
+    <string name="delete_item_profile">Your profile, goals and all weigh-ins</string>
+    <string name="delete_item_food">Your food diary, dishes, saved meals and products</string>
+    <string name="delete_item_gym">Your workouts, plans, exercises and gym history</string>
+    <string name="delete_item_rest">Your water, habits, settings and reminders</string>
+    <string name="delete_item_login">Your login</string>
+    <string name="delete_forever">This happens right away and can\'t be undone. Nobody can bring your data back, not even us.</string>
+    <string name="delete_understand">I understand that everything will be deleted for good.</string>
+    <string name="delete_password_hint">Enter your password, so we know it\'s you.</string>
+    <string name="delete_wrong_password">That password isn\'t right</string>
+    <string name="delete_google_hint">Confirm with your Google account, so we know it\'s you. After that, everything is deleted.</string>
+    <string name="delete_button">Delete everything</string>
+    <string name="delete_running_title">Deleting your account…</string>
+    <string name="delete_running_text">Please keep the app open. This can take a minute.</string>
+    <string name="delete_done_title">Your account is deleted</string>
+    <string name="delete_done_text">All your data is gone. Thank you for trying Swasthly, and take care.</string>
+    <string name="delete_failed_title">Not everything is deleted yet</string>
+    <string name="delete_failed_text">Some of your data may already be gone, but your login still works. Please check your internet connection and try again.</string>
 </resources>

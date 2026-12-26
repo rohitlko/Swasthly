@@ -15,7 +15,7 @@ Kotlin, Jetpack Compose, Material 3, MVVM, Hilt, Firebase Auth, Firestore (EU re
 - Target the API level Play currently requires.
 
 ## Steps (strictly one at a time)
-Current: step 15 done. Next: step 16 (show a plan and wait for the OK first).
+Current: step 16 built, but its web pages are not online yet. Next: step 17 (show a plan and wait for the OK first).
 
 1. Email login: sign up, log in, log out (include only the setup this needs: Git, Hilt, Firebase, basic theme)
 2. Password reset and email verification
@@ -71,3 +71,7 @@ Health Connect, home screen widget, Claude meal logging through a server, Home A
 - Design: the gym and Today screens set the look: top bar, rounded cards (`ui/components/AppCard.kt`), tags. Use it for new screens; older screens follow in step 17. The user wants the app to look beautiful and professional.
 - When a step changes `firestore.rules`, ask the user to publish them BEFORE they test the app.
 - Start the spare emulator with `-no-window -gpu host`: device tests run several times faster than with software graphics.
+- Account deletion: `data/account/`. It deletes every collection from the server in batches, then the settings and profile, and the login last, so a failed try can be repeated. A new collection or settings document must be added to `AccountData.kt`, `web/public/delete-account.js` and get `delete` in the rules; `AccountDeletionTest` fails if one is forgotten. Test it only with temporary accounts, never the user's.
+- `AccountDataTest` is SKIPPED (and still says OK) unless a test database runs on this computer: same jar as the rules test, `--host 127.0.0.1 --port 8098 --project_id demo-swasthly`, without `--rules`. Run it on an idle machine.
+- Consent: `users/{userId}/settings/consent` (`version`, `updatedAt`). Raise `CONSENT_VERSION` in `AccountData.kt` when everyone has to agree again.
+- Web pages: `web/public`, for Firebase Hosting (`swasthly.web.app`). `{{CONTACT_EMAIL}}` and `{{DEVELOPER_NAME}}` must be filled in first; `firebase.json` refuses to publish otherwise. Ask the user before putting anything online. Node isn't installed. Keep the privacy policy true: update it when a step saves or sends something new (crash reporting in step 17).

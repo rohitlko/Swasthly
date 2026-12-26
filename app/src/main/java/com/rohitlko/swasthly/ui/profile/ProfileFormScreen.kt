@@ -69,6 +69,7 @@ fun ProfileFormScreen(
     @StringRes exitText: Int,
     onExit: () -> Unit,
     onSaved: () -> Unit = {},
+    onDelete: (() -> Unit)? = null,
 ) {
     val state = viewModel.state
 
@@ -120,6 +121,11 @@ fun ProfileFormScreen(
                         modifier = Modifier.align(Alignment.CenterHorizontally),
                     ) {
                         Text(stringResource(if (step == 1) exitText else R.string.profile_back))
+                    }
+                    if (onDelete != null && step == 1) {
+                        TextButton(onDelete, Modifier.align(Alignment.CenterHorizontally), enabled = !state.isSaving) {
+                            Text(stringResource(R.string.delete_title))
+                        }
                     }
                 }
             }

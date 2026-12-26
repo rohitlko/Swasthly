@@ -10,12 +10,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,6 +36,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.profile.Profile
 import com.rohitlko.swasthly.data.profile.Units
+import com.rohitlko.swasthly.ui.account.PrivacyPolicyButton
 import com.rohitlko.swasthly.ui.components.IconAction
 import com.rohitlko.swasthly.ui.profile.showWeight
 import com.rohitlko.swasthly.ui.profile.text
@@ -49,6 +52,7 @@ fun HomeScreen(
     onEditProfile: () -> Unit,
     onOpenReminders: () -> Unit,
     onOpenProgress: () -> Unit,
+    onDeleteAccount: () -> Unit,
     onLogOut: () -> Unit,
     cards: @Composable () -> Unit,
 ) {
@@ -103,7 +107,11 @@ fun HomeScreen(
     }
 
     if (showsAccount) {
-        ModalBottomSheet(onDismissRequest = { showsAccount = false }) {
+        ModalBottomSheet(
+            onDismissRequest = { showsAccount = false },
+            // Opens fully, so nothing is hidden below the edge.
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        ) {
             Account(
                 email = email,
                 profile = profile,
@@ -114,6 +122,10 @@ fun HomeScreen(
                 onOpenReminders = {
                     showsAccount = false
                     onOpenReminders()
+                },
+                onDeleteAccount = {
+                    showsAccount = false
+                    onDeleteAccount()
                 },
                 onLogOut = onLogOut,
             )
@@ -127,6 +139,7 @@ private fun Account(
     profile: Profile,
     onEditProfile: () -> Unit,
     onOpenReminders: () -> Unit,
+    onDeleteAccount: () -> Unit,
     onLogOut: () -> Unit,
 ) {
     Column(
@@ -147,6 +160,11 @@ private fun Account(
         Button(onEditProfile, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_edit_profile)) }
         FilledTonalButton(onOpenReminders, Modifier.fillMaxWidth()) { Text(stringResource(R.string.reminders_title)) }
         TextButton(onLogOut) { Text(stringResource(R.string.logout_button)) }
+        HorizontalDivider()
+        PrivacyPolicyButton()
+        TextButton(onDeleteAccount) {
+            Text(stringResource(R.string.delete_title), color = MaterialTheme.colorScheme.error)
+        }
     }
 }
 

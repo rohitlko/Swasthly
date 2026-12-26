@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Delete your account – Swasthly</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+  <h1>Delete your Swasthly account</h1>
+  <p>You don't need the app for this. Log in, and your account and all your data are deleted right away.</p>
+
+  <div class="card">
+    <h2>This will be deleted</h2>
+    <ul>
+      <li>Your profile, goals and all weigh-ins</li>
+      <li>Your food diary, dishes, saved meals and products</li>
+      <li>Your workouts, plans, exercises and gym history</li>
+      <li>Your water, habits and settings</li>
+      <li>Your login</li>
+    </ul>
+    <p>This can't be undone. Google may need up to 180 days to remove the last backup copies.</p>
+  </div>
+
+  <p id="message" role="status"></p>
+  <noscript><p>This page needs JavaScript. You can also write to
+    <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a>.</p></noscript>
+
+  <form id="login" hidden>
+    <h2>1. Log in</h2>
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="username" required>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <button type="submit">Log in</button>
+    <button type="button" class="plain" id="google">Log in with Google</button>
+    <button type="button" class="plain" id="forgot">Forgot password?</button>
+  </form>
+
+  <form id="confirm" hidden>
+    <h2>2. Delete everything</h2>
+    <p>You are logged in as <strong id="who"></strong>.</p>
+    <label class="check"><input id="understand" type="checkbox" required>
+      <span>I understand that everything will be deleted for good.</span></label>
+    <button type="submit" class="danger">Delete everything</button>
+    <button type="button" class="plain" id="cancel">Cancel and log out</button>
+  </form>
+
+  <p class="muted">Is something not working? Write to <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a> from the
+    email address of your account, and we'll delete it for you.</p>
+</main>
+<script src="/__/firebase/12.10.0/firebase-app-compat.js"></script>
+<script src="/__/firebase/12.10.0/firebase-auth-compat.js"></script>
+<script src="/__/firebase/12.10.0/firebase-firestore-compat.js"></script>
+<script src="/__/firebase/init.js"></script>
+<script src="/delete-account.js"></script>
+</body>
+</html>

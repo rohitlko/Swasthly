@@ -1,5 +1,9 @@
 package com.rohitlko.swasthly.ui
 
+import com.rohitlko.swasthly.data.account.AccountDeletion
+import com.rohitlko.swasthly.data.account.Consent
+import com.rohitlko.swasthly.data.account.DeletionState
+import com.rohitlko.swasthly.data.account.FakeAccountData
 import com.rohitlko.swasthly.data.auth.AuthUser
 import com.rohitlko.swasthly.data.auth.FakeAuthRepository
 import com.rohitlko.swasthly.data.auth.FakeGoogleSignIn
@@ -14,6 +18,7 @@ import com.rohitlko.swasthly.reminders.Reminders
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -31,6 +36,10 @@ class SessionViewModelTest {
     private val me = AuthUser(id = "1", email = "me@example.com", isEmailVerified = true)
     private val googleSignIn = FakeGoogleSignIn()
     private val profiles = FakeProfileRepository()
+    private val accountData = FakeAccountData()
+
+    /** Runs only when a test says so. */
+    private val deletionScope = TestScope()
     private val reminderStore = FakeReminderStore()
     private val alarms = FakeReminderAlarms()
 
@@ -41,7 +50,9 @@ class SessionViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun session(user: AuthUser?) = FakeAuthRepository(user).let {
-        it to SessionViewModel(it, googleSignIn, profiles, Reminders(it, reminderStore, alarms, Clock.systemUTC()))
+        val reminders = Reminders(it, reminderStore, alarms, Clock.systemUTC())
+        val deletion = AccountDeletion(it, accountData, reminders, googleSignIn, deletionScope)
+        it to SessionViewModel(it, googleSignIn, profiles, reminders, accountData, deletion)
     }
 
     @Test
@@ -49,6 +60,59 @@ class SessionViewModelTest {
         val (_, viewModel) = session(me)
 
         assertEquals(SessionState.LoadingProfile, viewModel.state.value)
+    }
+
+    @Test
+    fun `health data needs consent first, for new and existing users`() = runTest {
+        accountData.consent.value = Consent.Missing
+        val (_, viewModel) = session(me)
+        listOf(ProfileStatus.Missing to SessionState.NeedsProfile(me), ProfileStatus.Found(testProfile) to SessionState.Ready(me, testProfile))
+            .forEach { (status, afterwards) ->
+                accountData.consent.value = Consent.Missing
+                accountData.accepts = false
+                profiles.status.emit(status)
+                advanceUntilIdle()
+                assertEquals(SessionState.NeedsConsent(me, hasFailed = false), viewModel.state.value)
+                viewModel.agree()
+                advanceUntilIdle()
+                assertEquals(SessionState.NeedsConsent(me, hasFailed = true), viewModel.state.value)
+                accountData.accepts = true
+                viewModel.agree()
+                advanceUntilIdle()
+                assertEquals(afterwards, viewModel.state.value)
+            }
+    }
+
+    @Test
+    fun `an unknown consent locks out nobody, but starts no new profile`() = runTest {
+        accountData.consent.value = Consent.Unknown
+        val (_, viewModel) = session(me)
+        profiles.status.emit(ProfileStatus.Found(testProfile))
+        advanceUntilIdle()
+        assertEquals(SessionState.Ready(me, testProfile), viewModel.state.value)
+        profiles.status.emit(ProfileStatus.Missing)
+        advanceUntilIdle()
+        assertEquals(SessionState.ProfileUnavailable(isOffline = false), viewModel.state.value)
+    }
+
+    @Test
+    fun `while deleting, nothing else is shown`() = runTest {
+        val auth = FakeAuthRepository(me).apply { linkOpened = true }
+        val reminders = Reminders(auth, reminderStore, alarms, Clock.systemUTC())
+        val deletion = AccountDeletion(auth, accountData, reminders, googleSignIn, deletionScope)
+        val viewModel = SessionViewModel(auth, googleSignIn, profiles, reminders, accountData, deletion)
+        profiles.status.emit(ProfileStatus.Found(testProfile))
+        advanceUntilIdle()
+        deletion.start()
+        profiles.status.emit(ProfileStatus.Missing)
+        advanceUntilIdle()
+        assertEquals(SessionState.DeletingAccount, viewModel.state.value)
+        deletionScope.advanceUntilIdle()
+        advanceUntilIdle()
+        assertEquals(SessionState.LoggedOut, viewModel.state.value)
+        assertEquals(DeletionState.Done, viewModel.deletion.value)
+        viewModel.dismissDeletion()
+        assertEquals(DeletionState.Idle, viewModel.deletion.value)
     }
 
     @Test

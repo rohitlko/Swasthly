@@ -3,14 +3,18 @@ package com.rohitlko.swasthly.ui.home
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,67 +22,111 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.rohitlko.swasthly.R
-import com.rohitlko.swasthly.data.profile.ActivityLevel
-import com.rohitlko.swasthly.data.profile.Goal
 import com.rohitlko.swasthly.data.profile.Profile
-import com.rohitlko.swasthly.data.profile.Sex
 import com.rohitlko.swasthly.data.profile.Units
-import com.rohitlko.swasthly.domain.calculateCaloriePlan
+import com.rohitlko.swasthly.ui.components.IconAction
 import com.rohitlko.swasthly.ui.profile.showWeight
 import com.rohitlko.swasthly.ui.profile.text
-import com.rohitlko.swasthly.ui.theme.SwasthlyTheme
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
+/** Everything about today, with the profile and account one tap away. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     email: String,
     profile: Profile,
     onEditProfile: () -> Unit,
     onLogOut: () -> Unit,
-    /** Shown below the calorie target. */
-    cards: @Composable () -> Unit = {},
+    cards: @Composable () -> Unit,
 ) {
-    // Checked again whenever the app is opened, so a birthday updates the target.
+    // Checked again whenever the app is opened.
     var today by remember { mutableStateOf(LocalDate.now()) }
     LifecycleResumeEffect(Unit) {
         today = LocalDate.now()
         onPauseOrDispose { }
     }
-    val plan = remember(profile, today) { calculateCaloriePlan(profile, today) }
+    var showsAccount by remember { mutableStateOf(false) }
 
-    Scaffold { innerPadding ->
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Column {
+                        Text(
+                            text = profile.firstName?.let { stringResource(R.string.home_hello_name, it) }
+                                ?: stringResource(R.string.home_hello),
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = today.format(
+                                DateTimeFormatter.ofPattern("EEEE, d MMMM", LocalConfiguration.current.locales[0]),
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                },
+                actions = {
+                    IconAction(R.drawable.ic_person, stringResource(R.string.home_account), { showsAccount = true })
+                },
+            )
+        },
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = profile.firstName?.let { stringResource(R.string.home_hello_name, it) }
-                    ?: stringResource(R.string.home_hello),
-                style = MaterialTheme.typography.headlineMedium,
-                textAlign = TextAlign.Center,
+                .padding(horizontal = 16.dp)
+                .padding(top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) { cards() }
+    }
+
+    if (showsAccount) {
+        ModalBottomSheet(onDismissRequest = { showsAccount = false }) {
+            Account(
+                email = email,
+                profile = profile,
+                onEditProfile = {
+                    showsAccount = false
+                    onEditProfile()
+                },
+                onLogOut = onLogOut,
             )
-            CalorieTargetCard(plan, profile.goal, profile.units)
-            cards()
-            Text(
-                text = stringResource(R.string.home_goal, stringResource(profile.goal.text())),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(weightSummary(profile))
-            Button(onClick = onEditProfile) { Text(stringResource(R.string.home_edit_profile)) }
-            TextButton(onClick = onLogOut) { Text(stringResource(R.string.logout_button)) }
-            Text(email, style = MaterialTheme.typography.bodySmall)
         }
+    }
+}
+
+@Composable
+private fun Account(email: String, profile: Profile, onEditProfile: () -> Unit, onLogOut: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp)
+            .padding(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        profile.firstName?.let {
+            Text(it, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+        }
+        Text(email, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.home_goal, stringResource(profile.goal.text())))
+        Text(weightSummary(profile))
+        Button(onEditProfile, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_edit_profile)) }
+        TextButton(onLogOut) { Text(stringResource(R.string.logout_button)) }
     }
 }
 
@@ -89,28 +137,4 @@ private fun weightSummary(profile: Profile): String {
     val target = profile.targetWeightKg?.let { "${showWeight(it, profile.units)} $unit" }
         ?: return stringResource(R.string.home_weight, now)
     return stringResource(R.string.home_weight_and_target, now, target)
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun HomeScreenPreview() {
-    SwasthlyTheme {
-        HomeScreen(
-            email = "you@example.com",
-            profile = Profile(
-                firstName = "Asha",
-                birthDate = LocalDate.of(1990, 5, 31),
-                sex = Sex.Female,
-                heightCm = 165.0,
-                weightKg = 70.0,
-                activityLevel = ActivityLevel.Light,
-                goal = Goal.Lose,
-                targetWeightKg = 62.0,
-                weeklyPaceKg = 0.5,
-                units = Units.Metric,
-            ),
-            onEditProfile = {},
-            onLogOut = {},
-        )
-    }
 }

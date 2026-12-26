@@ -37,6 +37,7 @@ import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.profile.Units
 import com.rohitlko.swasthly.domain.DayExercise
 import com.rohitlko.swasthly.domain.DayPlan
+import com.rohitlko.swasthly.ui.components.AppCard
 import java.time.LocalDate
 
 /** What the user can do with a date. */
@@ -69,7 +70,7 @@ internal fun DayPanel(state: GymState, units: Units, actions: DayActions) {
 
 @Composable
 private fun EmptyDay(title: Int, text: Int, actions: DayActions, offersPlan: Boolean) {
-    GymCard {
+    AppCard {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -104,7 +105,7 @@ private fun EmptyDay(title: Int, text: Int, actions: DayActions, offersPlan: Boo
 private fun WorkoutOfDay(plan: DayPlan, state: GymState, units: Units, actions: DayActions) {
     val canTick = plan.date <= state.today
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        GymCard(isHighlighted = true) {
+        AppCard(isHighlighted = true) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     plan.name,
@@ -173,7 +174,7 @@ private fun ExerciseCard(
     onOpen: () -> Unit,
     onSetDone: ((Boolean) -> Unit)?,
 ) {
-    GymCard {
+    AppCard {
         Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(
                 modifier = Modifier

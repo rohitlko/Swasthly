@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +25,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.domain.HabitStreaks
 import com.rohitlko.swasthly.ui.auth.FormError
+import com.rohitlko.swasthly.ui.components.AppCard
+import com.rohitlko.swasthly.ui.components.CardTitle
 import java.time.LocalDate
 
 /** Today's habits, shown on Home. */
@@ -45,14 +46,14 @@ fun HabitsCard(
     onSetDone: (habitId: String, day: LocalDate, isDone: Boolean) -> Unit,
     onOpenHabits: () -> Unit,
 ) {
-    Card(Modifier.fillMaxWidth()) {
+    AppCard {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(stringResource(R.string.habits_today_title), style = MaterialTheme.typography.titleMedium)
+            CardTitle(R.string.habits_today_title)
             val habits = state.habits
             if (habits == null) {
                 HabitsNotShown(state.isLoading)

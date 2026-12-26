@@ -361,7 +361,7 @@ private fun ChoiceRow(
     }
 }
 
-private fun ActivityLevel.texts(): Pair<Int, Int> = when (this) {
+internal fun ActivityLevel.texts(): Pair<Int, Int> = when (this) {
     ActivityLevel.Sitting -> R.string.activity_sitting to R.string.activity_sitting_text
     ActivityLevel.Light -> R.string.activity_light to R.string.activity_light_text
     ActivityLevel.Active -> R.string.activity_active to R.string.activity_active_text

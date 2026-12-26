@@ -184,6 +184,12 @@ service cloud.firestore {
         && s.updatedAt == request.time;
     }
 
+    function isCalorieSettings(s) {
+      return s.keys().hasAll(['addsBurnt', 'updatedAt']) && s.keys().hasOnly(['addsBurnt', 'updatedAt'])
+        && s.addsBurnt is bool
+        && s.updatedAt == request.time;
+    }
+
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow create, update: if isOwner(userId) && isValidProfile(request.resource.data);
@@ -248,6 +254,11 @@ service cloud.firestore {
         allow create: if isOwner(userId) && isOwnExercise(request.resource.data);
         allow update: if isOwner(userId) && isOwnExercise(request.resource.data)
           && request.resource.data.createdAtMillis == resource.data.createdAtMillis;
+      }
+
+      match /settings/calories {
+        allow get: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isCalorieSettings(request.resource.data);
       }
 
       match /settings/gym {

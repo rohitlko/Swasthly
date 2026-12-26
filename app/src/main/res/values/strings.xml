@@ -104,10 +104,8 @@
     <string name="profile_unavailable_offline">Connect to the internet to load it on this phone.</string>
     <string name="profile_unavailable_error">Something went wrong. Please try again.</string>
 
-    <string name="calories_title">Your daily target</string>
     <string name="calories_number">%1$,d</string>
     <string name="calories_signed_number">%1$+,d</string>
-    <string name="calories_unit">calories a day</string>
     <string name="calories_how">How is this worked out?</string>
     <string name="calories_resting">Your body at rest</string>
     <string name="calories_maintenance">With your activity (keeps your weight steady)</string>
@@ -121,6 +119,26 @@
     <string name="calories_limit_slower_lb">We don\'t suggest less than %1$,d calories a day, so expect to lose about %2$s lb a week.</string>
     <string name="calories_limit_no_loss">We don\'t suggest less than %1$,d calories a day. You may not lose weight at this level, so talk to a doctor about what\'s right for you.</string>
 
+    <string name="calories_left">calories left</string>
+    <string name="calories_over">over your target</string>
+    <string name="calories_target">Target</string>
+    <string name="calories_eaten">Eaten</string>
+    <string name="calories_burnt">Burnt</string>
+    <string name="calories_error_load">Couldn\'t work out your calories right now. Please try again later.</string>
+    <string name="calories_burnt_added">Burnt calories: added back</string>
+    <string name="calories_burnt_not_added">Burnt calories: not added</string>
+    <string name="calories_burnt_title">Burnt calories</string>
+    <string name="calories_burnt_switch">Add burnt calories back</string>
+    <string name="calories_burnt_what">When this is on, you can eat the calories you burn in your workouts on top of your target.</string>
+    <string name="calories_burnt_sitting">Your activity level is \"%1$s\", so your target doesn\'t include workouts. Turning this on can make sense if you log them here.</string>
+    <string name="calories_burnt_active">Your activity level is \"%1$s\", so your target already includes regular activity. Turning this on would count your workouts twice, so we suggest leaving it off.</string>
+    <string name="calories_burnt_estimate">Burnt calories are a rough estimate.</string>
+    <string name="macro_protein">Protein</string>
+    <string name="macro_carbs">Carbs</string>
+    <string name="macro_fat">Fat</string>
+    <string name="macro_grams">%1$,d g</string>
+    <string name="home_open_workout">Workout</string>
+    <string name="home_account">Profile and account</string>
     <string name="food_today_title">Eaten today</string>
     <string name="food_calories">%1$,d calories</string>
     <string name="food_macros">Protein %1$d g · Carbs %2$d g · Fat %3$d g</string>

@@ -1,13 +1,10 @@
 package com.rohitlko.swasthly.ui.food
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,6 +23,9 @@ import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.food.Meal
 import com.rohitlko.swasthly.domain.Nutrients
 import com.rohitlko.swasthly.ui.auth.FormError
+import com.rohitlko.swasthly.ui.components.AppCard
+import com.rohitlko.swasthly.ui.components.CardTitle
+import com.rohitlko.swasthly.ui.components.IconAction
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
@@ -41,26 +41,41 @@ fun FoodSection(
         viewModel.refreshDay()
         onPauseOrDispose { }
     }
-    FoodCard(state, onAddFood = { onAddFood(state.today, viewModel.suggestedMeal()) }, onOpenDiary)
+    FoodCard(state, onAddFood = { onAddFood(state.today, it) }, onOpenDiary)
 }
 
 @Composable
-fun FoodCard(state: DiaryState, onAddFood: () -> Unit, onOpenDiary: () -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
+fun FoodCard(state: DiaryState, onAddFood: (Meal) -> Unit, onOpenDiary: () -> Unit) {
+    AppCard {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(stringResource(R.string.food_today_title), style = MaterialTheme.typography.titleMedium)
-            if (state.entries == null) FoodNotShown(state.isLoading) else NutrientsSummary(state.total)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilledTonalButton(onClick = onAddFood) { Text(stringResource(R.string.food_add)) }
-                TextButton(onClick = onOpenDiary) { Text(stringResource(R.string.food_diary)) }
+            CardTitle(R.string.food_today_title, Modifier.padding(bottom = 8.dp))
+            if (state.entries == null) {
+                FoodNotShown(state.isLoading)
+            } else {
+                Meal.entries.forEach { meal ->
+                    val calories = state.entries.filter { it.meal == meal }.sumOf { it.nutrients.calories }
+                    MealRow(stringResource(meal.text()), calories.roundToInt()) { onAddFood(meal) }
+                }
             }
+            TextButton(onClick = onOpenDiary) { Text(stringResource(R.string.food_diary)) }
         }
+    }
+}
+
+@Composable
+private fun MealRow(name: String, calories: Int, onAdd: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(name, Modifier.weight(1f))
+        Text(
+            text = stringResource(R.string.food_calories, calories),
+            color = MaterialTheme.colorScheme.run { if (calories == 0) onSurfaceVariant else onSurface },
+        )
+        IconAction(R.drawable.ic_add, stringResource(R.string.food_add_to, name), onAdd)
     }
 }
 

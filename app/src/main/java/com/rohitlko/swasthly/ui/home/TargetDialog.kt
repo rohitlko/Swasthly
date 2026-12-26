@@ -4,26 +4,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.profile.Goal
@@ -31,46 +23,9 @@ import com.rohitlko.swasthly.data.profile.Units
 import com.rohitlko.swasthly.domain.CaloriePlan
 import com.rohitlko.swasthly.ui.profile.formatNumber
 
+/** How the daily target is worked out. */
 @Composable
-fun CalorieTargetCard(plan: CaloriePlan, goal: Goal, units: Units) {
-    var showsExplanation by rememberSaveable { mutableStateOf(false) }
-
-    Card(Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(stringResource(R.string.calories_title), style = MaterialTheme.typography.titleMedium)
-            Text(
-                text = stringResource(R.string.calories_number, plan.target),
-                style = MaterialTheme.typography.displayMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Text(stringResource(R.string.calories_unit))
-            if (plan.isLimited) {
-                Text(
-                    text = limitText(plan, goal, units),
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
-            TextButton(onClick = { showsExplanation = true }) {
-                Text(stringResource(R.string.calories_how))
-            }
-        }
-    }
-
-    if (showsExplanation) {
-        ExplanationDialog(plan, goal, units, onClose = { showsExplanation = false })
-    }
-}
-
-@Composable
-private fun ExplanationDialog(plan: CaloriePlan, goal: Goal, units: Units, onClose: () -> Unit) {
+internal fun TargetDialog(plan: CaloriePlan, goal: Goal, units: Units, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
         confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.ok)) } },
@@ -124,7 +79,7 @@ private fun NumberRow(label: Int, value: String, isBold: Boolean = false) {
 }
 
 @Composable
-private fun limitText(plan: CaloriePlan, goal: Goal, units: Units): String {
+internal fun limitText(plan: CaloriePlan, goal: Goal, units: Units): String {
     val isMetric = units == Units.Metric
     // Pounds use the same "1 kg is about 2 lb" rounding as the pace choices in the profile.
     val pace = formatNumber(if (isMetric) plan.expectedWeeklyLossKg else plan.expectedWeeklyLossKg * 2)

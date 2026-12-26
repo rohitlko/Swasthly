@@ -38,6 +38,8 @@ import com.rohitlko.swasthly.data.gym.ReadyPlan
 import com.rohitlko.swasthly.domain.Workout
 import com.rohitlko.swasthly.domain.bodyParts
 import com.rohitlko.swasthly.ui.auth.FormError
+import com.rohitlko.swasthly.ui.components.AppCard
+import com.rohitlko.swasthly.ui.components.IconAction
 import com.rohitlko.swasthly.ui.food.ConfirmDialog
 import java.time.DayOfWeek
 import java.time.format.TextStyle
@@ -127,7 +129,7 @@ fun PlanContent(
 
 @Composable
 private fun WeekCard(week: Map<DayOfWeek, Workout>, onChoose: (DayOfWeek) -> Unit) {
-    GymCard {
+    AppCard {
         DayOfWeek.entries.forEach { day ->
             val workout = week[day]
             if (day != DayOfWeek.MONDAY) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
@@ -164,7 +166,7 @@ private fun WeekCard(week: Map<DayOfWeek, Workout>, onChoose: (DayOfWeek) -> Uni
 private fun ReadyPlanCard(plan: ReadyPlan, onUse: () -> Unit) {
     val name = stringResource(plan.title())
     val useText = stringResource(R.string.gym_use_named, name)
-    GymCard {
+    AppCard {
         Row(
             modifier = Modifier.padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -192,7 +194,7 @@ private fun ReadyPlanCard(plan: ReadyPlan, onUse: () -> Unit) {
 
 @Composable
 private fun WorkoutCard(workout: Workout, onOpen: (() -> Unit)? = null, onAdd: (() -> Unit)? = null) {
-    GymCard(onClick = onOpen) {
+    AppCard(onClick = onOpen) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

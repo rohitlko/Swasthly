@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +39,8 @@ import com.rohitlko.swasthly.domain.mlToShown
 import com.rohitlko.swasthly.domain.shownToMl
 import com.rohitlko.swasthly.domain.suggestedWaterGoalMl
 import com.rohitlko.swasthly.ui.auth.FormError
+import com.rohitlko.swasthly.ui.components.AppCard
+import com.rohitlko.swasthly.ui.components.CardTitle
 import com.rohitlko.swasthly.ui.profile.parseNumber
 
 @Composable
@@ -76,7 +77,7 @@ fun WaterCard(
     val goalMl = state.customGoalMl ?: suggestedGoalMl
     val total = state.totalMl
 
-    Card(Modifier.fillMaxWidth()) {
+    AppCard {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -84,7 +85,7 @@ fun WaterCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(stringResource(R.string.water_title), style = MaterialTheme.typography.titleMedium)
+            CardTitle(R.string.water_title)
             if (total == null) {
                 if (state.isLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
                 else FormError(R.string.water_error_load)

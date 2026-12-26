@@ -37,6 +37,8 @@ import com.rohitlko.swasthly.domain.PlannedExercise
 import com.rohitlko.swasthly.domain.bodyParts
 import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.auth.SubmitButton
+import com.rohitlko.swasthly.ui.components.AppCard
+import com.rohitlko.swasthly.ui.components.IconAction
 import com.rohitlko.swasthly.ui.food.ConfirmDialog
 import com.rohitlko.swasthly.ui.food.NameField
 import com.rohitlko.swasthly.ui.food.NumberField
@@ -172,7 +174,7 @@ private fun EditableExercise(
     onMoveDown: (() -> Unit)?,
     onRemove: () -> Unit,
 ) {
-    GymCard {
+    AppCard {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

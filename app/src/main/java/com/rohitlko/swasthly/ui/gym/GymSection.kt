@@ -18,6 +18,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rohitlko.swasthly.R
+import com.rohitlko.swasthly.ui.components.AppCard
+import com.rohitlko.swasthly.ui.components.CardTitle
 
 /** Today's workout, shown on Home. */
 @Composable
@@ -33,7 +35,7 @@ fun GymSection(onOpen: () -> Unit, viewModel: GymViewModel = hiltViewModel()) {
 @Composable
 fun TodayWorkoutCard(state: GymState, onOpen: () -> Unit) {
     val plan = state.plans[state.today]
-    GymCard {
+    AppCard {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -41,7 +43,7 @@ fun TodayWorkoutCard(state: GymState, onOpen: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(stringResource(R.string.gym_home_title), style = MaterialTheme.typography.titleMedium)
+            CardTitle(R.string.gym_home_title)
             when {
                 state.isLoading || state.hasFailed -> GymNotShown(state.isLoading)
                 plan == null || plan.isRest -> Text(

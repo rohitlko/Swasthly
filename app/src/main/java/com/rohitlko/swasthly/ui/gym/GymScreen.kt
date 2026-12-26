@@ -56,6 +56,8 @@ import com.rohitlko.swasthly.domain.Workout
 import com.rohitlko.swasthly.domain.calendarOf
 import com.rohitlko.swasthly.domain.weekOf
 import com.rohitlko.swasthly.ui.auth.FormError
+import com.rohitlko.swasthly.ui.components.AppCard
+import com.rohitlko.swasthly.ui.components.IconAction
 import com.rohitlko.swasthly.ui.food.ConfirmDialog
 import java.time.LocalDate
 import java.time.YearMonth
@@ -270,7 +272,7 @@ private fun WeekStrip(state: GymState, onSelect: (LocalDate) -> Unit) {
 
 @Composable
 private fun MonthCalendar(state: GymState, onSelect: (LocalDate) -> Unit) {
-    GymCard {
+    AppCard {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             WeekdayLetters()
             calendarOf(state.month).chunked(7).forEach { CalendarRow(it, state, onSelect, state.month) }
@@ -420,7 +422,7 @@ private fun Legend() {
 private fun WeekList(state: GymState, onOpen: (LocalDate) -> Unit) {
     weekOf(state.selected).forEach { date ->
         val plan = state.plans[date]
-        GymCard(onClick = { onOpen(date) }, isHighlighted = date == state.today) {
+        AppCard(onClick = { onOpen(date) }, isHighlighted = date == state.today) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

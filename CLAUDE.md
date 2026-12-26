@@ -15,7 +15,7 @@ Kotlin, Jetpack Compose, Material 3, MVVM, Hilt, Firebase Auth, Firestore (EU re
 - Target the API level Play currently requires.
 
 ## Steps (strictly one at a time)
-Current: step 12 done. Next: step 13 (show a plan and wait for the OK first).
+Current: step 13 done. Next: step 14 (show a plan and wait for the OK first).
 
 1. Email login: sign up, log in, log out (include only the setup this needs: Git, Hilt, Firebase, basic theme)
 2. Password reset and email verification
@@ -62,6 +62,7 @@ Health Connect, home screen widget, Claude meal logging through a server, Home A
 - Workout log: the sets really done are in `gymDays/{date}` as `logged` inside each exercise. `calories` is estimated when saving and already leaves out what the body burns at rest, so step 13 can add it as it is. `minutes` is only there if the user corrected the time. The maths is in `domain/WorkoutLog.kt`. History reads the last 90 saved days.
 - Rest timer: only vibrates while the app is open. Step 14 should add an alert for a locked phone.
 - Don't build with Gradle's `--parallel`: lint fails while the release build runs.
-- Design: the gym screens (`ui/gym/GymComponents.kt`) set the look: top bar, rounded cards, tags. Use it for new screens; older screens follow in step 17. The user wants the app to look beautiful and professional.
+- Today screen: `ui/home/CaloriesCard.kt` puts food, workout and `users/{userId}/settings/calories` (`addsBurnt`, off by default) together. It shows an error rather than a wrong number when something is missing.
+- Design: the gym and Today screens set the look: top bar, rounded cards (`ui/components/AppCard.kt`), tags. Use it for new screens; older screens follow in step 17. The user wants the app to look beautiful and professional.
 - When a step changes `firestore.rules`, ask the user to publish them BEFORE they test the app.
 - Start the spare emulator with `-no-window -gpu host`: device tests run several times faster than with software graphics.

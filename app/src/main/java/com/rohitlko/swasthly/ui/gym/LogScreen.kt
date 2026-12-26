@@ -54,6 +54,7 @@ import com.rohitlko.swasthly.domain.Session
 import com.rohitlko.swasthly.domain.bestSet
 import com.rohitlko.swasthly.domain.nextSet
 import com.rohitlko.swasthly.ui.auth.FormError
+import com.rohitlko.swasthly.ui.components.AppCard
 import com.rohitlko.swasthly.ui.profile.formatNumber
 import com.rohitlko.swasthly.ui.profile.parseNumber
 import com.rohitlko.swasthly.ui.profile.poundsToKg
@@ -279,7 +280,7 @@ private fun NextSet(exercise: DayExercise, earlier: List<Session>?, units: Units
     ) { mutableStateOf(exercise.toInput(suggested, units)) }
     var hasError by remember(exercise.sets.size) { mutableStateOf(false) }
     val number = exercise.sets.size + 1
-    GymCard(isHighlighted = true) {
+    AppCard(isHighlighted = true) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(
                 text = if (number <= exercise.exercise.sets) {
@@ -368,7 +369,7 @@ private fun Stepper(label: String, value: String, step: Double, lowest: Double, 
 
 @Composable
 private fun LoggedSets(sets: List<LoggedSet>, units: Units, onEdit: (Int) -> Unit) {
-    GymCard {
+    AppCard {
         sets.forEachIndexed { index, set ->
             if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
             Row(
@@ -441,7 +442,7 @@ internal fun History(sessions: List<Session>, units: Units, showsBest: Boolean =
             fontWeight = FontWeight.SemiBold,
         )
     }
-    GymCard {
+    AppCard {
         sessions.forEachIndexed { index, session ->
             if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
             Column(

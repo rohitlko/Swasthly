@@ -22,6 +22,7 @@ import com.rohitlko.swasthly.ui.gym.GymSection
 import com.rohitlko.swasthly.ui.gym.gymScreens
 import com.rohitlko.swasthly.ui.habits.HabitsScreen
 import com.rohitlko.swasthly.ui.habits.HabitsSection
+import com.rohitlko.swasthly.ui.home.CaloriesSection
 import com.rohitlko.swasthly.ui.home.HomeScreen
 import com.rohitlko.swasthly.ui.profile.ProfileFormScreen
 import com.rohitlko.swasthly.ui.profile.ProfileFormViewModel
@@ -70,6 +71,11 @@ private fun LoggedInNavigation(session: SessionState.Ready, onLogOut: () -> Unit
                 onEditProfile = { navController.navigate(EDIT_PROFILE) { launchSingleTop = true } },
                 onLogOut = onLogOut,
                 cards = {
+                    CaloriesSection(
+                        profile = session.profile,
+                        onAddFood = { day, meal -> navController.openFoodSearch(day, meal) },
+                        onOpenGym = { navController.navigate(GYM) { launchSingleTop = true } },
+                    )
                     FoodSection(
                         onAddFood = { day, meal -> navController.openFoodSearch(day, meal) },
                         onOpenDiary = { navController.navigate(FOOD_DIARY) { launchSingleTop = true } },

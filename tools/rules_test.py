@@ -130,4 +130,5 @@ doc('gym day','users/alice/gymDays/2026-12-26',dict(day='2026-12-26',workoutId='
 t('gym day bad id',write('alice',dict(day='today',name='',exercises=[]),a,path='users/alice/gymDays/today'),False)
 t('gym days list',req('GET',B+'/users/alice/gymDays',a),True); t('gym days stranger list',req('GET',B+'/users/alice/gymDays',tok('bob')),False)
 doc('gym plan','users/alice/settings/gym',dict(plans=[{'from':'2026-12-26','days':{'1':'w1'}}]),{'empty':dict(plans=[])},{'101 plans':dict(plans=[{'from':'2026-12-26'}]*101),'text plans':dict(plans='x')},False)
+doc('calorie settings','users/alice/settings/calories',dict(addsBurnt=True),{'off':dict(addsBurnt=False)},{'text':dict(addsBurnt='yes'),'missing':dict(addsBurnt=None)},False)
 print('problems:',bad); sys.exit(bad>0)

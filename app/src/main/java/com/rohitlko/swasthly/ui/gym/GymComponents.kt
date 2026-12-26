@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
@@ -14,13 +13,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -44,10 +39,9 @@ import com.rohitlko.swasthly.domain.Equipment
 import com.rohitlko.swasthly.domain.LoggedSet
 import com.rohitlko.swasthly.domain.PlannedExercise
 import com.rohitlko.swasthly.ui.auth.FormError
+import com.rohitlko.swasthly.ui.components.IconAction
 import com.rohitlko.swasthly.ui.profile.formatNumber
 import com.rohitlko.swasthly.ui.profile.showWeight
-
-internal val CardShape = RoundedCornerShape(20.dp)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,34 +65,6 @@ internal fun GymPage(
         bottomBar = bottomBar,
         content = content,
     )
-}
-
-@Composable
-internal fun IconAction(
-    @DrawableRes icon: Int,
-    description: String,
-    onClick: () -> Unit,
-    enabled: Boolean = true,
-) {
-    IconButton(onClick = onClick, enabled = enabled) { Icon(painterResource(icon), description) }
-}
-
-@Composable
-internal fun GymCard(
-    modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
-    isHighlighted: Boolean = false,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val colors = CardDefaults.cardColors(
-        containerColor = MaterialTheme.colorScheme.run { if (isHighlighted) primaryContainer else surfaceContainer },
-        contentColor = MaterialTheme.colorScheme.run { if (isHighlighted) onPrimaryContainer else onSurface },
-    )
-    if (onClick == null) {
-        Card(modifier.fillMaxWidth(), CardShape, colors, content = content)
-    } else {
-        Card(onClick, modifier.fillMaxWidth(), shape = CardShape, colors = colors, content = content)
-    }
 }
 
 @Composable

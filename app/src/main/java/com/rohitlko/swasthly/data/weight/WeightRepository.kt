@@ -18,6 +18,9 @@ interface WeightRepository {
     /** The latest weigh-ins, newest first. Null if they couldn't be loaded. */
     fun observeRecent(userId: String): Flow<List<WeightEntry>?>
 
+    /** Both days included, oldest first. Null if they couldn't be loaded. */
+    fun observeDays(userId: String, from: LocalDate, to: LocalDate): Flow<List<WeightEntry>?>
+
     /** One per day: saving again replaces it. [updatesProfile] also makes it the profile's weight. */
     suspend fun save(userId: String, entry: WeightEntry, updatesProfile: Boolean): Boolean
 
@@ -33,14 +36,21 @@ class FirestoreWeightRepository @Inject constructor(
     private fun user(userId: String) = firestore.collection("users").document(userId)
     private fun weights(userId: String) = user(userId).collection("weights")
 
-    override fun observeRecent(userId: String): Flow<List<WeightEntry>?> = callbackFlow {
-        val registration = weights(userId)
-            .orderBy("day", Query.Direction.DESCENDING)
-            .limit(RECENT_COUNT)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) Log.w("WeightRepository", "Couldn't load: ${error.code}")
-                trySend(snapshot?.documents?.mapNotNull { it.data?.toWeightEntry() })
-            }
+    override fun observeRecent(userId: String): Flow<List<WeightEntry>?> =
+        weights(userId).orderBy("day", Query.Direction.DESCENDING).limit(RECENT_COUNT).observe()
+
+    override fun observeDays(userId: String, from: LocalDate, to: LocalDate): Flow<List<WeightEntry>?> =
+        weights(userId)
+            .whereGreaterThanOrEqualTo("day", from.toString())
+            .whereLessThanOrEqualTo("day", to.toString())
+            .orderBy("day")
+            .observe()
+
+    private fun Query.observe(): Flow<List<WeightEntry>?> = callbackFlow {
+        val registration = addSnapshotListener { snapshot, error ->
+            if (error != null) Log.w("WeightRepository", "Couldn't load: ${error.code}")
+            trySend(snapshot?.documents?.mapNotNull { it.data?.toWeightEntry() })
+        }
         awaitClose { registration.remove() }
     }
 

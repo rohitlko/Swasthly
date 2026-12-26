@@ -10,6 +10,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
@@ -24,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,6 +48,7 @@ fun HomeScreen(
     profile: Profile,
     onEditProfile: () -> Unit,
     onOpenReminders: () -> Unit,
+    onOpenProgress: () -> Unit,
     onLogOut: () -> Unit,
     cards: @Composable () -> Unit,
 ) {
@@ -79,6 +82,10 @@ fun HomeScreen(
                     }
                 },
                 actions = {
+                    TextButton(onOpenProgress) {
+                        Icon(painterResource(R.drawable.ic_chart), contentDescription = null)
+                        Text(stringResource(R.string.progress_title), Modifier.padding(start = 6.dp))
+                    }
                     IconAction(R.drawable.ic_person, stringResource(R.string.home_account), { showsAccount = true })
                 },
             )

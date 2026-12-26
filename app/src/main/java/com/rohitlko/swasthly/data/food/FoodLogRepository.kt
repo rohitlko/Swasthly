@@ -48,6 +48,9 @@ interface FoodLogRepository {
     /** Oldest entry first, or null if they couldn't be loaded. */
     fun observeDay(userId: String, day: LocalDate): Flow<List<FoodEntry>?>
 
+    /** Both days included, in no special order. Null if they couldn't be loaded. */
+    fun observeDays(userId: String, from: LocalDate, to: LocalDate): Flow<List<FoodEntry>?>
+
     /** The latest entries from any day, newest first. */
     suspend fun recent(userId: String): List<FoodEntry>
 

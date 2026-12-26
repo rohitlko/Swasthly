@@ -10,6 +10,9 @@ interface WaterRepository {
     /** The total for that day in ml, or null if it couldn't be loaded. */
     fun observeTotal(userId: String, day: LocalDate): Flow<Int?>
 
+    /** In ml, only for days with a drink. Null if they couldn't be loaded. */
+    fun observeTotals(userId: String, from: LocalDate, to: LocalDate): Flow<Map<LocalDate, Int>?>
+
     /** The user's own goal in ml, or null to use the suggested one. */
     fun observeGoal(userId: String): Flow<Int?>
 

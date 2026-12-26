@@ -9,7 +9,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import java.time.Clock
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.DateTimeParseException
 import javax.inject.Inject
 
@@ -84,6 +86,8 @@ internal fun Map<String, Any?>.toHabit(id: String): Habit? {
         name = this["name"] as? String ?: return null,
         weekdays = weekdays.ifEmpty { return null },
         doneDates = (this["doneDates"] as? List<*>).orEmpty().mapNotNull(::toDate).toSet(),
+        createdOn = (this["createdAtMillis"] as? Number)
+            ?.let { Instant.ofEpochMilli(it.toLong()).atZone(ZoneId.systemDefault()).toLocalDate() },
     )
 }
 

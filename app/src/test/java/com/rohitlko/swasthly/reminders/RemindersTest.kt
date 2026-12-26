@@ -81,6 +81,7 @@ class RemindersTest {
     private class Diary : FoodLogRepository {
         val entries = MutableStateFlow<List<FoodEntry>?>(emptyList())
         override fun observeDay(userId: String, day: LocalDate): Flow<List<FoodEntry>?> = entries
+        override fun observeDays(userId: String, from: LocalDate, to: LocalDate) = error("Not used")
         override suspend fun recent(userId: String) = error("Not used")
         override suspend fun save(userId: String, entry: FoodEntry) = error("Not used")
         override suspend fun addAll(userId: String, entries: List<FoodEntry>) = error("Not used")

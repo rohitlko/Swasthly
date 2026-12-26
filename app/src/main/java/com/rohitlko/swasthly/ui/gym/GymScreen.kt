@@ -57,7 +57,7 @@ import com.rohitlko.swasthly.domain.calendarOf
 import com.rohitlko.swasthly.domain.weekOf
 import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.components.AppCard
-import com.rohitlko.swasthly.ui.components.IconAction
+import com.rohitlko.swasthly.ui.components.PeriodHeader
 import com.rohitlko.swasthly.ui.food.ConfirmDialog
 import java.time.LocalDate
 import java.time.YearMonth
@@ -231,7 +231,6 @@ private fun ViewPicker(view: GymView, onChange: (GymView) -> Unit) {
     }
 }
 
-/** The period on screen, with arrows to the one before and after it. */
 @Composable
 private fun PeriodHeader(state: GymState, view: GymView, onSelect: (LocalDate) -> Unit) {
     val selected = state.selected
@@ -249,19 +248,12 @@ private fun PeriodHeader(state: GymState, view: GymView, onSelect: (LocalDate) -
         GymView.Week -> selected.plusWeeks(by)
         GymView.Month -> selected.plusMonths(by)
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.weight(1f),
-        )
-        if (selected != state.today) {
-            TextButton({ onSelect(state.today) }) { Text(stringResource(R.string.gym_today)) }
-        }
-        IconAction(R.drawable.ic_chevron_left, stringResource(R.string.gym_previous), { onSelect(moved(-1)) })
-        IconAction(R.drawable.ic_chevron_right, stringResource(R.string.gym_next), { onSelect(moved(1)) })
-    }
+    PeriodHeader(
+        title = title,
+        onPrevious = { onSelect(moved(-1)) },
+        onNext = { onSelect(moved(1)) },
+        onToday = { onSelect(state.today) }.takeIf { selected != state.today },
+    )
 }
 
 @Composable
@@ -284,7 +276,7 @@ private fun MonthCalendar(state: GymState, onSelect: (LocalDate) -> Unit) {
 }
 
 @Composable
-private fun WeekdayLetters() {
+internal fun WeekdayLetters() {
     // Screen readers get the full date from each day.
     Row(Modifier.clearAndSetSemantics { }) {
         weekOf(LocalDate.now()).forEach {

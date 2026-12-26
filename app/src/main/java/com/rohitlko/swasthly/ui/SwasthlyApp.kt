@@ -30,8 +30,10 @@ import com.rohitlko.swasthly.ui.home.CaloriesSection
 import com.rohitlko.swasthly.ui.home.HomeScreen
 import com.rohitlko.swasthly.ui.profile.ProfileFormScreen
 import com.rohitlko.swasthly.ui.profile.ProfileFormViewModel
+import com.rohitlko.swasthly.ui.progress.ProgressScreen
 import com.rohitlko.swasthly.ui.reminders.RemindersScreen
 import com.rohitlko.swasthly.ui.water.WaterSection
+import com.rohitlko.swasthly.ui.weight.WeightCalendarScreen
 import com.rohitlko.swasthly.ui.weight.WeightSection
 import java.time.LocalDate
 
@@ -40,6 +42,8 @@ private const val SIGN_UP = "signup"
 private const val HOME = "home"
 private const val HABITS = "habits"
 private const val REMINDERS = "reminders"
+private const val PROGRESS = "progress"
+private const val WEIGHT_CALENDAR = "weight_calendar"
 private const val EDIT_PROFILE = "edit_profile"
 private const val RESET_PASSWORD = "reset_password"
 
@@ -82,6 +86,7 @@ private fun LoggedInNavigation(
 ) {
     val navController = rememberNavController()
     val openReminders = { navController.navigate(REMINDERS) { launchSingleTop = true } }
+    val openCalendar = { navController.navigate(WEIGHT_CALENDAR) { launchSingleTop = true } }
     var opensWeighIn by remember { mutableStateOf(false) }
     NavHost(navController = navController, startDestination = HOME) {
         composable(REMINDERS) {
@@ -93,6 +98,7 @@ private fun LoggedInNavigation(
                 profile = session.profile,
                 onEditProfile = { navController.navigate(EDIT_PROFILE) { launchSingleTop = true } },
                 onOpenReminders = openReminders,
+                onOpenProgress = { navController.navigate(PROGRESS) { launchSingleTop = true } },
                 onLogOut = onLogOut,
                 cards = {
                     CaloriesSection(
@@ -109,6 +115,7 @@ private fun LoggedInNavigation(
                         profile = session.profile,
                         opensDialog = opensWeighIn,
                         onDialogOpened = { opensWeighIn = false },
+                        onOpenCalendar = openCalendar,
                         onOpenReminders = openReminders,
                         onEditProfile = { navController.navigate(EDIT_PROFILE) { launchSingleTop = true } },
                     )
@@ -121,6 +128,19 @@ private fun LoggedInNavigation(
         }
         composable(HABITS) {
             HabitsScreen(onBack = { navController.popBackStack(HOME, inclusive = false) })
+        }
+        composable(PROGRESS) {
+            ProgressScreen(
+                profile = session.profile,
+                onOpenCalendar = openCalendar,
+                onBack = { navController.popBackStack(PROGRESS, inclusive = true) },
+            )
+        }
+        composable(WEIGHT_CALENDAR) {
+            WeightCalendarScreen(
+                profile = session.profile,
+                onBack = { navController.popBackStack(WEIGHT_CALENDAR, inclusive = true) },
+            )
         }
         foodScreens(navController)
         gymScreens(navController, session.profile.units)

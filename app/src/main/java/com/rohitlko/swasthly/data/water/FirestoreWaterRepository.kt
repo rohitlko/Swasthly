@@ -3,6 +3,7 @@ package com.rohitlko.swasthly.data.water
 import android.util.Log
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
@@ -27,6 +28,23 @@ class FirestoreWaterRepository @Inject constructor(
 
     override fun observeTotal(userId: String, day: LocalDate): Flow<Int?> =
         day(userId, day).observe { it?.let { saved -> saved.getLong("totalMl")?.toInt() ?: 0 } }
+
+    override fun observeTotals(userId: String, from: LocalDate, to: LocalDate): Flow<Map<LocalDate, Int>?> =
+        callbackFlow {
+            // The date is only in the document's name.
+            val registration = user(userId).collection("water")
+                .whereGreaterThanOrEqualTo(FieldPath.documentId(), from.toString())
+                .whereLessThanOrEqualTo(FieldPath.documentId(), to.toString())
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) Log.w("WaterRepository", "Couldn't load days: ${error.code}")
+                    trySend(
+                        snapshot?.documents?.associate {
+                            LocalDate.parse(it.id) to (it.getLong("totalMl")?.toInt() ?: 0)
+                        },
+                    )
+                }
+            awaitClose { registration.remove() }
+        }
 
     override fun observeGoal(userId: String): Flow<Int?> =
         settings(userId).observe { it?.getLong("goalMl")?.toInt() }

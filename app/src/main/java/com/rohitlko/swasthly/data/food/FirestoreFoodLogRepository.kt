@@ -25,16 +25,24 @@ class FirestoreFoodLogRepository @Inject constructor(
     private fun log(userId: String) =
         firestore.collection("users").document(userId).collection("foodLog")
 
-    override fun observeDay(userId: String, day: LocalDate): Flow<List<FoodEntry>?> = callbackFlow {
-        val registration = log(userId).whereEqualTo("day", day.toString())
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) Log.w(TAG, "Couldn't load: ${error.code}")
-                trySend(
-                    snapshot?.documents
-                        ?.mapNotNull { it.data?.toFoodEntry(it.id) }
-                        ?.sortedBy { it.createdAtMillis },
-                )
-            }
+    override fun observeDay(userId: String, day: LocalDate): Flow<List<FoodEntry>?> =
+        log(userId).whereEqualTo("day", day.toString()).observe()
+
+    override fun observeDays(userId: String, from: LocalDate, to: LocalDate): Flow<List<FoodEntry>?> =
+        log(userId)
+            .whereGreaterThanOrEqualTo("day", from.toString())
+            .whereLessThanOrEqualTo("day", to.toString())
+            .observe()
+
+    private fun Query.observe(): Flow<List<FoodEntry>?> = callbackFlow {
+        val registration = addSnapshotListener { snapshot, error ->
+            if (error != null) Log.w(TAG, "Couldn't load: ${error.code}")
+            trySend(
+                snapshot?.documents
+                    ?.mapNotNull { it.data?.toFoodEntry(it.id) }
+                    ?.sortedBy { it.createdAtMillis },
+            )
+        }
         awaitClose { registration.remove() }
     }
 

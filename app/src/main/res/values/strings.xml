@@ -482,7 +482,7 @@
     <string name="weight_reminder">Daily reminder</string>
     <string name="weight_dialog_title">Today\'s weight</string>
     <string name="weight_note">Going up or down a little from day to day is normal. What counts is the change over several weeks.</string>
-    <string name="weight_remove">Remove today\'s weight</string>
+    <string name="weight_remove">Remove this weight</string>
     <string name="weight_error_load">Couldn\'t load your weight. Please try again later.</string>
 
     <string name="reminders_title">Reminders</string>
@@ -523,4 +523,68 @@
     <string name="rest_over_channel">Rest timer</string>
     <string name="rest_over_title">Rest is over</string>
     <string name="rest_over_text">Ready for your next set?</string>
+
+    <string name="weight_calendar">Calendar</string>
+    <string name="weight_calendar_title">Weight calendar</string>
+    <string name="weight_calendar_empty">No weights this month.</string>
+    <string name="weight_calendar_hint">Tap a day to add or change its weight.</string>
+    <plurals name="weight_calendar_average">
+        <item quantity="one">Average %1$s from %2$d weigh-in</item>
+        <item quantity="other">Average %1$s from %2$d weigh-ins</item>
+    </plurals>
+    <string name="weight_dialog_day">Weight on %1$s</string>
+    <string name="weight_day">%1$s: %2$s</string>
+    <string name="weight_day_empty">%1$s: no weight</string>
+
+    <string name="progress_title">Progress</string>
+    <string name="progress_three_months">3 months</string>
+    <string name="progress_weight">Weight</string>
+    <string name="progress_calories">Calories eaten</string>
+    <string name="progress_macros">Protein, carbs and fat</string>
+    <string name="progress_workouts">Workouts</string>
+    <string name="progress_water">Water</string>
+    <string name="progress_habits">Habits</string>
+    <string name="progress_error_load">Couldn\'t load this right now. Please try again later.</string>
+    <string name="progress_empty">Nothing logged in this period.</string>
+    <string name="progress_nothing">nothing logged</string>
+    <string name="progress_average">Average %1$s a day</string>
+    <string name="progress_per_day">%1$s a day</string>
+    <string name="progress_no_average">Your average appears after the first full day.</string>
+    <string name="progress_weekly_bars">Each bar is a week\'s daily average.</string>
+    <string name="progress_tap_bar">Tap a bar, or slide along the chart.</string>
+    <string name="progress_tap_dot">Tap a dot, or slide along the chart.</string>
+    <string name="progress_weight_short">Your trend appears after a few days of weigh-ins.</string>
+    <string name="progress_weight_same">Trend: steady</string>
+    <string name="progress_weight_less">Trend: %1$s less</string>
+    <string name="progress_weight_more">Trend: %1$s more</string>
+    <string name="progress_legend_weight">Weigh-ins</string>
+    <string name="progress_legend_trend">Trend</string>
+    <string name="progress_goal_weight">Target weight: %1$s</string>
+    <string name="progress_goal_weight_far">Your target weight is %1$s. The chart shows it when you get closer.</string>
+    <string name="progress_goal_calories">Your target: %1$,d</string>
+    <string name="progress_goal_water">Your goal: %1$s</string>
+    <string name="progress_macros_note">Average per day</string>
+    <plurals name="progress_water_reached">
+        <item quantity="one">Goal reached on %1$d of %2$d logged day</item>
+        <item quantity="other">Goal reached on %1$d of %2$d logged days</item>
+    </plurals>
+    <string name="progress_no_workouts">No workouts in this period.</string>
+    <string name="progress_no_workout">no workout</string>
+    <plurals name="progress_workout_count">
+        <item quantity="one">%1$d workout</item>
+        <item quantity="other">%1$d workouts</item>
+    </plurals>
+    <string name="progress_workout_totals">%1$,d min · about %2$,d calories burnt</string>
+    <string name="progress_workout_minutes">Minutes per day</string>
+    <string name="progress_workouts_weekly">Workouts per week</string>
+    <string name="progress_no_habits">You have no habits yet.</string>
+    <string name="progress_habit_none">Nothing planned yet</string>
+    <plurals name="progress_habit_done">
+        <item quantity="one">Done on %1$d of %2$d planned day</item>
+        <item quantity="other">Done on %1$d of %2$d planned days</item>
+    </plurals>
+    <string name="progress_habit_legend_done">Done</string>
+    <string name="progress_habit_legend_missed">Not done</string>
+    <string name="progress_habit_legend_free">Not planned</string>
+    <string name="progress_note">Averages leave out today and days without anything logged. Past days are compared with your target and goal of today.</string>
 </resources>

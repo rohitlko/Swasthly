@@ -46,6 +46,9 @@ class FakeFoodLogRepository(vararg entries: FoodEntry) : FoodLogRepository {
     override fun observeDay(userId: String, day: LocalDate): Flow<List<FoodEntry>?> =
         entries.map { all -> all.filter { userId == "me" && it.day == day } }
 
+    override fun observeDays(userId: String, from: LocalDate, to: LocalDate): Flow<List<FoodEntry>?> =
+        entries.map { all -> all.filter { userId == "me" && it.day in from..to } }
+
     override suspend fun recent(userId: String) = entries.value.sortedByDescending { it.createdAtMillis }
 
     override suspend fun save(userId: String, entry: FoodEntry): Boolean {

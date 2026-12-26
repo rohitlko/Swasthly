@@ -61,6 +61,8 @@ t('water below zero',water({},add=-5000),False); t('water above limit',water({},
 t('water text',water({'totalMl':'250'}),False); t('water fraction',water({'totalMl':2.5}),False)
 t('water extra field',water({'totalMl':250,'x':1}),False); t('water bad day',water({'totalMl':250},'users/alice/water/today'),False)
 t('water no server time',water({'totalMl':250},time=False),False); t('water delete',req('DELETE',B+'/'+D,a),False)
+t('water list',req('GET',B+'/users/alice/water',a),True); t('water stranger list',req('GET',B+'/users/alice/water',tok('bob')),False)
+t('water logged-out list',req('GET',B+'/users/alice/water',None),False)
 O='users/alice/settings/water'
 t('goal set',water({'goalMl':2500},O),True); t('goal back to suggested',water({},O),True); t('goal read',req('GET',B+'/'+O,a),True)
 t('goal stranger read',req('GET',B+'/'+O,tok('bob')),False); t('goal stranger write',water({'goalMl':2500},O,tok('bob')),False)

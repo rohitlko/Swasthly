@@ -15,7 +15,7 @@ Kotlin, Jetpack Compose, Material 3, MVVM, Hilt, Firebase Auth, Firestore (EU re
 - Target the API level Play currently requires.
 
 ## Steps (strictly one at a time)
-Current: step 14 done. Next: step 15 (show a plan and wait for the OK first).
+Current: step 15 done. Next: step 16 (show a plan and wait for the OK first).
 
 1. Email login: sign up, log in, log out (include only the setup this needs: Git, Hilt, Firebase, basic theme)
 2. Password reset and email verification
@@ -31,7 +31,7 @@ Current: step 14 done. Next: step 15 (show a plan and wait for the OK first).
 12. Gym: log sets, reps, weight, rest timer, history, estimated calories burnt
 13. Today screen: calories left = target - eaten + burnt, with a setting for adding burnt calories back
 14. Reminders and daily weigh-in
-15. Progress charts
+15. Progress charts and weight calendar
 16. Account and data deletion, web deletion link, privacy policy
 17. Final design polish, crash reporting, Play Store closed test and launch
 
@@ -50,7 +50,7 @@ Health Connect, home screen widget, Claude meal logging through a server, Home A
 - Rules test server: `https://storage.googleapis.com/firebase-preview-drop/emulator/cloud-firestore-emulator-v1.21.0.jar`. Run it with `java -jar <jar> --host 127.0.0.1 --port 8099 --rules firestore.rules --project_id demo-swasthly`.
 - Device tests (`app/src/androidTest`): run on a spare emulator started with `-read-only`, because the main one holds the user's own login.
 - The calorie target is worked out in `domain/CaloriePlan.kt` and never stored. Its activity level already includes usual exercise, so in step 13 the "add burnt calories back" setting is off by default and explained.
-- Water: one document per day at `users/{userId}/water/{yyyy-MM-dd}`, always in ml, changed with `FieldValue.increment`. A custom goal is in `users/{userId}/settings/water`. The rules allow reading one day at a time; step 15 (charts) will need `list`.
+- Water: one document per day at `users/{userId}/water/{yyyy-MM-dd}`, always in ml, changed with `FieldValue.increment`. A custom goal is in `users/{userId}/settings/water`.
 - Habits: `users/{userId}/habits/{id}`, with the done dates in a list inside the habit. Streaks are worked out in `domain/HabitStreaks.kt` and never stored.
 - Built-in foods: `app/src/main/assets/foods.db`, made by `tools/build_foods.py` from USDA's survey list (FNDDS 2021-2023), plus dry staples such as dals, rice and flours from the standard list (SR Legacy 2018). To change the list, rebuild it, raise the version in `FoodDatabase` and set the same `user_version` in the script. Other names, such as "aloo", are in the script.
 - Food log: `users/{userId}/foodLog/{id}`, one document per food eaten, with its nutrients stored for the whole amount. `foodKey` says where a food comes from (`usda:<code>`); the user's dishes use `dish:<id>`, and packaged products use `barcode:<number>`. `grams` is missing when a dish has no known weight.
@@ -63,8 +63,11 @@ Health Connect, home screen widget, Claude meal logging through a server, Home A
 - Rest timer: `reminders/RestAlert.kt` vibrates while the app is on screen and otherwise shows a notification, also with the phone locked. Android 14 and later may drop it when the user switches to another app. Android 12 needs `SCHEDULE_EXACT_ALARM` for it (declared up to API 32 only), or the app crashes.
 - Reminders: `domain/Reminders.kt` works out the times, `reminders/` sets Android's alarms and shows the notifications. Settings are kept on the phone only, for one account, and logging out clears them. `ReminderChecker` skips a reminder when the thing is already done. They may be a few minutes late on purpose: exact alarms need a special permission.
 - Weigh-ins: `users/{userId}/weights/{yyyy-MM-dd}`, one per day, always in kg. The newest one also updates `weightKg` in the profile, except when the target weight is reached: the rules need the target to be past the current weight, so the app asks for a new goal.
+- `NotificationsTest` measures real time: run it while nothing else is building, or the rest alert can look late.
 - Don't build with Gradle's `--parallel`: lint fails while the release build runs.
 - Today screen: `ui/home/CaloriesCard.kt` puts food, workout and `users/{userId}/settings/calories` (`addsBurnt`, off by default) together. It shows an error rather than a wrong number when something is missing.
+- Progress: `domain/Progress.kt` has the maths, `ui/progress/Charts.kt` draws the charts itself (no library). Averages leave out today and days without anything logged. The weight trend is the average of the week around each weigh-in. Three months is the longest range, because every food is one Firestore read; a year view would need saved daily totals. The user wants lively, modern charts: polish them more in step 17.
+- Weight calendar: adding a weight for an old day only updates the profile if it is the newest weigh-in.
 - Design: the gym and Today screens set the look: top bar, rounded cards (`ui/components/AppCard.kt`), tags. Use it for new screens; older screens follow in step 17. The user wants the app to look beautiful and professional.
 - When a step changes `firestore.rules`, ask the user to publish them BEFORE they test the app.
 - Start the spare emulator with `-no-window -gpu host`: device tests run several times faster than with software graphics.

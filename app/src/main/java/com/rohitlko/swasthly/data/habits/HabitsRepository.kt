@@ -12,6 +12,7 @@ data class Habit(
     val name: String,
     val weekdays: Set<DayOfWeek>,
     val doneDates: Set<LocalDate>,
+    val createdOn: LocalDate? = null,
 )
 
 /** Every function that changes something returns false if the server refused. */

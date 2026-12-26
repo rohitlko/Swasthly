@@ -39,7 +39,7 @@ class WeightCardTest {
         SwasthlyTheme {
             WeightCard(
                 WeightState(today, isLoading = false, entries.toList()), profile, showsDialog, { showsDialog = it },
-                { saved = it }, { removed = true }, {}, {},
+                { saved = it }, { removed = true }, {}, {}, {},
             )
         }
     }
@@ -66,7 +66,7 @@ class WeightCardTest {
         compose.onNodeWithText("Save").performClick()
         assertEquals(69.2, saved!!, 0.001)
         compose.onNodeWithText("Change").performClick()
-        compose.onNodeWithText("Remove today's weight").performClick()
+        compose.onNodeWithText("Remove this weight").performClick()
         assertEquals(true, removed)
     }
 

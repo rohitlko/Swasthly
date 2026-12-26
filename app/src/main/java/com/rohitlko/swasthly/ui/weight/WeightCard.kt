@@ -54,6 +54,7 @@ fun WeightSection(
     profile: Profile,
     opensDialog: Boolean,
     onDialogOpened: () -> Unit,
+    onOpenCalendar: () -> Unit,
     onOpenReminders: () -> Unit,
     onEditProfile: () -> Unit,
     viewModel: WeightViewModel = hiltViewModel(),
@@ -78,6 +79,7 @@ fun WeightSection(
         onShowDialog = { showsDialog = it },
         onSave = { viewModel.save(it, profile) },
         onRemove = viewModel::removeToday,
+        onOpenCalendar = onOpenCalendar,
         onOpenReminders = onOpenReminders,
         onEditProfile = onEditProfile,
     )
@@ -92,6 +94,7 @@ fun WeightCard(
     onShowDialog: (Boolean) -> Unit,
     onSave: (weightKg: Double) -> Unit,
     onRemove: () -> Unit,
+    onOpenCalendar: () -> Unit,
     onOpenReminders: () -> Unit,
     onEditProfile: () -> Unit,
 ) {
@@ -131,12 +134,14 @@ fun WeightCard(
                 FilledTonalButton({ onShowDialog(true) }) {
                     Text(stringResource(if (state.isDoneToday) R.string.weight_change else R.string.weight_add))
                 }
+                TextButton(onOpenCalendar) { Text(stringResource(R.string.weight_calendar)) }
                 TextButton(onOpenReminders) { Text(stringResource(R.string.weight_reminder)) }
             }
         }
     }
     if (showsDialog) {
         WeightDialog(
+            title = stringResource(R.string.weight_dialog_title),
             startKg = state.latest?.weightKg ?: profile.weightKg,
             units = units,
             onSave = onSave,
@@ -147,7 +152,8 @@ fun WeightCard(
 }
 
 @Composable
-private fun WeightDialog(
+internal fun WeightDialog(
+    title: String,
     startKg: Double,
     units: Units,
     onSave: (Double) -> Unit,
@@ -158,7 +164,7 @@ private fun WeightDialog(
     var showsError by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text(stringResource(R.string.weight_dialog_title)) },
+        title = { Text(title) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -216,5 +222,5 @@ private fun weightText(number: String, units: Units) = "$number ${stringResource
 private fun unitName(units: Units) = if (units == Units.Metric) R.string.unit_kg else R.string.unit_lb
 
 @Composable
-private fun dayText(day: LocalDate): String =
+internal fun dayText(day: LocalDate): String =
     day.format(DateTimeFormatter.ofPattern("EEE, d MMM", LocalConfiguration.current.locales[0]))

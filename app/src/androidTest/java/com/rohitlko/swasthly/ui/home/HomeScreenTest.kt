@@ -55,6 +55,7 @@ class HomeScreenTest {
                 profile = profile,
                 onEditProfile = { opened = "profile" },
                 onOpenReminders = { opened = "reminders" },
+                onOpenProgress = { opened = "progress" },
                 onLogOut = { opened = "log out" },
             ) {
                 CaloriesCard(
@@ -119,6 +120,8 @@ class HomeScreenTest {
         show(profile)
         compose.onNodeWithText("Workout").performScrollTo().performClick()
         assertEquals("gym", opened)
+        compose.onNodeWithText("Progress").performClick()
+        assertEquals("progress", opened)
         compose.onNodeWithContentDescription("Profile and account").performClick()
         compose.onNodeWithText("asha@example.com").assertIsDisplayed()
         compose.onNodeWithText("Log out").performClick()

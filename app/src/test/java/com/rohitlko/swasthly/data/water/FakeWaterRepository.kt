@@ -14,6 +14,12 @@ class FakeWaterRepository : WaterRepository {
     override fun observeTotal(userId: String, day: LocalDate): Flow<Int?> =
         totals.map { it["$userId $day"] ?: 0 }
 
+    override fun observeTotals(userId: String, from: LocalDate, to: LocalDate) = totals.map { all ->
+        all.filterKeys { it.startsWith("$userId ") }
+            .mapKeys { LocalDate.parse(it.key.removePrefix("$userId ")) }
+            .filterKeys { it in from..to }
+    }
+
     override fun observeGoal(userId: String): Flow<Int?> = goals.map { it[userId] }
 
     override suspend fun add(userId: String, day: LocalDate, ml: Int): Boolean {

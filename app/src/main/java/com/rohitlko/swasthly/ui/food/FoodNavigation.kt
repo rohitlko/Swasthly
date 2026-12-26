@@ -24,6 +24,7 @@ internal const val ARG_TARGET = "target"
 internal const val ARG_PORTION = "portion"
 internal const val ARG_QUANTITY = "quantity"
 internal const val ARG_INDEX = "index"
+internal const val ARG_BARCODE = "barcode"
 internal const val TARGET_DISH = "dish"
 internal const val TARGET_MEAL = "saved_meal"
 private const val FOOD_SEARCH = "food_search/{$ARG_DAY}/{$ARG_MEAL}"
@@ -32,6 +33,7 @@ private const val EDIT_FOOD = "edit_food/{$ARG_DAY}/{$ARG_ENTRY}"
 private const val MY_FOOD = "my_food"
 private const val DISH_EDITOR = "dish?$ARG_ID={$ARG_ID}"
 private const val MEAL_EDITOR = "saved_meal?$ARG_ID={$ARG_ID}&$ARG_DAY={$ARG_DAY}&$ARG_MEAL={$ARG_MEAL}"
+private const val PRODUCT_EDITOR = "product/{$ARG_BARCODE}"
 private const val PICK_FOOD = "pick_food/{$ARG_TARGET}"
 private const val PICK_AMOUNT = "pick_amount/{$ARG_TARGET}?$ARG_FOOD={$ARG_FOOD}" +
     "&$ARG_PORTION={$ARG_PORTION}&$ARG_QUANTITY={$ARG_QUANTITY}&$ARG_INDEX={$ARG_INDEX}"
@@ -70,12 +72,14 @@ fun NavGraphBuilder.foodScreens(navController: NavController) {
             onBack = { navController.close(ADD_FOOD) },
             // Skips the search, back to where the user started.
             onDone = { navController.close(FOOD_SEARCH) },
+            onEditProduct = { navController.open("product/$it") },
         )
     }
     composable(EDIT_FOOD) {
         FoodAmountScreen(
             onBack = { navController.close(EDIT_FOOD) },
             onDone = { navController.close(EDIT_FOOD) },
+            onEditProduct = {},
         )
     }
     myFoodScreens(navController)
@@ -103,6 +107,9 @@ private fun NavGraphBuilder.myFoodScreens(navController: NavController) {
             onClose = { navController.close(MEAL_EDITOR) },
         )
     }
+    composable(PRODUCT_EDITOR) {
+        ProductEditorScreen(onClose = { navController.close(PRODUCT_EDITOR) })
+    }
     composable(PICK_FOOD) { screen ->
         FoodSearchScreen(
             onChoose = { key ->
@@ -127,6 +134,7 @@ private fun NavGraphBuilder.myFoodScreens(navController: NavController) {
                     inclusive = false,
                 )
             },
+            onEditProduct = { navController.open("product/$it") },
         )
     }
 }

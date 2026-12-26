@@ -16,16 +16,22 @@ import com.rohitlko.swasthly.data.food.FoodLogRepository
 import com.rohitlko.swasthly.data.food.FoodRepository
 import com.rohitlko.swasthly.data.food.Meal
 import com.rohitlko.swasthly.data.food.MyFoodRepository
+import com.rohitlko.swasthly.data.food.MyProductsRepository
 import com.rohitlko.swasthly.data.food.Portion
+import com.rohitlko.swasthly.data.food.Product
+import com.rohitlko.swasthly.data.food.ProductDatabase
+import com.rohitlko.swasthly.data.food.ProductLookup
 import com.rohitlko.swasthly.data.food.amount
+import com.rohitlko.swasthly.data.food.barcodeOf
 import com.rohitlko.swasthly.data.food.isDishKey
 import com.rohitlko.swasthly.data.food.toEntry
 import com.rohitlko.swasthly.domain.Nutrients
-import com.rohitlko.swasthly.ui.profile.parseNumber
 import com.rohitlko.swasthly.domain.roundTo2Decimals
+import com.rohitlko.swasthly.ui.profile.parseNumber
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.math.BigDecimal
 import java.time.Clock
 import java.time.LocalDate
@@ -35,6 +41,13 @@ data class FoodAmountState(
     /** Null while loading, or if loading failed. */
     val food: Food? = null,
     val hasFailed: Boolean = false,
+    /** Set for packaged products, unless changing an entry in the diary. */
+    val barcode: String? = null,
+    /** Why a product has no numbers. */
+    @StringRes val productProblem: Int? = null,
+    val canRetry: Boolean = false,
+    /** Then the credit has to be shown. */
+    val isFromOpenFoodFacts: Boolean = false,
     val isEditing: Boolean = false,
     /** False when picking a food for a dish or a saved meal. */
     val asksForMeal: Boolean = true,
@@ -64,6 +77,8 @@ class FoodAmountViewModel @Inject constructor(
     private val foodRepository: FoodRepository,
     private val foodLogRepository: FoodLogRepository,
     private val myFoodRepository: MyFoodRepository,
+    private val myProducts: MyProductsRepository,
+    private val productDatabase: ProductDatabase,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -92,6 +107,11 @@ class FoodAmountViewModel @Inject constructor(
 
     private suspend fun loadFood() {
         val userId = authRepository.user.value?.id
+        val barcode = foodKey?.let(::barcodeOf)
+        if (userId != null && barcode != null) {
+            loadProduct(userId, barcode)
+            return
+        }
         val food = when {
             foodKey == null || userId == null -> null
             isDishKey(foodKey) ->
@@ -99,8 +119,22 @@ class FoodAmountViewModel @Inject constructor(
             else -> foodRepository.find(foodKey)
                 ?: foodLogRepository.recent(userId).find { it.foodKey == foodKey }?.toFood()
         }
-        state = state.copy(food = food, hasFailed = food == null)
-        if (food == null) return
+        if (food == null) state = state.copy(hasFailed = true) else show(food)
+    }
+
+    private fun show(food: Food) {
+        val isFirst = state.food == null
+        state = state.copy(food = food, hasFailed = false, productProblem = null, canRetry = false)
+        if (isFirst) {
+            chooseFirstAmount(food)
+        } else if (state.portion != null) {
+            // The numbers were corrected: keep the amount if its portion still exists.
+            val portion = food.portions.find { it.label == state.portion?.label }
+            if (portion != null) state = state.copy(portion = portion) else onPortionChange(food.portions.firstOrNull())
+        }
+    }
+
+    private fun chooseFirstAmount(food: Food) {
         val portion = food.portions.find { it.label == pickedPortion }
         // Without a portion, the picked amount was in grams.
         val canKeepAmount = portion != null || (pickedPortion == null && food.per100g != null)
@@ -109,6 +143,61 @@ class FoodAmountViewModel @Inject constructor(
         } else {
             onPortionChange(food.portions.firstOrNull())
         }
+    }
+
+    /** The user's own numbers win. They can also change while this screen is open. */
+    private suspend fun loadProduct(userId: String, barcode: String) {
+        state = state.copy(barcode = barcode)
+        var own = withTimeoutOrNull(OWN_PRODUCT_WAIT_MILLIS) { myProducts.observe(userId, barcode).first() }
+        if (own != null) showOwn(own) else lookUp(userId, barcode)
+        myProducts.observe(userId, barcode).collect { latest ->
+            if (latest == own) return@collect
+            own = latest
+            if (latest != null) showOwn(latest) else lookUp(userId, barcode)
+        }
+    }
+
+    private fun showOwn(product: Product) {
+        state = state.copy(isFromOpenFoodFacts = false)
+        show(product.toFood())
+    }
+
+    private suspend fun lookUp(userId: String, barcode: String) {
+        val answer = productDatabase.lookUp(barcode)
+        if (answer is ProductLookup.Found) {
+            state = state.copy(isFromOpenFoodFacts = true)
+            show(answer.product.toFood())
+            return
+        }
+        // Without internet, a product that was logged lately still works.
+        val logged = if (answer == ProductLookup.Failed) {
+            foodLogRepository.recent(userId).find { it.foodKey == foodKey }?.toFood()
+        } else {
+            null
+        }
+        if (logged != null) {
+            show(logged)
+            return
+        }
+        state = state.copy(
+            food = null,
+            hasFailed = true,
+            isFromOpenFoodFacts = false,
+            canRetry = answer == ProductLookup.Failed,
+            productProblem = when (answer) {
+                ProductLookup.Failed -> R.string.product_offline
+                is ProductLookup.Incomplete -> R.string.product_incomplete
+                else -> R.string.product_not_found
+            },
+        )
+    }
+
+    fun retry() {
+        val userId = authRepository.user.value?.id ?: return
+        val barcode = state.barcode ?: return
+        if (!state.canRetry) return
+        state = state.copy(hasFailed = false, productProblem = null, canRetry = false)
+        viewModelScope.launch { lookUp(userId, barcode) }
     }
 
     private suspend fun loadEntry(id: String, day: LocalDate) {

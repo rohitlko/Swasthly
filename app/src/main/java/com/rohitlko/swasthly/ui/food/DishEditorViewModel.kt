@@ -167,7 +167,7 @@ private fun DishForm.check(): DishErrors {
 }
 
 /** The weight is optional. */
-private fun isWeight(text: String, highest: Double): Boolean =
+internal fun isWeight(text: String, highest: Double): Boolean =
     text.isBlank() || parseNumber(text).let { it != null && it > 0 && it <= highest }
 
 /** Only for a form without errors. */

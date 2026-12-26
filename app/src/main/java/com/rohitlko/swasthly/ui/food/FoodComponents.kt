@@ -77,10 +77,15 @@ internal fun amountText(food: FoodAmount): String {
 }
 
 @Composable
-internal fun NameField(name: String, onChange: (String) -> Unit, @StringRes error: Int?) {
+internal fun NameField(
+    name: String,
+    onChange: (String) -> Unit,
+    @StringRes error: Int?,
+    maxLength: Int = MAX_MY_FOOD_NAME,
+) {
     OutlinedTextField(
         value = name,
-        onValueChange = { onChange(it.take(MAX_MY_FOOD_NAME)) },
+        onValueChange = { onChange(it.take(maxLength)) },
         label = { Text(stringResource(R.string.my_food_name)) },
         isError = error != null,
         singleLine = true,

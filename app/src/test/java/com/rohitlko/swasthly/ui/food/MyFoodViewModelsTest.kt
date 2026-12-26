@@ -8,6 +8,8 @@ import com.rohitlko.swasthly.data.auth.FakeAuthRepository
 import com.rohitlko.swasthly.data.food.FakeFoodLogRepository
 import com.rohitlko.swasthly.data.food.FakeFoodRepository
 import com.rohitlko.swasthly.data.food.FakeMyFoodRepository
+import com.rohitlko.swasthly.data.food.FakeMyProductsRepository
+import com.rohitlko.swasthly.data.food.FakeProductDatabase
 import com.rohitlko.swasthly.data.food.Meal
 import com.rohitlko.swasthly.data.food.testDal
 import com.rohitlko.swasthly.data.food.testDalEntry
@@ -245,7 +247,9 @@ class MyFoodViewModelsTest {
         log: FakeFoodLogRepository,
         repository: FakeMyFoodRepository,
         vararg args: Pair<String, String>,
-    ) = FoodAmountViewModel(args(*args), auth, foods, log, repository, clock)
+    ) = FoodAmountViewModel(
+        args(*args), auth, foods, log, repository, FakeMyProductsRepository(), FakeProductDatabase(), clock,
+    )
 
     @Test
     fun `picking returns the amount instead of logging it`() = runTest {

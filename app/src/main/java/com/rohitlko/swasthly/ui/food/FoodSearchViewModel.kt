@@ -19,6 +19,7 @@ import com.rohitlko.swasthly.data.food.SavedMeal
 import com.rohitlko.swasthly.data.food.isDishKey
 import com.rohitlko.swasthly.data.food.toEntry
 import com.rohitlko.swasthly.domain.SearchableFood
+import com.rohitlko.swasthly.domain.productBarcode
 import com.rohitlko.swasthly.domain.searchFoods
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -40,6 +41,8 @@ data class FoodChoice(
 
 data class FoodSearchState(
     val query: String = "",
+    /** Set if the query is the number under a barcode. */
+    val barcode: String? = null,
     /** False when picking a food for a dish or a saved meal. */
     val isLogging: Boolean = true,
     /** Everything while the query is empty, otherwise just what matches. */
@@ -120,7 +123,7 @@ class FoodSearchViewModel @Inject constructor(
         }
 
     fun onQueryChange(value: String) {
-        state = state.copy(query = value)
+        state = state.copy(query = value, barcode = productBarcode(value))
         showMyFood()
         searching?.cancel()
         if (value.isBlank()) {

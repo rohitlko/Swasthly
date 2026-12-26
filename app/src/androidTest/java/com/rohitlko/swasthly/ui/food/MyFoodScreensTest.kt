@@ -65,7 +65,7 @@ class MyFoodScreensTest {
             dishes = listOf(FoodChoice(dish.key, dish.name, 200.0, isDish = true)),
         )
         compose.setContent {
-            SwasthlyTheme { FoodSearchContent(state, {}, { chosen = it }, { added = it.id }, {}, {}) }
+            SwasthlyTheme { FoodSearchContent(state, {}, { chosen = it }, { added = it.id }, {}, {}, {}, null) }
         }
         compose.onNodeWithText("2 foods · 800 calories · Tap to add all").performClick()
         assertEquals("m1", added)

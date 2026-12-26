@@ -118,3 +118,34 @@ class FakeMyFoodRepository(
         return acceptsSaves
     }
 }
+
+val testNoodles = Product(
+    barcode = "8901058851298",
+    name = "Maggi Noodles",
+    per100g = Nutrients(calories = 437.0, protein = 10.4, carbs = 44.5, fat = 15.7),
+    servingGrams = 70.0,
+    packGrams = 280.0,
+)
+
+class FakeProductDatabase(var answer: ProductLookup = ProductLookup.NotFound) : ProductDatabase {
+    override suspend fun lookUp(barcode: String) = answer
+    override fun remembered(barcode: String) = answer
+}
+
+class FakeMyProductsRepository(product: Product? = null) : MyProductsRepository {
+    val product = MutableStateFlow(product)
+    var acceptsSaves = true
+
+    override fun observe(userId: String, barcode: String): Flow<Product?> =
+        product.map { own -> own?.takeIf { it.barcode == barcode } }
+
+    override suspend fun save(userId: String, product: Product): Boolean {
+        if (acceptsSaves) this.product.value = product
+        return acceptsSaves
+    }
+
+    override suspend fun delete(userId: String, barcode: String): Boolean {
+        if (acceptsSaves) product.value = null
+        return acceptsSaves
+    }
+}

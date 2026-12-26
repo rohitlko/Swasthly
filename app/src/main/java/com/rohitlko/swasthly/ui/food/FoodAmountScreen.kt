@@ -2,6 +2,7 @@ package com.rohitlko.swasthly.ui.food
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -11,6 +12,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -21,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
@@ -31,6 +34,7 @@ import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.food.FoodAmount
 import com.rohitlko.swasthly.data.food.Meal
 import com.rohitlko.swasthly.data.food.Portion
+import com.rohitlko.swasthly.data.food.openFoodFactsPage
 import com.rohitlko.swasthly.domain.Nutrients
 import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.auth.SubmitButton
@@ -39,6 +43,7 @@ import com.rohitlko.swasthly.ui.auth.SubmitButton
 fun FoodAmountScreen(
     onBack: () -> Unit,
     onDone: (picked: FoodAmount?) -> Unit,
+    onEditProduct: (barcode: String) -> Unit,
     viewModel: FoodAmountViewModel = hiltViewModel(),
 ) {
     val state = viewModel.state
@@ -50,6 +55,8 @@ fun FoodAmountScreen(
         onMealChange = viewModel::onMealChange,
         onSave = viewModel::save,
         onDelete = viewModel::delete,
+        onEditProduct = { state.barcode?.let(onEditProduct) },
+        onRetry = viewModel::retry,
         onBack = onBack,
     )
 }
@@ -62,15 +69,20 @@ fun FoodAmountContent(
     onMealChange: (Meal) -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
+    onEditProduct: () -> Unit,
+    onRetry: () -> Unit,
     onBack: () -> Unit,
 ) {
     FoodPage(scrolls = true) {
         val food = state.food
-        if (food == null) {
+        if (food == null && state.productProblem != null) {
+            ProductMissing(state, onEditProduct, onRetry)
+        } else if (food == null) {
             FoodNotShown(isLoading = !state.hasFailed)
         } else {
             Text(food.name, style = MaterialTheme.typography.headlineSmall)
             NutrientsSummary(state.nutrients ?: Nutrients.Zero)
+            if (state.barcode != null) ProductSource(state.barcode, state.isFromOpenFoodFacts, onEditProduct)
 
             Text(stringResource(R.string.food_how_much), style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(
@@ -129,6 +141,40 @@ fun FoodAmountContent(
             Text(stringResource(R.string.profile_back))
         }
     }
+}
+
+@Composable
+private fun ColumnScope.ProductMissing(state: FoodAmountState, onType: () -> Unit, onRetry: () -> Unit) {
+    Text(stringResource(R.string.product_barcode, state.barcode.orEmpty()), style = MaterialTheme.typography.titleMedium)
+    state.productProblem?.let { Text(stringResource(it)) }
+    if (state.canRetry) {
+        FilledTonalButton(onClick = onRetry, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            Text(stringResource(R.string.product_retry))
+        }
+    }
+    FilledTonalButton(onClick = onType, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+        Text(stringResource(R.string.product_type_numbers))
+    }
+}
+
+/** Open Food Facts requires the credit and the link. */
+@Composable
+private fun ProductSource(barcode: String, isFromOpenFoodFacts: Boolean, onCorrect: () -> Unit) {
+    val uriHandler = LocalUriHandler.current
+    if (isFromOpenFoodFacts) {
+        TextButton(
+            onClick = {
+                try {
+                    uriHandler.openUri(openFoodFactsPage(barcode))
+                } catch (_: IllegalArgumentException) {
+                    // The phone has no browser.
+                }
+            },
+        ) {
+            Text(stringResource(R.string.product_source))
+        }
+    }
+    TextButton(onClick = onCorrect) { Text(stringResource(R.string.product_correct)) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

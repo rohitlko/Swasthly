@@ -20,7 +20,7 @@ data class Portion(
 )
 
 data class Food(
-    /** Says where the food comes from, such as "usda:41305050" or "dish:<id>". */
+    /** Says where the food comes from, such as "usda:41305050", "dish:<id>" or "barcode:<number>". */
     val key: String,
     val name: String,
     /** Null if the weight isn't known, so it can't be logged in grams. */

@@ -8,6 +8,8 @@ import com.rohitlko.swasthly.data.auth.FakeAuthRepository
 import com.rohitlko.swasthly.data.food.FakeFoodLogRepository
 import com.rohitlko.swasthly.data.food.FakeFoodRepository
 import com.rohitlko.swasthly.data.food.FakeMyFoodRepository
+import com.rohitlko.swasthly.data.food.FakeMyProductsRepository
+import com.rohitlko.swasthly.data.food.FakeProductDatabase
 import com.rohitlko.swasthly.data.food.Meal
 import com.rohitlko.swasthly.data.food.testDal
 import com.rohitlko.swasthly.data.food.testDalEntry
@@ -46,7 +48,7 @@ class FoodViewModelsTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun amountScreen(log: FakeFoodLogRepository, vararg args: Pair<String, String>) =
-        FoodAmountViewModel(SavedStateHandle(mapOf(ARG_DAY to "$friday", *args)), auth, foods, log, FakeMyFoodRepository(), clock)
+        FoodAmountViewModel(SavedStateHandle(mapOf(ARG_DAY to "$friday", *args)), auth, foods, log, FakeMyFoodRepository(), FakeMyProductsRepository(), FakeProductDatabase(), clock)
 
     @Test
     fun `adding a food saves the amount and its nutrients`() = runTest {

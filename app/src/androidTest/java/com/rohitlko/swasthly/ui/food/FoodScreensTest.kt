@@ -49,6 +49,8 @@ class FoodScreensTest {
                     onMealChange = { state = state.copy(meal = it) },
                     onSave = {},
                     onDelete = {},
+                    onEditProduct = {},
+                    onRetry = {},
                     onBack = {},
                 )
             }
@@ -80,6 +82,8 @@ class FoodScreensTest {
                     onAddMeal = {},
                     onOpenMyFood = {},
                     onBack = {},
+                    onScan = {},
+                    scanError = null,
                 )
             }
         }

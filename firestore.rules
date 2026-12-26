@@ -128,6 +128,18 @@ service cloud.firestore {
         && m.updatedAt == request.time;
     }
 
+    // Numbers per 100 g, typed from a packet. The document is named after the barcode.
+    function isProduct(p) {
+      return p.keys().hasAll(['name', 'calories', 'protein', 'carbs', 'fat', 'updatedAt'])
+        && p.keys().hasOnly(['name', 'calories', 'protein', 'carbs', 'fat', 'servingGrams',
+            'packGrams', 'updatedAt'])
+        && p.name is string && p.name.size() > 0 && p.name.size() <= 100
+        && hasNutrients(p, 950, 105)
+        && (!('servingGrams' in p) || (isAmount(p.servingGrams, 3000) && p.servingGrams > 0))
+        && (!('packGrams' in p) || (isAmount(p.packGrams, 3000) && p.packGrams > 0))
+        && p.updatedAt == request.time;
+    }
+
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow create, update: if isOwner(userId) && isValidProfile(request.resource.data);
@@ -166,6 +178,13 @@ service cloud.firestore {
         allow create: if isOwner(userId) && isSavedMeal(request.resource.data);
         allow update: if isOwner(userId) && isSavedMeal(request.resource.data)
           && request.resource.data.createdAtMillis == resource.data.createdAtMillis;
+      }
+
+      match /products/{barcode} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && barcode.matches('^([0-9]{8}|[0-9]{13})$')
+          && isProduct(request.resource.data);
       }
 
       match /settings/water {

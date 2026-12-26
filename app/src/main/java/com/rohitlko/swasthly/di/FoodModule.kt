@@ -5,11 +5,15 @@ import androidx.room.Room
 import com.rohitlko.swasthly.data.food.BuiltInFoodRepository
 import com.rohitlko.swasthly.data.food.FirestoreFoodLogRepository
 import com.rohitlko.swasthly.data.food.FirestoreMyFoodRepository
+import com.rohitlko.swasthly.data.food.FirestoreMyProductsRepository
 import com.rohitlko.swasthly.data.food.FoodDao
 import com.rohitlko.swasthly.data.food.FoodDatabase
 import com.rohitlko.swasthly.data.food.FoodLogRepository
 import com.rohitlko.swasthly.data.food.FoodRepository
 import com.rohitlko.swasthly.data.food.MyFoodRepository
+import com.rohitlko.swasthly.data.food.MyProductsRepository
+import com.rohitlko.swasthly.data.food.OpenFoodFacts
+import com.rohitlko.swasthly.data.food.ProductDatabase
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -30,6 +34,12 @@ abstract class FoodModule {
 
     @Binds
     abstract fun bindMyFoodRepository(impl: FirestoreMyFoodRepository): MyFoodRepository
+
+    @Binds
+    abstract fun bindProductDatabase(impl: OpenFoodFacts): ProductDatabase
+
+    @Binds
+    abstract fun bindMyProductsRepository(impl: FirestoreMyProductsRepository): MyProductsRepository
 
     companion object {
         /**

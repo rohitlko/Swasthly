@@ -103,4 +103,13 @@ owned('dish','dishes',dict(name='My dal',ingredients=[item,item],servings=4.0,co
   'text ingredients':dict(ingredients='rice'),'negative fat':dict(fat=-1.0),'no calories':dict(calories=None)})
 owned('meal','savedMeals',dict(name='Usual lunch',items=[item,item],createdAtMillis=1),{'rename':dict(name='Lunch'),'30 foods':dict(items=[item]*30)},
  {'no foods':dict(items=[]),'31 foods':dict(items=[item]*31),'text foods':dict(items='rice')})
+P='users/alice/products/8901058851298'; prod=dict(name='Noodles',calories=437.0,protein=10.4,carbs=44.5,fat=15.7,servingGrams=70.0,packGrams=280.0)
+pw=lambda who=a,path=P,time=True,**k:write('alice',{x:y for x,y in {**prod,**k}.items() if y is not None},who,path=path,time=time)
+t('product create',pw(),True); t('product change',pw(calories=430),True); t('product no weights',pw(servingGrams=None,packGrams=None),True); t('product short barcode',pw(path='users/alice/products/96385074'),True)
+t('product read',req('GET',B+'/'+P,a),True); t('product stranger read',req('GET',B+'/'+P,tok('bob')),False); t('product stranger list',req('GET',B+'/users/alice/products',tok('bob')),False)
+t('product stranger write',pw(tok('bob')),False); t('product stranger delete',req('DELETE',B+'/'+P,tok('bob')),False); t('product unverified',pw(tok('alice',False)),False); t('product logged out',pw(None),False)
+t('product bad barcode',pw(path='users/alice/products/abc'),False)
+for n,k in {'no name':dict(name=None),'empty name':dict(name=''),'long name':dict(name='a'*101),'no fat':dict(fat=None),'kJ as calories':dict(calories=1545),'negative carbs':dict(carbs=-1),
+ '200 g protein':dict(protein=200),'zero serving':dict(servingGrams=0),'huge pack':dict(packGrams=3001),'extra field':dict(x=1)}.items(): t('product '+n,pw(**k),False)
+t('product no server time',pw(time=False),False); t('product delete',req('DELETE',B+'/'+P,a),True)
 print('problems:',bad); sys.exit(bad>0)

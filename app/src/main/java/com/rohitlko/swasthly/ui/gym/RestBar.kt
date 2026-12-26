@@ -1,8 +1,5 @@
 package com.rohitlko.swasthly.ui.gym
 
-import android.content.Context
-import android.os.VibrationEffect
-import android.os.Vibrator
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,31 +21,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.keepScreenOn
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.rohitlko.swasthly.R
+import com.rohitlko.swasthly.ui.reminders.AskOnceForRestAlert
 import kotlinx.coroutines.delay
 
 private const val TICK_MILLIS = 200L
-private const val LATE_MILLIS = 3_000L
-private const val VIBRATE_MILLIS = 600L
 
-/** Counts down the rest, then vibrates. The screen stays on meanwhile. */
+/** Counts down the rest. The screen stays on meanwhile. */
 @Composable
-internal fun RestBar(rest: Rest?, onAdd: (seconds: Int) -> Unit, onEnd: () -> Unit) {
+internal fun RestBar(rest: Rest?, onAdd: (seconds: Int) -> Unit, onSkip: () -> Unit, onOver: () -> Unit) {
     if (rest == null) return
-    val context = LocalContext.current
+    AskOnceForRestAlert()
     var left by remember(rest) { mutableLongStateOf(rest.endsAtMillis - System.currentTimeMillis()) }
     LaunchedEffect(rest) {
         while (left > 0) {
             delay(TICK_MILLIS)
             left = rest.endsAtMillis - System.currentTimeMillis()
         }
-        // Nobody needs a signal for a rest that ended while the app was closed.
-        if (left > -LATE_MILLIS) context.vibrate()
-        onEnd()
+        onOver()
     }
     val seconds = ((left + 999) / 1000).coerceAtLeast(0).toInt()
     Surface(Modifier.keepScreenOn(), color = MaterialTheme.colorScheme.primaryContainer) {
@@ -71,13 +64,8 @@ internal fun RestBar(rest: Rest?, onAdd: (seconds: Int) -> Unit, onEnd: () -> Un
                     modifier = Modifier.weight(1f),
                 )
                 TextButton({ onAdd(15) }) { Text(stringResource(R.string.gym_rest_more)) }
-                Button(onEnd) { Text(stringResource(R.string.gym_rest_skip)) }
+                Button(onSkip) { Text(stringResource(R.string.gym_rest_skip)) }
             }
         }
     }
-}
-
-private fun Context.vibrate() {
-    getSystemService(Vibrator::class.java)
-        ?.vibrate(VibrationEffect.createOneShot(VIBRATE_MILLIS, VibrationEffect.DEFAULT_AMPLITUDE))
 }

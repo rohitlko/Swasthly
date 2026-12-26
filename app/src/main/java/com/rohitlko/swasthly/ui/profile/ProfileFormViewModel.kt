@@ -14,6 +14,7 @@ import com.rohitlko.swasthly.data.profile.Profile
 import com.rohitlko.swasthly.data.profile.ProfileRepository
 import com.rohitlko.swasthly.data.profile.Sex
 import com.rohitlko.swasthly.data.profile.Units
+import com.rohitlko.swasthly.domain.WEIGHT_RANGE_KG
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import java.time.Clock
@@ -25,7 +26,6 @@ const val MAX_NAME_LENGTH = 50
 private const val MINIMUM_AGE = 18L
 private const val LOWEST_HEALTHY_BMI = 18.5
 private val HEIGHT_RANGE_CM = 100.0..250.0
-private val WEIGHT_RANGE_KG = 30.0..300.0
 
 enum class ProfilePage { AboutYou, Body, Goal }
 
@@ -252,7 +252,7 @@ private fun defaultUnits(): Units =
     if (Locale.getDefault().country in setOf("US", "LR", "MM")) Units.Imperial else Units.Metric
 
 @StringRes
-private fun weightRangeError(units: Units): Int =
+internal fun weightRangeError(units: Units): Int =
     if (units == Units.Metric) R.string.profile_error_weight_kg else R.string.profile_error_weight_lb
 
 private fun ProfileFormState.without(field: ProfileField) = copy(errors = errors - field)
@@ -274,7 +274,7 @@ private fun heightInCm(form: ProfileFormState): Double? {
     return roundTo2Decimals(feetAndInchesToCm(feet, inches))
 }
 
-private fun weightInKg(text: String, units: Units): Double? {
+internal fun weightInKg(text: String, units: Units): Double? {
     val number = parseNumber(text) ?: return null
     return roundTo2Decimals(if (units == Units.Metric) number else poundsToKg(number))
 }

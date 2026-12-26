@@ -15,7 +15,7 @@ Kotlin, Jetpack Compose, Material 3, MVVM, Hilt, Firebase Auth, Firestore (EU re
 - Target the API level Play currently requires.
 
 ## Steps (strictly one at a time)
-Current: step 13 done. Next: step 14 (show a plan and wait for the OK first).
+Current: step 14 done. Next: step 15 (show a plan and wait for the OK first).
 
 1. Email login: sign up, log in, log out (include only the setup this needs: Git, Hilt, Firebase, basic theme)
 2. Password reset and email verification
@@ -30,7 +30,7 @@ Current: step 13 done. Next: step 14 (show a plan and wait for the OK first).
 11. Gym: weekday workout plan
 12. Gym: log sets, reps, weight, rest timer, history, estimated calories burnt
 13. Today screen: calories left = target - eaten + burnt, with a setting for adding burnt calories back
-14. Reminders
+14. Reminders and daily weigh-in
 15. Progress charts
 16. Account and data deletion, web deletion link, privacy policy
 17. Final design polish, crash reporting, Play Store closed test and launch
@@ -60,7 +60,9 @@ Health Connect, home screen widget, Claude meal logging through a server, Home A
 - Exercises: RepDB's free set (747 exercises, ~22 MB) in `app/src/main/assets/exercises`, NOT in Git because its licence forbids republishing and this repository is public. After cloning, run `python3 tools/get_exercises.py`. The app must keep the visible "Exercise data by RepDB (repdb.co)" link. Never use the pictures as input for image-generating AI. Each exercise has a `met` value for step 12's calories.
 - Gym: `users/{userId}/workouts/{id}`; `settings/gym` holds the weekly plans, each with its start date, so past weeks keep their old plan; `gymDays/{yyyy-MM-dd}` exists only when a date was ticked or changed and keeps a copy of the exercises; own exercises are in `exercises/{id}`. `domain/Gym.kt` (`planFor`) decides what a date shows. Exercise keys: `repdb:<id>` and `own:<id>`.
 - Workout log: the sets really done are in `gymDays/{date}` as `logged` inside each exercise. `calories` is estimated when saving and already leaves out what the body burns at rest, so step 13 can add it as it is. `minutes` is only there if the user corrected the time. The maths is in `domain/WorkoutLog.kt`. History reads the last 90 saved days.
-- Rest timer: only vibrates while the app is open. Step 14 should add an alert for a locked phone.
+- Rest timer: `reminders/RestAlert.kt` vibrates while the app is on screen and otherwise shows a notification, also with the phone locked. Android 14 and later may drop it when the user switches to another app. Android 12 needs `SCHEDULE_EXACT_ALARM` for it (declared up to API 32 only), or the app crashes.
+- Reminders: `domain/Reminders.kt` works out the times, `reminders/` sets Android's alarms and shows the notifications. Settings are kept on the phone only, for one account, and logging out clears them. `ReminderChecker` skips a reminder when the thing is already done. They may be a few minutes late on purpose: exact alarms need a special permission.
+- Weigh-ins: `users/{userId}/weights/{yyyy-MM-dd}`, one per day, always in kg. The newest one also updates `weightKg` in the profile, except when the target weight is reached: the rules need the target to be past the current weight, so the app asks for a new goal.
 - Don't build with Gradle's `--parallel`: lint fails while the release build runs.
 - Today screen: `ui/home/CaloriesCard.kt` puts food, workout and `users/{userId}/settings/calories` (`addsBurnt`, off by default) together. It shows an error rather than a wrong number when something is missing.
 - Design: the gym and Today screens set the look: top bar, rounded cards (`ui/components/AppCard.kt`), tags. Use it for new screens; older screens follow in step 17. The user wants the app to look beautiful and professional.

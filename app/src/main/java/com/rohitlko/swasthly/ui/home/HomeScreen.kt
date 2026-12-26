@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
@@ -44,6 +45,7 @@ fun HomeScreen(
     email: String,
     profile: Profile,
     onEditProfile: () -> Unit,
+    onOpenReminders: () -> Unit,
     onLogOut: () -> Unit,
     cards: @Composable () -> Unit,
 ) {
@@ -102,6 +104,10 @@ fun HomeScreen(
                     showsAccount = false
                     onEditProfile()
                 },
+                onOpenReminders = {
+                    showsAccount = false
+                    onOpenReminders()
+                },
                 onLogOut = onLogOut,
             )
         }
@@ -109,7 +115,13 @@ fun HomeScreen(
 }
 
 @Composable
-private fun Account(email: String, profile: Profile, onEditProfile: () -> Unit, onLogOut: () -> Unit) {
+private fun Account(
+    email: String,
+    profile: Profile,
+    onEditProfile: () -> Unit,
+    onOpenReminders: () -> Unit,
+    onLogOut: () -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -126,6 +138,7 @@ private fun Account(email: String, profile: Profile, onEditProfile: () -> Unit, 
         Text(stringResource(R.string.home_goal, stringResource(profile.goal.text())))
         Text(weightSummary(profile))
         Button(onEditProfile, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_edit_profile)) }
+        FilledTonalButton(onOpenReminders, Modifier.fillMaxWidth()) { Text(stringResource(R.string.reminders_title)) }
         TextButton(onLogOut) { Text(stringResource(R.string.logout_button)) }
     }
 }

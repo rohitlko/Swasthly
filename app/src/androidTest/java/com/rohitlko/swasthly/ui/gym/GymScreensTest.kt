@@ -91,7 +91,7 @@ class GymScreensTest {
                 onLog = { _, key -> logged = key },
                 onSetMinutes = { _, minutes -> typedMinutes = minutes },
                 onAddRest = {},
-                onEndRest = {},
+                onSkipRest = {}, onRestOver = {},
                 onBack = {},
             )
         }
@@ -180,7 +180,7 @@ class GymScreensTest {
                     onLog = { exercise = exercise.withSet(it) },
                     onChange = { index, set -> exercise = exercise.withSetChanged(index, set) },
                     onAddRest = {},
-                    onEndRest = {},
+                    onSkipRest = {}, onRestOver = {},
                     onOpenExercise = {},
                     onNext = { next = it },
                     onBack = {},
@@ -208,7 +208,7 @@ class GymScreensTest {
     fun theRestCountsDownAndEnds() {
         var rest by mutableStateOf<Rest?>(Rest(System.currentTimeMillis() + 60_000, 60))
         var added = 0
-        compose.setContent { SwasthlyTheme { RestBar(rest, { added = it }) { rest = null } } }
+        compose.setContent { SwasthlyTheme { RestBar(rest, { added = it }, { rest = null }) { rest = null } } }
         compose.onNodeWithText("Rest: ", substring = true).assertIsDisplayed()
         compose.onNodeWithText("+15 s").performClick()
         assertEquals(15, added)

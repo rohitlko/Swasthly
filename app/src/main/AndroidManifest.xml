@@ -6,6 +6,16 @@
     <!-- When a rest between sets is over. -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- Asked for only when the user turns on a reminder or starts a rest. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Android forgets alarms when the phone restarts. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- Only Android 12 needs this for the rest timer, and it grants it by itself. -->
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
+
     <application
         android:name=".SwasthlyApplication"
         android:allowBackup="false"
@@ -19,6 +29,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.Swasthly"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -27,6 +38,19 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <receiver
+            android:name=".reminders.ReminderReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".reminders.RescheduleReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+            </intent-filter>
+        </receiver>
         <!-- Lets Google Play download the barcode scanner together with the app. -->
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"

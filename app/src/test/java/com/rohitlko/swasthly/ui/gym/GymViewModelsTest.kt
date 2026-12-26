@@ -24,6 +24,7 @@ import com.rohitlko.swasthly.domain.LoggedSet
 import com.rohitlko.swasthly.domain.SavedDay
 import com.rohitlko.swasthly.domain.WeekPlan
 import com.rohitlko.swasthly.domain.withUsualTarget
+import com.rohitlko.swasthly.reminders.RestAlert
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -57,6 +58,14 @@ class GymViewModelsTest {
     private val library = FakeExerciseLibrary()
     private val profiles = FakeProfileRepository().apply { status.tryEmit(ProfileStatus.Found(testProfile)) }
 
+    /** When the phone will signal, or null. */
+    private var signalsAt: Long? = null
+    private val restAlert = object : RestAlert {
+        override fun set(endsAtMillis: Long?) {
+            signalsAt = endsAtMillis
+        }
+    }
+
     @Before
     fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
 
@@ -64,7 +73,7 @@ class GymViewModelsTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.gym(): GymViewModel {
-        val viewModel = GymViewModel(auth, repository, library, profiles, clock)
+        val viewModel = GymViewModel(auth, repository, library, profiles, restAlert, clock)
         backgroundScope.launch { viewModel.state.collect {} }
         runCurrent()
         return viewModel
@@ -174,10 +183,13 @@ class GymViewModelsTest {
         val rest = gym.state.value.rest!!
         assertEquals(90, rest.seconds)
         assertEquals(clock.millis() + 90_000, rest.endsAtMillis)
+        assertEquals(rest.endsAtMillis, signalsAt)
         after(gym) { addRest(15) }
         assertEquals(clock.millis() + 105_000, gym.state.value.rest!!.endsAtMillis)
-        after(gym) { endRest() }
+        assertEquals(clock.millis() + 105_000, signalsAt)
+        after(gym) { skipRest() }
         assertNull(gym.state.value.rest)
+        assertNull(signalsAt)
         repeat(2) {
             clock.now = clock.now.plusSeconds(120)
             after(gym) { logSet(today, benchPress.key, set) }

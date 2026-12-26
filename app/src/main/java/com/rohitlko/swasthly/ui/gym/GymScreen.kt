@@ -103,7 +103,8 @@ fun GymScreen(
         onLog = onLog,
         onSetMinutes = viewModel::setMinutes,
         onAddRest = viewModel::addRest,
-        onEndRest = viewModel::endRest,
+        onSkipRest = viewModel::skipRest,
+        onRestOver = viewModel::finishRest,
         onBack = onBack,
     )
 }
@@ -125,7 +126,8 @@ fun GymContent(
     onLog: (LocalDate, key: String) -> Unit,
     onSetMinutes: (LocalDate, Int?) -> Unit,
     onAddRest: (seconds: Int) -> Unit,
-    onEndRest: () -> Unit,
+    onSkipRest: () -> Unit,
+    onRestOver: () -> Unit,
     onBack: () -> Unit,
 ) {
     /** Waiting for the user to agree that what they logged will be lost. */
@@ -142,7 +144,7 @@ fun GymContent(
             TextButton(onOpenExercises) { Text(stringResource(R.string.gym_exercises)) }
             TextButton(onOpenPlan) { Text(stringResource(R.string.gym_plan)) }
         },
-        bottomBar = { RestBar(state.rest, onAddRest, onEndRest) },
+        bottomBar = { RestBar(state.rest, onAddRest, onSkipRest, onRestOver) },
     ) { padding ->
         Column(
             modifier = Modifier

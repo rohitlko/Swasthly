@@ -6,6 +6,11 @@ import com.rohitlko.swasthly.data.auth.FakeGoogleSignIn
 import com.rohitlko.swasthly.data.profile.FakeProfileRepository
 import com.rohitlko.swasthly.data.profile.ProfileStatus
 import com.rohitlko.swasthly.data.profile.testProfile
+import com.rohitlko.swasthly.domain.ReminderKind
+import com.rohitlko.swasthly.domain.ReminderSettings
+import com.rohitlko.swasthly.reminders.FakeReminderAlarms
+import com.rohitlko.swasthly.reminders.FakeReminderStore
+import com.rohitlko.swasthly.reminders.Reminders
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -18,6 +23,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.Clock
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SessionViewModelTest {
@@ -25,6 +31,8 @@ class SessionViewModelTest {
     private val me = AuthUser(id = "1", email = "me@example.com", isEmailVerified = true)
     private val googleSignIn = FakeGoogleSignIn()
     private val profiles = FakeProfileRepository()
+    private val reminderStore = FakeReminderStore()
+    private val alarms = FakeReminderAlarms()
 
     @Before
     fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
@@ -33,7 +41,7 @@ class SessionViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun session(user: AuthUser?) = FakeAuthRepository(user).let {
-        it to SessionViewModel(it, googleSignIn, profiles)
+        it to SessionViewModel(it, googleSignIn, profiles, Reminders(it, reminderStore, alarms, Clock.systemUTC()))
     }
 
     @Test
@@ -41,6 +49,17 @@ class SessionViewModelTest {
         val (_, viewModel) = session(me)
 
         assertEquals(SessionState.LoadingProfile, viewModel.state.value)
+    }
+
+    @Test
+    fun `logging out turns reminders off`() = runTest {
+        val (_, viewModel) = session(me)
+        reminderStore.save(me.id, ReminderSettings(on = setOf(ReminderKind.Water)))
+        viewModel.logOut()
+        advanceUntilIdle()
+
+        assertEquals(ReminderSettings(), reminderStore.load(me.id))
+        assertEquals(1, alarms.hidden)
     }
 
     @Test

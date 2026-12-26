@@ -469,4 +469,58 @@
     <string name="home_weight_and_target">Weight: %1$s → %2$s</string>
     <string name="home_edit_profile">Edit profile</string>
     <string name="logout_button">Log out</string>
+
+    <string name="weight_title">Your weight</string>
+    <string name="weight_empty">Weigh yourself at the same time each day, for example in the morning.</string>
+    <string name="weight_last">Last weighed on %1$s</string>
+    <string name="weight_less">%1$s less than on %2$s</string>
+    <string name="weight_more">%1$s more than on %2$s</string>
+    <string name="weight_same">Same as on %1$s</string>
+    <string name="weight_target_reached">You\'ve reached your target weight. Well done! Choose a new goal in your profile, so your calorie target fits again.</string>
+    <string name="weight_add">Add today\'s weight</string>
+    <string name="weight_change">Change</string>
+    <string name="weight_reminder">Daily reminder</string>
+    <string name="weight_dialog_title">Today\'s weight</string>
+    <string name="weight_note">Going up or down a little from day to day is normal. What counts is the change over several weeks.</string>
+    <string name="weight_remove">Remove today\'s weight</string>
+    <string name="weight_error_load">Couldn\'t load your weight. Please try again later.</string>
+
+    <string name="reminders_title">Reminders</string>
+    <string name="reminders_note">Reminders can come a few minutes late, because Android groups them to save battery. They are only set on this phone.</string>
+    <string name="reminders_blocked">Notifications are off for Swasthly, so reminders can\'t be shown. You can allow them in your phone\'s settings.</string>
+    <string name="reminders_open_settings">Open settings</string>
+    <string name="reminder_change_time">%1$s: %2$s. Change time</string>
+    <string name="reminder_weight">Weigh-in</string>
+    <string name="reminder_weight_note">Every day, unless you\'ve already added your weight.</string>
+    <string name="reminder_meals_note">Only if you haven\'t logged that meal yet.</string>
+    <string name="reminder_water">Water</string>
+    <string name="reminder_water_from">From</string>
+    <string name="reminder_water_until">Until</string>
+    <plurals name="reminder_every_hours">
+        <item quantity="one">Every hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <string name="reminder_water_times">At %1$s</string>
+    <string name="reminder_water_note">Stops for the day when you reach your goal.</string>
+    <string name="reminder_workout">Workout</string>
+    <string name="reminder_workout_note">Only on days with a planned workout you haven\'t finished.</string>
+    <string name="reminder_habits">Habits</string>
+    <string name="reminder_habits_note">Only if something is still open today.</string>
+
+    <string name="remind_weight_title">Time to weigh in</string>
+    <string name="remind_weight_text">Tap to add today\'s weight.</string>
+    <string name="remind_breakfast_title">Had breakfast?</string>
+    <string name="remind_lunch_title">Had lunch?</string>
+    <string name="remind_dinner_title">Had dinner?</string>
+    <string name="remind_snack_title">Had a snack?</string>
+    <string name="remind_meal_text">Tap to log it while you remember.</string>
+    <string name="remind_water_title">Time for some water</string>
+    <string name="remind_water_text">Tap to log a drink.</string>
+    <string name="remind_workout_title">Your workout is ready</string>
+    <string name="remind_workout_text">Tap to see today\'s exercises.</string>
+    <string name="remind_habits_title">Today\'s habits</string>
+    <string name="remind_habits_text">A few are still open. Tap to tick them off.</string>
+    <string name="rest_over_channel">Rest timer</string>
+    <string name="rest_over_title">Rest is over</string>
+    <string name="rest_over_text">Ready for your next set?</string>
 </resources>

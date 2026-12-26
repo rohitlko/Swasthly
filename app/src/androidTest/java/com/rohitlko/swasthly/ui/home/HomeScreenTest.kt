@@ -54,6 +54,7 @@ class HomeScreenTest {
                 email = "asha@example.com",
                 profile = profile,
                 onEditProfile = { opened = "profile" },
+                onOpenReminders = { opened = "reminders" },
                 onLogOut = { opened = "log out" },
             ) {
                 CaloriesCard(

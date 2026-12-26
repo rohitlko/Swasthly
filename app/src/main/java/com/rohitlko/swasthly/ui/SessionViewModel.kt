@@ -8,6 +8,7 @@ import com.rohitlko.swasthly.data.auth.GoogleSignIn
 import com.rohitlko.swasthly.data.profile.Profile
 import com.rohitlko.swasthly.data.profile.ProfileRepository
 import com.rohitlko.swasthly.data.profile.ProfileStatus
+import com.rohitlko.swasthly.reminders.Reminders
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -39,6 +40,7 @@ class SessionViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val googleSignIn: GoogleSignIn,
     private val profileRepository: ProfileRepository,
+    private val reminders: Reminders,
 ) : ViewModel() {
 
     private val retries = MutableStateFlow(0)
@@ -49,6 +51,7 @@ class SessionViewModel @Inject constructor(
             .stateIn(viewModelScope, SharingStarted.Eagerly, initialState())
 
     fun logOut() {
+        reminders.turnOff()
         authRepository.logOut()
         viewModelScope.launch { googleSignIn.forgetAccount() }
     }

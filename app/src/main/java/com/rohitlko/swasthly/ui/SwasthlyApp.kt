@@ -1,14 +1,18 @@
 package com.rohitlko.swasthly.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.rohitlko.swasthly.R
+import com.rohitlko.swasthly.domain.ReminderKind
 import com.rohitlko.swasthly.ui.auth.LoginScreen
 import com.rohitlko.swasthly.ui.auth.ResetPasswordScreen
 import com.rohitlko.swasthly.ui.auth.SignUpScreen
@@ -26,17 +30,25 @@ import com.rohitlko.swasthly.ui.home.CaloriesSection
 import com.rohitlko.swasthly.ui.home.HomeScreen
 import com.rohitlko.swasthly.ui.profile.ProfileFormScreen
 import com.rohitlko.swasthly.ui.profile.ProfileFormViewModel
+import com.rohitlko.swasthly.ui.reminders.RemindersScreen
 import com.rohitlko.swasthly.ui.water.WaterSection
+import com.rohitlko.swasthly.ui.weight.WeightSection
+import java.time.LocalDate
 
 private const val LOGIN = "login"
 private const val SIGN_UP = "signup"
 private const val HOME = "home"
 private const val HABITS = "habits"
+private const val REMINDERS = "reminders"
 private const val EDIT_PROFILE = "edit_profile"
 private const val RESET_PASSWORD = "reset_password"
 
 @Composable
-fun SwasthlyApp(viewModel: SessionViewModel = hiltViewModel()) {
+fun SwasthlyApp(
+    tappedReminder: ReminderKind?,
+    onReminderOpened: () -> Unit,
+    viewModel: SessionViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     when (val current = state) {
@@ -56,19 +68,31 @@ fun SwasthlyApp(viewModel: SessionViewModel = hiltViewModel()) {
             exitText = R.string.logout_button,
             onExit = viewModel::logOut,
         )
-        is SessionState.Ready -> LoggedInNavigation(current, onLogOut = viewModel::logOut)
+        is SessionState.Ready -> 
+            LoggedInNavigation(current, tappedReminder, onReminderOpened, onLogOut = viewModel::logOut)
     }
 }
 
 @Composable
-private fun LoggedInNavigation(session: SessionState.Ready, onLogOut: () -> Unit) {
+private fun LoggedInNavigation(
+    session: SessionState.Ready,
+    tappedReminder: ReminderKind?,
+    onReminderOpened: () -> Unit,
+    onLogOut: () -> Unit,
+) {
     val navController = rememberNavController()
+    val openReminders = { navController.navigate(REMINDERS) { launchSingleTop = true } }
+    var opensWeighIn by remember { mutableStateOf(false) }
     NavHost(navController = navController, startDestination = HOME) {
+        composable(REMINDERS) {
+            RemindersScreen(onBack = { navController.popBackStack(REMINDERS, inclusive = true) })
+        }
         composable(HOME) {
             HomeScreen(
                 email = session.user.email,
                 profile = session.profile,
                 onEditProfile = { navController.navigate(EDIT_PROFILE) { launchSingleTop = true } },
+                onOpenReminders = openReminders,
                 onLogOut = onLogOut,
                 cards = {
                     CaloriesSection(
@@ -81,6 +105,13 @@ private fun LoggedInNavigation(session: SessionState.Ready, onLogOut: () -> Unit
                         onOpenDiary = { navController.navigate(FOOD_DIARY) { launchSingleTop = true } },
                     )
                     GymSection(onOpen = { navController.navigate(GYM) { launchSingleTop = true } })
+                    WeightSection(
+                        profile = session.profile,
+                        opensDialog = opensWeighIn,
+                        onDialogOpened = { opensWeighIn = false },
+                        onOpenReminders = openReminders,
+                        onEditProfile = { navController.navigate(EDIT_PROFILE) { launchSingleTop = true } },
+                    )
                     HabitsSection(
                         onOpenHabits = { navController.navigate(HABITS) { launchSingleTop = true } },
                     )
@@ -105,6 +136,21 @@ private fun LoggedInNavigation(session: SessionState.Ready, onLogOut: () -> Unit
                 onSaved = goHome,
             )
         }
+    }
+    // After the NavHost, so there is something to navigate in.
+    LaunchedEffect(tappedReminder) {
+        val kind = tappedReminder ?: return@LaunchedEffect
+        val meal = kind.meal
+        when {
+            meal != null -> navController.openFoodSearch(LocalDate.now(), meal)
+            kind == ReminderKind.Workout -> navController.navigate(GYM) { launchSingleTop = true }
+            kind == ReminderKind.Habits -> navController.navigate(HABITS) { launchSingleTop = true }
+            else -> {
+                navController.popBackStack(HOME, inclusive = false)
+                opensWeighIn = kind == ReminderKind.Weight
+            }
+        }
+        onReminderOpened()
     }
 }
 

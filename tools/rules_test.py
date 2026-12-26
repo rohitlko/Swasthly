@@ -131,4 +131,6 @@ t('gym day bad id',write('alice',dict(day='today',name='',exercises=[]),a,path='
 t('gym days list',req('GET',B+'/users/alice/gymDays',a),True); t('gym days stranger list',req('GET',B+'/users/alice/gymDays',tok('bob')),False)
 doc('gym plan','users/alice/settings/gym',dict(plans=[{'from':'2026-12-26','days':{'1':'w1'}}]),{'empty':dict(plans=[])},{'101 plans':dict(plans=[{'from':'2026-12-26'}]*101),'text plans':dict(plans='x')},False)
 doc('calorie settings','users/alice/settings/calories',dict(addsBurnt=True),{'off':dict(addsBurnt=False)},{'text':dict(addsBurnt='yes'),'missing':dict(addsBurnt=None)},False)
+doc('weigh-in','users/alice/weights/2026-12-26',dict(day='2026-12-26',weightKg=72.4),{'heavier':dict(weightKg=90)},{'too light':dict(weightKg=29.9),'too heavy':dict(weightKg=300.1),'text':dict(weightKg='72'),'other date':dict(day='2026-12-27')},True)
+t('weigh-in list',req('GET',B+'/users/alice/weights',a),True); t('weigh-in stranger list',req('GET',B+'/users/alice/weights',tok('bob')),False)
 print('problems:',bad); sys.exit(bad>0)

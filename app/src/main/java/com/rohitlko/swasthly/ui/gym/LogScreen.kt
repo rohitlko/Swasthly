@@ -12,16 +12,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,9 +35,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -55,7 +49,7 @@ import com.rohitlko.swasthly.domain.bestSet
 import com.rohitlko.swasthly.domain.nextSet
 import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.components.AppCard
-import com.rohitlko.swasthly.ui.profile.formatNumber
+import com.rohitlko.swasthly.ui.components.Stepper
 import com.rohitlko.swasthly.ui.profile.parseNumber
 import com.rohitlko.swasthly.ui.profile.poundsToKg
 import com.rohitlko.swasthly.ui.profile.showWeight
@@ -88,7 +82,8 @@ fun LogScreen(
         onLog = { viewModel.logSet(date, exerciseKey, it) },
         onChange = { index, set -> viewModel.changeSet(date, exerciseKey, index, set) },
         onAddRest = viewModel::addRest,
-        onEndRest = viewModel::endRest,
+        onSkipRest = viewModel::skipRest,
+        onRestOver = viewModel::finishRest,
         onOpenExercise = { onOpenExercise(exerciseKey) },
         onNext = { onNext(date, it) },
         onBack = onBack,
@@ -107,7 +102,8 @@ fun LogContent(
     /** Null removes the set. */
     onChange: (index: Int, LoggedSet?) -> Unit,
     onAddRest: (seconds: Int) -> Unit,
-    onEndRest: () -> Unit,
+    onSkipRest: () -> Unit,
+    onRestOver: () -> Unit,
     onOpenExercise: () -> Unit,
     onNext: (key: String) -> Unit,
     onBack: () -> Unit,
@@ -120,7 +116,7 @@ fun LogContent(
         title = stringResource(R.string.gym_log_title),
         onBack = onBack,
         actions = { TextButton(onOpenExercise) { Text(stringResource(R.string.gym_how_to)) } },
-        bottomBar = { RestBar(state.rest, onAddRest, onEndRest) },
+        bottomBar = { RestBar(state.rest, onAddRest, onSkipRest, onRestOver) },
     ) { padding ->
         Column(
             modifier = Modifier
@@ -335,36 +331,6 @@ private fun SetFields(exercise: DayExercise, input: SetInput, units: Units, onCh
         lowest = 0.0,
         onChange = { onChange(input.copy(weight = it)) },
     )
-}
-
-/** A number with big buttons, for use in the middle of a workout. */
-@Composable
-private fun Stepper(label: String, value: String, step: Double, lowest: Double, onChange: (String) -> Unit) {
-    fun change(by: Double) {
-        val next = ((parseNumber(value) ?: 0.0) + by).coerceIn(lowest, 9_999.0)
-        onChange(if (next == 0.0) "" else formatNumber(next))
-    }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        FilledTonalIconButton({ change(-step) }, Modifier.size(56.dp)) {
-            Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.gym_less, label))
-        }
-        OutlinedTextField(
-            value = value,
-            onValueChange = { onChange(it.take(6)) },
-            label = { Text(label) },
-            singleLine = true,
-            textStyle = MaterialTheme.typography.headlineSmall.copy(textAlign = TextAlign.Center),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-            modifier = Modifier.weight(1f),
-        )
-        FilledTonalIconButton({ change(step) }, Modifier.size(56.dp)) {
-            Icon(painterResource(R.drawable.ic_add), stringResource(R.string.gym_more, label))
-        }
-    }
 }
 
 @Composable

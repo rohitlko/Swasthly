@@ -22,6 +22,7 @@ import com.rohitlko.swasthly.domain.planFor
 import com.rohitlko.swasthly.domain.withSet
 import com.rohitlko.swasthly.domain.withSetChanged
 import com.rohitlko.swasthly.domain.workoutCalories
+import com.rohitlko.swasthly.reminders.RestAlert
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -80,6 +81,7 @@ class GymViewModel @Inject constructor(
     private val gymRepository: GymRepository,
     private val library: ExerciseLibrary,
     private val profileRepository: ProfileRepository,
+    private val restAlert: RestAlert,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -178,6 +180,7 @@ class GymViewModel @Inject constructor(
         } else {
             null
         }
+        restAlert.set(rest.value?.endsAtMillis)
     }
 
     /** Null removes the set. */
@@ -199,9 +202,18 @@ class GymViewModel @Inject constructor(
         return date == now.toLocalDate() || date == now.minusHours(4).toLocalDate()
     }
 
-    fun addRest(seconds: Int) = rest.update { it?.copy(it.endsAtMillis + seconds * 1000L, it.seconds + seconds) }
+    fun addRest(seconds: Int) {
+        rest.update { it?.copy(it.endsAtMillis + seconds * 1000L, it.seconds + seconds) }
+        restAlert.set(rest.value?.endsAtMillis)
+    }
 
-    fun endRest() {
+    fun skipRest() {
+        rest.value = null
+        restAlert.set(null)
+    }
+
+    /** The time is up. The signal comes from [RestAlert], also with the phone locked. */
+    fun finishRest() {
         rest.value = null
     }
 

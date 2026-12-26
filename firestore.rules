@@ -184,6 +184,14 @@ service cloud.firestore {
         && s.updatedAt == request.time;
     }
 
+    function isWeighIn(w, day) {
+      return w.keys().hasAll(['day', 'weightKg', 'updatedAt'])
+        && w.keys().hasOnly(['day', 'weightKg', 'updatedAt'])
+        && day.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$') && w.day == day
+        && isWeight(w.weightKg)
+        && w.updatedAt == request.time;
+    }
+
     function isCalorieSettings(s) {
       return s.keys().hasAll(['addsBurnt', 'updatedAt']) && s.keys().hasOnly(['addsBurnt', 'updatedAt'])
         && s.addsBurnt is bool
@@ -247,6 +255,11 @@ service cloud.firestore {
       match /gymDays/{day} {
         allow read, delete: if isOwner(userId);
         allow create, update: if isOwner(userId) && isGymDay(request.resource.data, day);
+      }
+
+      match /weights/{day} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isWeighIn(request.resource.data, day);
       }
 
       match /exercises/{exerciseId} {

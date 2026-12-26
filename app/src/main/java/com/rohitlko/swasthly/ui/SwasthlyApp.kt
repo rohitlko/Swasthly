@@ -16,6 +16,7 @@ import com.rohitlko.swasthly.ui.auth.VerifyEmailScreen
 import com.rohitlko.swasthly.ui.home.HomeScreen
 import com.rohitlko.swasthly.ui.profile.ProfileFormScreen
 import com.rohitlko.swasthly.ui.profile.ProfileFormViewModel
+import com.rohitlko.swasthly.ui.water.WaterSection
 
 private const val LOGIN = "login"
 private const val SIGN_UP = "signup"
@@ -58,6 +59,7 @@ private fun LoggedInNavigation(session: SessionState.Ready, onLogOut: () -> Unit
                 profile = session.profile,
                 onEditProfile = { navController.navigate(EDIT_PROFILE) { launchSingleTop = true } },
                 onLogOut = onLogOut,
+                water = { WaterSection(session.profile) },
             )
         }
         composable(EDIT_PROFILE) {

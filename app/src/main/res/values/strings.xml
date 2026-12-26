@@ -121,6 +121,29 @@
     <string name="calories_limit_slower_lb">We don\'t suggest less than %1$,d calories a day, so expect to lose about %2$s lb a week.</string>
     <string name="calories_limit_no_loss">We don\'t suggest less than %1$,d calories a day. You may not lose weight at this level, so talk to a doctor about what\'s right for you.</string>
 
+    <string name="water_title">Water today</string>
+    <string name="water_progress_ml">%1$,d of %2$,d ml</string>
+    <string name="water_progress_oz">%1$,d of %2$,d fl oz</string>
+    <string name="water_amount_ml">%1$,d ml</string>
+    <string name="water_amount_oz">%1$,d fl oz</string>
+    <string name="water_add_ml">+%1$d ml</string>
+    <string name="water_add_oz">+%1$d fl oz</string>
+    <string name="water_other">Other amount</string>
+    <string name="water_undo">Undo</string>
+    <string name="water_change_goal">Change goal</string>
+    <string name="water_reached">You\'ve reached your goal for today.</string>
+    <string name="water_add_title">Add a drink</string>
+    <string name="water_add_button">Add</string>
+    <string name="water_label_ml">Amount (ml)</string>
+    <string name="water_label_oz">Amount (fl oz)</string>
+    <string name="water_goal_title">Daily water goal</string>
+    <string name="water_goal_note">The suggested goal is based on your weight and is only a guide. If you have heart or kidney problems, follow your doctor\'s advice.</string>
+    <string name="water_goal_suggested">Use suggested: %1$s</string>
+    <string name="water_error_range">Enter an amount between %1$s and %2$s</string>
+    <string name="water_error_save">Couldn\'t save that. Please try again.</string>
+    <string name="water_error_too_much">That\'s more than you can log in one day.</string>
+    <string name="water_error_load">Couldn\'t load your water. Please try again later.</string>
+
     <string name="home_hello">Hello!</string>
     <string name="home_hello_name">Hello, %1$s!</string>
     <string name="home_goal">Goal: %1$s</string>

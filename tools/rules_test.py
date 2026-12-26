@@ -13,9 +13,12 @@ def req(m,u,t,b=None):
     try: urllib.request.urlopen(urllib.request.Request(u,method=m,headers=h,data=json.dumps(b).encode() if b else None),timeout=15); return 200
     except urllib.error.HTTPError as e: return e.code
 def val(v): return {"stringValue":v} if isinstance(v,str) else {"doubleValue":v} if isinstance(v,float) else {"integerValue":str(v)}
-def write(uid,p,t,time=True,path=None):
+def write(uid,p,t,time=True,path=None,add=None):
     w={"update":{"name":f"projects/demo-swasthly/databases/(default)/documents/{path or 'users/'+uid}","fields":{k:val(v) for k,v in p.items()}}}
     if time: w["updateTransforms"]=[{"fieldPath":"updatedAt","setToServerValue":"REQUEST_TIME"}]
+    if add: # like FieldValue.increment with merge
+        w["updateMask"]={"fieldPaths":[]}
+        w["updateTransforms"].append({"fieldPath":"totalMl","increment":{"integerValue":str(add)}})
     return req('POST',B+':commit',t,{"writes":[w]})
 G=dict(firstName="Asha",birthDate="1990-05-31",sex="female",heightCm=165.0,weightKg=70.0,activityLevel="light",goal="lose",targetWeightKg=62.0,weeklyPaceKg=0.5,units="metric")
 def but(**k):
@@ -46,4 +49,21 @@ for n,p in {'extra field':but(admin='yes'),'missing height':but(heightCm=None),'
  'lose but target higher':but(targetWeightKg=80.0),'gain but target lower':but(goal='gain'),'maintain with target':but(goal='maintain'),'long name':but(firstName='a'*51),'empty name':but(firstName=''),
  'bad date':but(birthDate='soon'),'impossible date':but(birthDate='1990-13-45')}.items(): t(n,W(p),False)
 t('no server time',write('alice',G,a,time=False),False)
+D='users/alice/water/2026-12-25'
+water=lambda p,path=D,who=a,**k:write('alice',p,who,path=path,**k)
+t('water create',water({'totalMl':250}),True); t('water add',water({},add=500),True); t('water undo',water({},add=-500),True)
+t('water first drink of a day',water({},'users/alice/water/2026-12-26',add=250),True)
+t('water read',req('GET',B+'/'+D,a),True); t('water stranger read',req('GET',B+'/'+D,tok('bob')),False)
+t('water stranger write',water({'totalMl':250},who=tok('bob')),False)
+t('water unverified write',water({'totalMl':250},who=tok('alice',False)),False)
+t('water logged-out read',req('GET',B+'/'+D,None),False)
+t('water below zero',water({},add=-5000),False); t('water above limit',water({},add=9999),False)
+t('water text',water({'totalMl':'250'}),False); t('water fraction',water({'totalMl':2.5}),False)
+t('water extra field',water({'totalMl':250,'x':1}),False); t('water bad day',water({'totalMl':250},'users/alice/water/today'),False)
+t('water no server time',water({'totalMl':250},time=False),False); t('water delete',req('DELETE',B+'/'+D,a),False)
+O='users/alice/settings/water'
+t('goal set',water({'goalMl':2500},O),True); t('goal back to suggested',water({},O),True); t('goal read',req('GET',B+'/'+O,a),True)
+t('goal stranger read',req('GET',B+'/'+O,tok('bob')),False); t('goal stranger write',water({'goalMl':2500},O,tok('bob')),False)
+t('goal too low',water({'goalMl':499},O),False); t('goal too high',water({'goalMl':5001},O),False)
+t('other settings',water({'goalMl':2500},'users/alice/settings/other'),False)
 print('problems:',bad); sys.exit(bad>0)

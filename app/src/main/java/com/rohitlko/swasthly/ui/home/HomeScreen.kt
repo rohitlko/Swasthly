@@ -36,7 +36,13 @@ import com.rohitlko.swasthly.ui.theme.SwasthlyTheme
 import java.time.LocalDate
 
 @Composable
-fun HomeScreen(email: String, profile: Profile, onEditProfile: () -> Unit, onLogOut: () -> Unit) {
+fun HomeScreen(
+    email: String,
+    profile: Profile,
+    onEditProfile: () -> Unit,
+    onLogOut: () -> Unit,
+    water: @Composable () -> Unit = {},
+) {
     // Checked again whenever the app is opened, so a birthday updates the target.
     var today by remember { mutableStateOf(LocalDate.now()) }
     LifecycleResumeEffect(Unit) {
@@ -62,6 +68,7 @@ fun HomeScreen(email: String, profile: Profile, onEditProfile: () -> Unit, onLog
                 textAlign = TextAlign.Center,
             )
             CalorieTargetCard(plan, profile.goal, profile.units)
+            water()
             Text(
                 text = stringResource(R.string.home_goal, stringResource(profile.goal.text())),
                 style = MaterialTheme.typography.titleMedium,

@@ -77,7 +77,10 @@ fun WaterCard(
             if (total != null) known[0] = total
             val shownMl = known[0]
             val isReached = shownMl >= goalMl
-            WaterGlass(shownMl, goalMl, units, isLoading = total == null, waterProgressText(shownMl, goalMl, units))
+            WaterGlass(
+                shownMl, goalMl, units, isLoading = total == null, waterProgressText(shownMl, goalMl, units),
+                onClick = { dialog = WaterDialog.Total },
+            )
             AnimatedVisibility(isReached) {
                 val text = if (state.shown.isToday) R.string.water_reached else R.string.water_reached_day
                 Tag(stringResource(text), isAccent = true)
@@ -101,9 +104,6 @@ fun WaterCard(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                 TextButton(onClick = onUndo, enabled = state.canUndo) {
                     Text(stringResource(R.string.water_undo))
-                }
-                TextButton(onClick = { dialog = WaterDialog.Total }) {
-                    Text(stringResource(R.string.water_correct))
                 }
                 TextButton(onClick = { dialog = WaterDialog.Goal }) {
                     Text(stringResource(R.string.water_change_goal))

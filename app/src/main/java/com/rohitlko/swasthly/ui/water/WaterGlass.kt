@@ -9,12 +9,14 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -27,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
@@ -37,6 +40,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -58,7 +62,7 @@ import kotlin.math.sin
 /** How long the water keeps moving after a change. After that nothing is drawn again, which saves battery. */
 private const val WAVE_MS = 3_600
 
-/** A round glass that fills up to the goal, with the numbers inside. */
+/** A round glass that fills up to the goal, with the numbers inside. Tapping it corrects the total. */
 @Composable
 internal fun WaterGlass(
     totalMl: Int,
@@ -68,8 +72,10 @@ internal fun WaterGlass(
     isLoading: Boolean,
     /** What a screen reader says. */
     description: String,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val change = stringResource(R.string.water_correct)
     val colors = MaterialTheme.colorScheme
     val isReached = totalMl >= goalMl
     // Filled from empty when the page opens.
@@ -92,7 +98,16 @@ internal fun WaterGlass(
     Box(
         modifier
             .size(232.dp)
-            .clearAndSetSemantics { if (!isLoading) text = AnnotatedString(description) },
+            .clearAndSetSemantics {
+                if (isLoading) return@clearAndSetSemantics
+                text = AnnotatedString(description)
+                onClick(change) {
+                    onClick()
+                    true
+                }
+            }
+            .clip(CircleShape)
+            .clickable(enabled = !isLoading, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.matchParentSize()) {

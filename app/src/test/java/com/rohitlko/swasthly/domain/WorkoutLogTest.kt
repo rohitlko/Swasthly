@@ -34,6 +34,18 @@ class WorkoutLogTest {
     }
 
     @Test
+    fun `the totals only count what was done`() {
+        // 10 × 40 twice, and push-ups without a weight.
+        val done = bench.copy(sets = listOf(LoggedSet(10, null, 40.0), LoggedSet(10, null, 40.0), LoggedSet(12, null)))
+        assertEquals(800.0, liftedKg(listOf(done, run.copy(isDone = true))), 0.0)
+        fun plan(minutes: Int?, vararg exercises: DayExercise) = DayPlan(today, "w", "Chest", exercises.toList(), true, minutes)
+        val totals = listOf(plan(45, done, curl), plan(null, bench, curl), plan(null)).totals()
+        assertEquals(GymTotals(1, 45, 800.0), totals)
+        assertEquals(curl, plan(null, done.copy(isDone = true), curl).nextExercise)
+        assertNull(plan(null, done.copy(isDone = true)).nextExercise)
+    }
+
+    @Test
     fun `a set can't be added without end`() {
         val full = (1..60).fold(bench) { day, _ -> day.withSet(LoggedSet(1, null)) }
         assertEquals(MAX_LOGGED_SETS, full.sets.size)

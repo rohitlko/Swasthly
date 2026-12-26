@@ -2,9 +2,11 @@ package com.rohitlko.swasthly.ui.home
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import com.rohitlko.swasthly.ui.theme.DarkBody
 import com.rohitlko.swasthly.ui.theme.DarkColors
 import com.rohitlko.swasthly.ui.theme.DarkHero
 import com.rohitlko.swasthly.ui.theme.DarkTiles
+import com.rohitlko.swasthly.ui.theme.LightBody
 import com.rohitlko.swasthly.ui.theme.LightColors
 import com.rohitlko.swasthly.ui.theme.LightHero
 import com.rohitlko.swasthly.ui.theme.LightTiles
@@ -17,6 +19,13 @@ class HomeColorTest {
         val (dark, light) = listOf(one.luminance(), other.luminance()).sorted()
         val contrast = (light + 0.05f) / (dark + 0.05f)
         assertTrue("$what: $contrast", contrast >= 4.5f)
+    }
+
+    @Test
+    fun `names of body parts are easy to read`() {
+        for (body in listOf(LightBody, DarkBody)) with(body) {
+            listOf(chest, back, shoulders, arms, core, legs, other).forEach { check("$it", it.content, it.background) }
+        }
     }
 
     @Test

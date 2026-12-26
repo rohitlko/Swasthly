@@ -105,6 +105,37 @@ internal val DarkTiles = HomeTileColors(
     weight = TileColors(Color(0xFF153428), Color(0xFF8ADDB7)),
 )
 
+/** Body parts in groups, because thirteen colours couldn't be told apart. The name is always next to the colour. */
+internal data class BodyColors(
+    val chest: TileColors,
+    val back: TileColors,
+    val shoulders: TileColors,
+    val arms: TileColors,
+    val core: TileColors,
+    val legs: TileColors,
+    /** Cardio, stretching and the whole body. */
+    val other: TileColors,
+)
+
+internal val LightBody = BodyColors(
+    chest = LightTiles.water,
+    back = LightTiles.habits,
+    shoulders = LightTiles.workout,
+    arms = TileColors(Color(0xFFFBE0EC), Color(0xFF9C2560)),
+    core = TileColors(Color(0xFFE9EDC9), Color(0xFF4F5D12)),
+    legs = LightTiles.weight,
+    other = TileColors(Color(0xFFCDEBEC), Color(0xFF00585C)),
+)
+internal val DarkBody = BodyColors(
+    chest = DarkTiles.water,
+    back = DarkTiles.habits,
+    shoulders = DarkTiles.workout,
+    arms = TileColors(Color(0xFF40202F), Color(0xFFF6AECB)),
+    core = TileColors(Color(0xFF2C3115), Color(0xFFCCD98A)),
+    legs = DarkTiles.weight,
+    other = TileColors(Color(0xFF153738), Color(0xFF8CDCE0)),
+)
+
 /** The theme is dark when its background is. */
 @Composable
 internal fun isDarkTheme(): Boolean = MaterialTheme.colorScheme.background.luminance() < 0.5f

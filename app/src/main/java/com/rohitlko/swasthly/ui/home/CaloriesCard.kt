@@ -1,10 +1,6 @@
 package com.rohitlko.swasthly.ui.home
 
 import androidx.annotation.StringRes
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +10,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,7 +32,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,12 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -78,7 +67,9 @@ import com.rohitlko.swasthly.domain.calculateCaloriePlan
 import com.rohitlko.swasthly.domain.macroShares
 import com.rohitlko.swasthly.domain.total
 import com.rohitlko.swasthly.ui.auth.FormError
+import com.rohitlko.swasthly.ui.components.HeroRing
 import com.rohitlko.swasthly.ui.components.countingTo
+import com.rohitlko.swasthly.ui.components.heroBrush
 import com.rohitlko.swasthly.ui.food.DiaryState
 import com.rohitlko.swasthly.ui.food.DiaryViewModel
 import com.rohitlko.swasthly.ui.food.ShareBar
@@ -86,9 +77,6 @@ import com.rohitlko.swasthly.ui.food.macroColors
 import com.rohitlko.swasthly.ui.gym.GymState
 import com.rohitlko.swasthly.ui.gym.GymViewModel
 import com.rohitlko.swasthly.ui.profile.texts
-import com.rohitlko.swasthly.ui.theme.DarkHero
-import com.rohitlko.swasthly.ui.theme.HeroMint
-import com.rohitlko.swasthly.ui.theme.LightHero
 import com.rohitlko.swasthly.ui.theme.isDarkTheme
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
@@ -169,13 +157,12 @@ fun CaloriesCard(
     onOpenNutrition: () -> Unit,
 ) {
     var dialog by rememberSaveable { mutableStateOf<CaloriesDialog?>(null) }
-    val hero = if (isDarkTheme()) DarkHero else LightHero
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(28.dp))
-                .background(Brush.linearGradient(listOf(hero.top, hero.bottom))),
+                .background(heroBrush()),
         ) {
             val calories = today.calories
             if (calories == null || today.eaten == null) {
@@ -236,29 +223,13 @@ fun CaloriesCard(
 /** Fills up with what was eaten. Eating more than the target isn't shown as something bad. */
 @Composable
 private fun Ring(calories: CaloriesLeft, size: Dp, onClick: () -> Unit) {
-    // Fills up when the screen opens, and moves on when food is added.
-    val filled = remember { Animatable(0f) }
-    LaunchedEffect(calories.progress) { filled.animateTo(calories.progress, tween(1_100, easing = FastOutSlowInEasing)) }
-    Box(
+    HeroRing(
+        calories.progress,
         Modifier
             .size(size)
             .clip(CircleShape)
             .clickable(onClickLabel = stringResource(R.string.nutrition_all), onClick = onClick),
-        contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.matchParentSize()) {
-            val line = 14.dp.toPx()
-            val corner = Offset(line / 2, line / 2)
-            val area = Size(this.size.width - line, this.size.height - line)
-            drawArc(Color.White.copy(alpha = 0.18f), 0f, 360f, false, corner, area, style = Stroke(line))
-            // A round end would show a dot even when nothing was eaten.
-            if (filled.value > 0) {
-                drawArc(
-                    Brush.verticalGradient(listOf(Color.White, HeroMint)), -90f, 360 * filled.value, false, corner, area,
-                    style = Stroke(line, cap = StrokeCap.Round),
-                )
-            }
-        }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 stringResource(R.string.calories_number, countingTo(calories.eaten, startsAtZero = true)),

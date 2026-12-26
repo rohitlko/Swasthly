@@ -96,6 +96,23 @@ fun workoutCalories(
     }.roundToInt()
 }
 
+/** Repetitions times weight, all added up. Sets without a weight, such as push-ups, don't count. */
+fun liftedKg(exercises: List<DayExercise>): Double =
+    exercises.sumOf { day -> day.sets.sumOf { (it.reps ?: 0) * (it.weightKg ?: 0.0) } }
+
+/** What was done in a week or a month. */
+data class GymTotals(val workouts: Int, val minutes: Int, val liftedKg: Double)
+
+/** Only counts workouts in which something was done. */
+fun Collection<DayPlan>.totals(): GymTotals {
+    val done = filter { it.isStarted }
+    return GymTotals(
+        workouts = done.size,
+        minutes = done.sumOf { it.shownMinutes ?: 0 },
+        liftedKg = done.sumOf { liftedKg(it.exercises) },
+    )
+}
+
 /** One day's sets of an exercise. */
 data class Session(val date: LocalDate, val sets: List<LoggedSet>)
 

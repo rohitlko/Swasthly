@@ -101,9 +101,14 @@ class GymScreensTest {
     fun exercisesCanBeTicked() {
         showGym()
         compose.onNodeWithText("0 of 2 exercises done").assertIsDisplayed()
+        compose.onNodeWithText("Start workout").performClick()
+        assertEquals(bench.key, logged)
         compose.onNodeWithContentDescription("Done: Bench Press").performScrollTo().assertIsOff().performClick()
         compose.onNodeWithContentDescription("Done: Bench Press").assertIsOn()
         compose.onNodeWithText("1 of 2 exercises done").assertExists()
+        // Goes on with the first one that's left.
+        compose.onNodeWithText("Continue workout").performScrollTo().performClick()
+        assertEquals(curl.key, logged)
         compose.onNodeWithContentDescription("Done: Barbell Curl").performScrollTo().performClick()
         compose.onNodeWithText("Workout complete. Well done!").assertExists()
     }
@@ -126,6 +131,7 @@ class GymScreensTest {
         view = GymView.Week
         showGym()
         compose.onNodeWithText("28 Dec – 3 Jan").assertIsDisplayed()
+        compose.onNodeWithText("kg lifted").assertIsDisplayed()
         compose.onNodeWithText("Chest and biceps").performClick()
         assertEquals(GymView.Day, view)
     }
@@ -140,16 +146,25 @@ class GymScreensTest {
     }
 
     @Test
+    fun aRestDayLooksForwardToTheNextWorkout() {
+        gym = gymState(plan.copy(exercises = emptyList()), plan.copy(date = today.plusDays(2)))
+        showGym()
+        compose.onNodeWithText("Rest day").assertIsDisplayed()
+        compose.onNodeWithText("Next: Chest and biceps on Wednesday").assertIsDisplayed()
+    }
+
+    @Test
     fun loggedSetsAndNumbersAreShown() {
         val sets = List(3) { LoggedSet(10, null, 40.0) }
         val exercises = listOf(DayExercise(workout.exercises[0], true, sets), DayExercise(workout.exercises[1], sets = listOf(sets[0], sets[0].copy(reps = 8))))
         gym = gymState(plan.copy(exercises = exercises, minutes = 45, calories = 210))
         showGym()
-        compose.onNodeWithText("45 min · about 210 calories burnt").assertIsDisplayed()
+        // 3 × 10 × 40 and (10 + 8) × 40.
+        listOf("45", "minutes", "210", "calories burnt", "1,920", "kg lifted").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
         compose.onNodeWithText("3 × 10 reps at 40 kg").performScrollTo().performClick()
         assertEquals(bench.key, logged)
         compose.onNodeWithText("10, 8 reps at 40 kg").assertExists()
-        compose.onNodeWithText("Change time").performScrollTo().performClick()
+        compose.onNodeWithText("minutes").performScrollTo().performClick()
         compose.onNode(hasSetTextAction() and hasText("Minutes")).performTextReplacement("601")
         compose.onNodeWithText("OK").performClick()
         compose.onNodeWithText("Enter 1 to 600 minutes").assertExists()

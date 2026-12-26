@@ -121,6 +121,9 @@ data class DayPlan(
     val calories: Int? = null,
 ) {
     val isRest: Boolean get() = exercises.isEmpty()
+    /** The user's own correction, or else measured. Null if nothing was done yet. */
+    val shownMinutes: Int? get() = minutes ?: workoutMinutes(exercises)
+    val nextExercise: DayExercise? get() = exercises.firstOrNull { !it.isDone }
     val doneCount: Int get() = exercises.count { it.isDone }
     val isStarted: Boolean get() = exercises.any { it.isStarted }
     val isComplete: Boolean get() = !isRest && doneCount == exercises.size

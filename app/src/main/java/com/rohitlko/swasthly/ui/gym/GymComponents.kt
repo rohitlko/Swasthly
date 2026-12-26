@@ -1,22 +1,26 @@
 package com.rohitlko.swasthly.ui.gym
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.rohitlko.swasthly.R
@@ -26,9 +30,16 @@ import com.rohitlko.swasthly.domain.Equipment
 import com.rohitlko.swasthly.domain.LoggedSet
 import com.rohitlko.swasthly.domain.PlannedExercise
 import com.rohitlko.swasthly.ui.auth.FormError
-import com.rohitlko.swasthly.ui.components.Tag
 import com.rohitlko.swasthly.ui.profile.formatNumber
+import com.rohitlko.swasthly.ui.profile.kgToPounds
 import com.rohitlko.swasthly.ui.profile.showWeight
+import com.rohitlko.swasthly.ui.theme.DarkBody
+import com.rohitlko.swasthly.ui.theme.LightBody
+import com.rohitlko.swasthly.ui.theme.TileColors
+import com.rohitlko.swasthly.ui.theme.isDarkTheme
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlin.math.roundToInt
 
 @Composable
 internal fun SectionTitle(@StringRes text: Int, modifier: Modifier = Modifier) {
@@ -42,7 +53,7 @@ internal fun SectionTitle(@StringRes text: Int, modifier: Modifier = Modifier) {
     )
 }
 
-/** Small labels such as "Chest" and "Biceps". */
+/** Small labels such as "Chest" and "Biceps", each in the colour of its group. */
 @Composable
 internal fun BodyPartTags(bodyParts: List<BodyPart>, modifier: Modifier = Modifier) {
     FlowRow(
@@ -50,9 +61,58 @@ internal fun BodyPartTags(bodyParts: List<BodyPart>, modifier: Modifier = Modifi
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        bodyParts.forEach { Tag(stringResource(it.text())) }
+        bodyParts.forEach { part ->
+            val colors = part.group().colors()
+            Text(
+                stringResource(part.text()),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.content,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(colors.background)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+        }
     }
 }
+
+/** Parts that share a colour. */
+internal enum class BodyGroup(@param:StringRes val text: Int) {
+    Chest(R.string.body_chest),
+    Back(R.string.body_back),
+    Shoulders(R.string.body_shoulders),
+    Arms(R.string.body_arms),
+    Core(R.string.body_core),
+    Legs(R.string.body_legs),
+    Other(R.string.body_other),
+}
+
+internal fun BodyPart.group(): BodyGroup = when (this) {
+    BodyPart.Chest -> BodyGroup.Chest
+    BodyPart.Back -> BodyGroup.Back
+    BodyPart.Shoulders -> BodyGroup.Shoulders
+    BodyPart.Biceps, BodyPart.Triceps, BodyPart.Forearms -> BodyGroup.Arms
+    BodyPart.Core -> BodyGroup.Core
+    BodyPart.Legs, BodyPart.Glutes, BodyPart.Calves -> BodyGroup.Legs
+    BodyPart.FullBody, BodyPart.Cardio, BodyPart.Stretching -> BodyGroup.Other
+}
+
+@Composable
+internal fun BodyGroup.colors(): TileColors {
+    val body = if (isDarkTheme()) DarkBody else LightBody
+    return when (this) {
+        BodyGroup.Chest -> body.chest
+        BodyGroup.Back -> body.back
+        BodyGroup.Shoulders -> body.shoulders
+        BodyGroup.Arms -> body.arms
+        BodyGroup.Core -> body.core
+        BodyGroup.Legs -> body.legs
+        BodyGroup.Other -> body.other
+    }
+}
+
+/** Rounded, in the user's unit, without the unit. */
+internal fun liftedNumber(kg: Double, units: Units): Int = (if (units == Units.Metric) kg else kgToPounds(kg)).roundToInt()
 
 @Composable
 internal fun GymNotShown(isLoading: Boolean) {
@@ -96,6 +156,17 @@ internal fun LoggedSet.text(units: Units): String {
     val amount = seconds?.let { timeText(it) } ?: pluralStringResource(R.plurals.gym_rep_count, reps ?: 0, reps ?: 0)
     val weight = weightKg?.let { "${showWeight(it, units)} ${stringResource(units.weightUnit())}" } ?: return amount
     return stringResource(R.string.gym_at_weight, amount, weight)
+}
+
+/** Short enough for a chip: "10 × 40 kg", "12 reps" or "45 s". */
+@Composable
+internal fun LoggedSet.shortText(units: Units): String {
+    val weight = weightKg?.let { "${showWeight(it, units)} ${stringResource(units.weightUnit())}" }
+    val reps = reps
+    return when {
+        seconds != null || reps == null || weight == null -> text(units)
+        else -> stringResource(R.string.gym_set_short, reps, weight)
+    }
 }
 
 /** For example "3 × 10 reps at 40 kg" or "10, 9, 8 reps at 40 kg". */

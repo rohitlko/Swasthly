@@ -24,7 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -44,10 +43,8 @@ import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.domain.PartOfDay
 import com.rohitlko.swasthly.ui.components.Entering
 import com.rohitlko.swasthly.ui.components.RoundIcon
+import com.rohitlko.swasthly.ui.components.heroBrush
 import com.rohitlko.swasthly.ui.gym.locale
-import com.rohitlko.swasthly.ui.theme.DarkHero
-import com.rohitlko.swasthly.ui.theme.LightHero
-import com.rohitlko.swasthly.ui.theme.isDarkTheme
 import kotlinx.coroutines.flow.first
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -139,12 +136,11 @@ internal fun Initial(firstName: String?, size: Dp) {
         RoundIcon(R.drawable.ic_person, size = size)
         return
     }
-    val hero = if (isDarkTheme()) DarkHero else LightHero
     Box(
         Modifier
             .size(size)
             .clip(CircleShape)
-            .background(Brush.linearGradient(listOf(hero.top, hero.bottom))),
+            .background(heroBrush()),
         contentAlignment = Alignment.Center,
     ) {
         // Fills its circle the same way, also with large text.

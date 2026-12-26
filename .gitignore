@@ -24,3 +24,6 @@ local.properties
 
 # RepDB exercise set: its licence forbids republishing. Run tools/get_exercises.py to download it.
 /app/src/main/assets/exercises/
+
+# Firebase tool: upload cache
+.firebase/

@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -18,12 +19,15 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.rohitlko.swasthly.domain.HabitStreaks
 import com.rohitlko.swasthly.domain.ShownDay
 import com.rohitlko.swasthly.ui.theme.SwasthlyTheme
 import com.rohitlko.swasthly.data.habits.Habit
+import com.rohitlko.swasthly.data.habits.HabitDetails
+import com.rohitlko.swasthly.data.habits.HabitType
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -37,6 +41,7 @@ class HabitsContentTest {
     val compose = createComposeRule()
 
     private var opened = 0
+    private val forms = mutableListOf<String?>()
     private var state by mutableStateOf(
         HabitsState(ShownDay(LocalDate.of(2026, 12, 25)), isLoading = false, habits = emptyList()),
     )
@@ -50,16 +55,36 @@ class HabitsContentTest {
         it.copy(it.habit.copy(doneDates = dates), HabitStreaks(6, 12), isDone = state.shown.day in dates)
     }
 
-    private fun save(id: String?, name: String, weekdays: Set<DayOfWeek>) {
-        if (id != null) return update(id) { it.copy(it.habit.copy(name = name, weekdays = weekdays)) }
-        state = state.copy(
-            habits = state.habits!! +
-                HabitItem(Habit("h1", name, weekdays, emptySet()), HabitStreaks(0, 0), isPlanned = true, isDone = false),
-        )
+    private fun setAmount(id: String, day: LocalDate, amount: Int) = update(id) {
+        val isDone = amount >= it.habit.details.target!!
+        val dates = if (isDone) it.habit.doneDates + day else it.habit.doneDates - day
+        it.copy(it.habit.copy(doneDates = dates, amounts = it.habit.amounts + (day to amount)), isDone = isDone)
     }
 
-    private fun clickInDialog(text: String) =
-        compose.onNode(hasText(text) and hasAnyAncestor(isDialog())).performScrollTo().performClick()
+    private val today get() = state.shown.today
+
+    private fun item(details: HabitDetails, vararg done: LocalDate) = HabitItem(
+        Habit(details.name, details, done.toSet(), createdOn = today.minusMonths(2)),
+        HabitStreaks(1, 3), isPlanned = true, isDone = false,
+    )
+
+    private fun show(vararg habits: HabitItem) {
+        state = state.copy(habits = habits.toList(), streaks = HabitStreaks(current = 4, best = 9))
+        compose.setContent {
+            SwasthlyTheme {
+                HabitsContent(
+                    state = state,
+                    onChoose = { state = state.copy(shown = state.shown.choose(it)) },
+                    onMoveMonth = { state = state.copy(shown = state.shown.moveMonth(it)) },
+                    onSetDone = ::setDone,
+                    onSetAmount = ::setAmount,
+                    onOpenForm = { forms += it },
+                    onDelete = { id -> state = state.copy(habits = state.habits!!.filter { it.id != id }) },
+                    onBack = {},
+                )
+            }
+        }
+    }
 
     private fun clickInDialogButton(text: String) =
         compose.onNode(hasText(text) and hasAnyAncestor(isDialog())).performClick()
@@ -69,42 +94,18 @@ class HabitsContentTest {
         compose.onNodeWithText(item).performClick()
     }
 
-    private fun day(text: String) = compose.onNodeWithContentDescription("Walk: $text")
+    private fun day(text: String, habit: String = "Walk") = compose.onNodeWithContentDescription("$habit: $text")
 
     @Test
-    fun addTickEditAndDelete() {
-        compose.setContent {
-            SwasthlyTheme {
-                HabitsContent(
-                    state = state,
-                    onChoose = {}, onMoveMonth = {},
-                    onSetDone = ::setDone,
-                    onSave = ::save,
-                    onDelete = { id -> state = state.copy(habits = state.habits!!.filter { it.id != id }) },
-                    onBack = {},
-                )
-            }
-        }
-
-        compose.onNodeWithText("Add a habit").performClick()
-        clickInDialogButton("Save")
-        compose.onNodeWithText("Enter a name").assertIsDisplayed()
-        clickInDialog("Meditate")
-        clickInDialog("Every day")
-        clickInDialogButton("Save")
-        compose.onNodeWithText("Choose at least one day").performScrollTo().assertIsDisplayed()
-        clickInDialog("Mon")
-        clickInDialog("Fri")
-        clickInDialogButton("Save")
-
-        compose.onNodeWithText("No streak yet").assertIsDisplayed()
+    fun tickEditAndDelete() {
+        show(item(HabitDetails("Meditate", setOf(DayOfWeek.MONDAY, DayOfWeek.FRIDAY), description = "Ten quiet minutes")))
+        compose.onNodeWithText("Ten quiet minutes").assertIsDisplayed()
         compose.onNodeWithText("Mon, Fri").assertIsOff().performClick().assertIsOn()
         compose.onNodeWithText("🔥 6 days · Best 12").assertIsDisplayed()
 
         openMenu("Edit")
-        clickInDialog("Every day")
-        clickInDialogButton("Save")
-        compose.onNodeWithText("Every day").assertIsDisplayed()
+        compose.onNodeWithText("Add a habit").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(listOf("Meditate", null), forms) }
 
         openMenu("Delete")
         clickInDialogButton("Cancel")
@@ -115,11 +116,41 @@ class HabitsContentTest {
     }
 
     @Test
+    fun amountsAddUpToTheTarget() {
+        show(item(HabitDetails("Walk", DayOfWeek.entries.toSet(), target = 20, unit = "minutes")))
+        val add = compose.onNodeWithContentDescription("Add 5 minutes to Walk")
+        repeat(3) { add.performClick() }
+        compose.onNodeWithText("15 of 20 minutes · Every day").assertIsDisplayed()
+        add.performClick()
+        compose.onNodeWithText("20 of 20 minutes · Every day").assertIsDisplayed()
+
+        // Once reached, the button opens the exact amount.
+        compose.onNodeWithContentDescription("Change the amount of Walk").performClick()
+        compose.onNode(hasSetTextAction()).performTextReplacement("8")
+        clickInDialogButton("Save")
+        compose.onNodeWithText("8 of 20 minutes · Every day").assertIsDisplayed()
+
+        // An older day asks for its amount too.
+        day("Tuesday, 22 December, 0 of 20 minutes").performClick()
+        compose.onNode(hasSetTextAction()).performTextReplacement("30")
+        clickInDialogButton("Save")
+        day("Tuesday, 22 December, 30 of 20 minutes").assertExists()
+        compose.runOnIdle { assertEquals(setOf(today.minusDays(3)), state.habits!!.single().habit.doneDates) }
+    }
+
+    @Test
+    fun aQuitHabitIsTickedWithItsLimit() {
+        show(item(HabitDetails("Coffee", DayOfWeek.entries.toSet(), type = HabitType.Quit, target = 2, unit = "cups")))
+        compose.onNodeWithText("At most 2 cups · Every day").assertIsOff().performClick().assertIsOn()
+        day("Tuesday, 22 December", "Coffee").assertIsOff().performClick().assertIsOn()
+    }
+
+    @Test
     fun homeCardShowsOnlyTodaysHabits() {
         fun habit(id: String, name: String, today: Boolean) =
             HabitItem(Habit(id, name, setOf(DayOfWeek.FRIDAY), emptySet()), HabitStreaks(1, 3), isPlanned = today, isDone = false)
         state = state.copy(habits = listOf(habit("h1", "Walk", true), habit("h2", "Swim", false)))
-        compose.setContent { SwasthlyTheme { HabitsCard(state, onSetDone = ::setDone, onOpenHabits = { opened++ }) } }
+        compose.setContent { SwasthlyTheme { HabitsCard(state, onSetDone = ::setDone, onSetAmount = ::setAmount, onOpenHabits = { opened++ }) } }
 
         compose.onNodeWithText("Swim").assertDoesNotExist()
         compose.onNodeWithText("🔥 1 day · Best 3").assertIsDisplayed()
@@ -133,25 +164,8 @@ class HabitsContentTest {
     }
 
     private fun showWalkAndRead() {
-        val today = state.shown.today
-        fun habit(id: String, name: String, vararg done: LocalDate) = HabitItem(
-            Habit(id, name, DayOfWeek.entries.toSet() - DayOfWeek.SUNDAY, done.toSet(), createdOn = today.minusMonths(2)),
-            HabitStreaks(1, 3), isPlanned = true, isDone = false,
-        )
-        state = state.copy(
-            habits = listOf(habit("h1", "Walk"), habit("h2", "Read", today.minusDays(17))),
-            streaks = HabitStreaks(current = 4, best = 9),
-        )
-        compose.setContent {
-            SwasthlyTheme {
-                HabitsContent(
-                    state = state,
-                    onChoose = { state = state.copy(shown = state.shown.choose(it)) },
-                    onMoveMonth = { state = state.copy(shown = state.shown.moveMonth(it)) },
-                    onSetDone = ::setDone, onSave = ::save, onDelete = {}, onBack = {},
-                )
-            }
-        }
+        val days = DayOfWeek.entries.toSet() - DayOfWeek.SUNDAY
+        show(item(HabitDetails("Walk", days)), item(HabitDetails("Read", days), today.minusDays(17)))
     }
 
     @Test

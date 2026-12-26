@@ -94,6 +94,11 @@ class ProgressTest {
     }
 
     @Test
+    fun `the plus button needs only a few taps`() {
+        assertEquals(listOf(1, 1, 5, 5, 20, 1_000), listOf(1, 12, 20, 90, 250, 10_000).map(::addStep))
+    }
+
+    @Test
     fun `the last open habit completes a day`() {
         val everyDay = DayOfWeek.entries.toSet()
         val walk = Habit("1", "Walk", everyDay, setOf(day(21)), createdOn = day(1))

@@ -5,6 +5,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -110,41 +111,57 @@ internal fun HabitCard(
     habit: HabitItem,
     shown: ShownDay,
     onSetDone: (day: LocalDate, isDone: Boolean) -> Unit,
+    onSetAmount: (day: LocalDate, amount: Int) -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
-) {
+) = HabitTheme(habit.habit.details.color) {
     var isCalendarOpen by rememberSaveable { mutableStateOf(false) }
+    var askedDay by remember { mutableStateOf<LocalDate?>(null) }
+    // An older day of a habit with a target needs a number, not a tick.
+    val onTap = { day: LocalDate ->
+        if (habit.habit.details.isCounted) askedDay = day else onSetDone(day, day !in habit.habit.doneDates)
+    }
     AppCard {
-        Column(Modifier.padding(start = 16.dp, top = 6.dp, end = 4.dp, bottom = 12.dp)) {
+        Column(Modifier.padding(start = 14.dp, top = 6.dp, end = 4.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val days = daysText(habit.weekdays)
-                TickRow(
-                    title = habit.name,
-                    subtitle = if (habit.isPlanned) days else stringResource(R.string.habits_not_planned, days),
-                    isDone = habit.isDone,
-                    enabled = habit.isPlanned,
+                HabitRow(
+                    habit = habit,
+                    day = shown.day,
+                    info = listOfNotNull(
+                        targetText(habit.habit, shown.day),
+                        if (habit.isPlanned) days else stringResource(R.string.habits_not_planned, days),
+                    ).joinToString(" · "),
+                    onSetDone = { onSetDone(shown.day, it) },
+                    onSetAmount = { onSetAmount(shown.day, it) },
                     modifier = Modifier.weight(1f),
-                ) { onSetDone(shown.day, it) }
+                )
+                HabitMenu(habit.name, onEdit, onDelete)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) {
+                    Box(Modifier.pulseWhenGrowing(habit.streaks.current, peak = 1.12f, TransformOrigin(0f, 0.5f))) {
+                        Tag(streakText(habit.streaks), isAccent = habit.streaks.current > 0)
+                    }
+                }
                 IconAction(
                     R.drawable.ic_calendar,
                     stringResource(if (isCalendarOpen) R.string.habits_calendar_hide else R.string.habits_calendar_show, habit.name),
                     { isCalendarOpen = !isCalendarOpen },
                 )
-                HabitMenu(habit.name, onEdit, onDelete)
             }
-            Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.pulseWhenGrowing(habit.streaks.current, peak = 1.12f, TransformOrigin(0f, 0.5f))) {
-                    Tag(streakText(habit.streaks), isAccent = habit.streaks.current > 0)
-                }
-                AnimatedContent(
-                    targetState = isCalendarOpen,
-                    transitionSpec = { fadeIn() togetherWith fadeOut() },
-                    label = "calendar",
-                ) { isOpen ->
-                    if (isOpen) HabitMonth(habit.habit, shown, onSetDone) else HabitWeek(habit.habit, shown, onSetDone)
-                }
+            AnimatedContent(
+                targetState = isCalendarOpen,
+                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                modifier = Modifier.padding(end = 10.dp),
+                label = "calendar",
+            ) { isOpen ->
+                if (isOpen) HabitMonth(habit.habit, shown, onTap) else HabitWeek(habit.habit, shown, onTap)
             }
         }
+    }
+    askedDay?.let { day ->
+        AmountDialog(habit.habit, day, onSetAmount = { onSetAmount(day, it) }, onClose = { askedDay = null })
     }
 }
 
@@ -167,7 +184,7 @@ private fun HabitMenu(name: String, onEdit: () -> Unit, onDelete: () -> Unit) = 
 
 /** Seven days ending on the chosen one. */
 @Composable
-private fun HabitWeek(habit: Habit, shown: ShownDay, onSetDone: (LocalDate, Boolean) -> Unit) = AnimatedContent(
+private fun HabitWeek(habit: Habit, shown: ShownDay, onTap: (LocalDate) -> Unit) = AnimatedContent(
     targetState = shown.day,
     transitionSpec = { slideInTime(isLater = targetState > initialState) },
     label = "week",
@@ -177,7 +194,7 @@ private fun HabitWeek(habit: Habit, shown: ShownDay, onSetDone: (LocalDate, Bool
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .dayToggle(habit, day, shown, onSetDone)
+                    .dayToggle(habit, day, shown, onTap)
                     .padding(vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -188,14 +205,14 @@ private fun HabitWeek(habit: Habit, shown: ShownDay, onSetDone: (LocalDate, Bool
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.clearAndSetSemantics { },
                 )
-                TickMark(habit.statusOf(day, shown.today), Modifier.size(32.dp))
+                TickMark(habit.statusOf(day, shown.today), Modifier.size(32.dp), progress = habit.partOf(day))
             }
         }
     }
 }
 
 @Composable
-private fun HabitMonth(habit: Habit, shown: ShownDay, onSetDone: (LocalDate, Boolean) -> Unit) {
+private fun HabitMonth(habit: Habit, shown: ShownDay, onTap: (LocalDate) -> Unit) {
     // Follows the page's day, but can be browsed on its own.
     var browsed by remember(shown.day, shown.today) { mutableStateOf(shown.choose(shown.day)) }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -203,7 +220,7 @@ private fun HabitMonth(habit: Habit, shown: ShownDay, onSetDone: (LocalDate, Boo
         WeekdayLetters()
         SlidingMonth(browsed.month) { month ->
             MonthGrid(month) { day ->
-                if (YearMonth.from(day) == month) HabitMonthDay(habit, day, shown, onSetDone)
+                if (YearMonth.from(day) == month) HabitMonthDay(habit, day, shown, onTap)
             }
         }
         val statuses = (1..browsed.month.lengthOfMonth()).map { habit.statusOf(browsed.month.atDay(it), shown.today) }
@@ -223,14 +240,14 @@ private fun HabitMonth(habit: Habit, shown: ShownDay, onSetDone: (LocalDate, Boo
 }
 
 @Composable
-private fun HabitMonthDay(habit: Habit, day: LocalDate, shown: ShownDay, onSetDone: (LocalDate, Boolean) -> Unit) {
+private fun HabitMonthDay(habit: Habit, day: LocalDate, shown: ShownDay, onTap: (LocalDate) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val status = habit.statusOf(day, shown.today)
     val isFuture = day > shown.today
     Box(
         Modifier
             .fillMaxSize()
-            .dayToggle(habit, day, shown, onSetDone),
+            .dayToggle(habit, day, shown, onTap),
         contentAlignment = Alignment.Center,
     ) {
         TickMark(
@@ -239,6 +256,7 @@ private fun HabitMonthDay(habit: Habit, day: LocalDate, shown: ShownDay, onSetDo
                 .fillMaxSize()
                 .padding(3.5.dp),
             showsTick = false,
+            progress = habit.partOf(day),
         )
         Text(
             day.dayOfMonth.toString(),
@@ -265,22 +283,27 @@ private fun HabitMonthDay(habit: Habit, day: LocalDate, shown: ShownDay, onSetDo
     }
 }
 
-/** A past day can be ticked right where it is. The day the page shows has a background. */
+private fun Habit.partOf(day: LocalDate): Float =
+    details.target?.takeIf { details.isCounted }?.let { amountOn(day) / it.toFloat() } ?: 0f
+
+/** A past day can be changed right where it is. The day the page shows has a background. */
 @Composable
-private fun Modifier.dayToggle(
-    habit: Habit,
-    day: LocalDate,
-    shown: ShownDay,
-    onSetDone: (LocalDate, Boolean) -> Unit,
-): Modifier {
+private fun Modifier.dayToggle(habit: Habit, day: LocalDate, shown: ShownDay, onTap: (LocalDate) -> Unit): Modifier {
     val haptics = LocalHapticFeedback.current
     val date = day.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", locale()))
     val background = MaterialTheme.colorScheme.secondaryContainer
-    return clip(RoundedCornerShape(12.dp))
+    val isEnabled = habit.canTick(day, shown.today)
+    val isCounted = habit.details.isCounted
+    val label = listOfNotNull("${habit.name}: $date", targetText(habit, day).takeIf { isCounted }).joinToString()
+    val shape = clip(RoundedCornerShape(12.dp))
         .then(if (day == shown.day) Modifier.background(background) else Modifier)
-        .toggleable(value = day in habit.doneDates, enabled = habit.canTick(day, shown.today), role = Role.Checkbox) {
+    val action = if (isCounted) {
+        shape.clickable(enabled = isEnabled, role = Role.Button) { onTap(day) }
+    } else {
+        shape.toggleable(value = day in habit.doneDates, enabled = isEnabled, role = Role.Checkbox) {
             if (it) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-            onSetDone(day, it)
+            onTap(day)
         }
-        .semantics { contentDescription = "${habit.name}: $date" }
+    }
+    return action.semantics { contentDescription = label }
 }

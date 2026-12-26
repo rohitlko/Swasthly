@@ -6,7 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.auth.AuthRepository
 import com.rohitlko.swasthly.data.habits.Habit
+import com.rohitlko.swasthly.data.habits.HabitDetails
 import com.rohitlko.swasthly.data.habits.HabitsRepository
+import com.rohitlko.swasthly.data.habits.MAX_HABIT_AMOUNT
 import com.rohitlko.swasthly.domain.DayShare
 import com.rohitlko.swasthly.domain.HabitStreaks
 import com.rohitlko.swasthly.domain.ShownDay
@@ -106,17 +108,33 @@ class HabitsViewModel @Inject constructor(
         change { userId -> habitsRepository.setDone(userId, habitId, day, isDone) }
     }
 
+    /** For a habit with a target: how much was done that day in total. */
+    fun setAmount(habitId: String, day: LocalDate, amount: Int) {
+        refreshDay()
+        val target = find(habitId)?.details?.target ?: return
+        if (day > shown.value.today || amount !in 0..MAX_HABIT_AMOUNT) return
+        change { userId -> habitsRepository.setAmount(userId, habitId, day, amount, amount >= target) }
+    }
+
     /** Adds a habit, or changes the one with [habitId]. The form has already checked the input. */
-    fun save(habitId: String?, name: String, weekdays: Set<DayOfWeek>) {
-        if (habitId == null && !state.value.canAdd) return
+    fun save(habitId: String?, details: HabitDetails) {
+        if (habitId == null) {
+            if (state.value.canAdd) change { userId -> habitsRepository.add(userId, details) }
+            return
+        }
+        refreshDay()
+        val today = shown.value.today
+        val amount = find(habitId)?.amounts?.get(today)
         change { userId ->
-            if (habitId == null) {
-                habitsRepository.add(userId, name.trim(), weekdays)
-            } else {
-                habitsRepository.edit(userId, habitId, name.trim(), weekdays)
-            }
+            // A new target counts from today on. The days before keep their result.
+            habitsRepository.edit(userId, habitId, details) && (
+                amount == null || !details.isCounted ||
+                    habitsRepository.setAmount(userId, habitId, today, amount, amount >= details.target!!)
+                )
         }
     }
+
+    private fun find(habitId: String): Habit? = state.value.habits?.find { it.id == habitId }?.habit
 
     fun delete(habitId: String) = change { userId -> habitsRepository.delete(userId, habitId) }
 

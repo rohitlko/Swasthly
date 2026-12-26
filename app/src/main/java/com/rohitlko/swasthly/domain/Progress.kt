@@ -97,6 +97,17 @@ fun List<Habit>.isCompletedBy(habitId: String, day: LocalDate, today: LocalDate)
     return after.shareOf(day, today)?.let { it.done == it.planned } == true
 }
 
+/** How much the + button adds: small enough to be exact, big enough to need only a few taps. */
+fun addStep(target: Int): Int = when {
+    target <= 12 -> 1
+    target <= 120 -> 5
+    else -> {
+        val tenth = target / 10
+        val size = 10.0.pow(floor(log10(tenth.toDouble()))).toInt()
+        listOf(5, 2, 1).first { it * size <= tenth } * size
+    }
+}
+
 data class DayShare(val done: Int, val planned: Int)
 
 /** How much of a day's habits was done, or null if none was planned. */

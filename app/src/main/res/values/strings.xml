@@ -252,7 +252,63 @@
     <string name="habits_none_today">Nothing planned for today.</string>
     <string name="habits_add">Add a habit</string>
     <string name="habits_edit">Edit habit</string>
-    <string name="habits_name">What do you want to do?</string>
+    <string name="habits_new_title">New habit</string>
+    <string name="habits_name">Name</string>
+    <string name="habits_name_label">What is the habit?</string>
+    <string name="habits_description">Description (optional)</string>
+    <string name="habits_color">Colour</string>
+    <string name="habits_icon_open">Choose an icon</string>
+    <string name="habits_icon_close">Close icons</string>
+    <string name="habits_icon_choose">Icon: %1$s. Tap to change it.</string>
+    <string name="habits_type">Habit type</string>
+    <string name="habits_build">Build a habit</string>
+    <string name="habits_quit">Quit a habit</string>
+    <string name="habits_build_note">Something you want to do regularly.</string>
+    <string name="habits_quit_note">Something you want to stop or do less. Tick each day you stayed on track. A day you forget to tick doesn\'t count.</string>
+    <string name="habits_target">Target</string>
+    <string name="habits_target_tick">Just do it</string>
+    <string name="habits_target_amount">Daily amount</string>
+    <string name="habits_target_avoid">Avoid it</string>
+    <string name="habits_target_limit">Daily limit</string>
+    <string name="habits_target_number">At least</string>
+    <string name="habits_limit_number">At most</string>
+    <string name="habits_unit">Unit, such as pages</string>
+    <string name="habits_target_note">You add to it during the day. The day is done when you reach the amount.</string>
+    <string name="habits_limit_note">Tick the day if you stayed within this limit.</string>
+    <string name="habits_error_target">Enter a number from 1 to 10,000</string>
+    <string-array name="habits_units_build">
+        <item>times</item>
+        <item>minutes</item>
+        <item>pages</item>
+        <item>glasses</item>
+        <item>steps</item>
+    </string-array>
+    <string-array name="habits_units_quit">
+        <item>times</item>
+        <item>minutes</item>
+        <item>cups</item>
+        <item>pieces</item>
+    </string-array>
+    <string name="habit_idea_walk">Walk 30 minutes</string>
+    <string name="habit_idea_meditate">Meditate</string>
+    <string name="habit_idea_read">Read</string>
+    <string name="habit_idea_sleep">Sleep by 11</string>
+    <string name="habit_idea_smoking">No smoking</string>
+    <string name="habit_idea_sugar">No sugary drinks</string>
+    <string name="habit_idea_phone">No phone in bed</string>
+    <string name="habit_idea_coffee">Less coffee</string>
+    <string name="habits_leave_title">Leave without saving?</string>
+    <string name="habits_leave_text">Your changes will be lost.</string>
+    <string name="habits_leave_button">Leave</string>
+    <string name="habits_leave_stay">Keep editing</string>
+    <string name="habits_amount">%1$,d of %2$s</string>
+    <string name="habits_amount_label">Amount</string>
+    <string name="habits_amount_target">Target: %1$s</string>
+    <string name="habits_amount_add">Add %1$s to %2$s</string>
+    <string name="habits_amount_change">Change the amount of %1$s</string>
+    <string name="habits_error_amount">Enter a number up to %1$,d</string>
+    <string name="habits_quit_avoid">Avoid it</string>
+    <string name="habits_quit_limit">At most %1$s</string>
     <string name="habits_days">Which days?</string>
     <string name="habits_every_day">Every day</string>
     <string name="habits_not_planned">%1$s · Not planned for this day</string>
@@ -287,12 +343,54 @@
     <string name="habits_error_name">Enter a name</string>
     <string name="habits_error_days">Choose at least one day</string>
     <string name="habits_error_load">Couldn\'t load your habits. Please try again later.</string>
-    <string-array name="habits_suggestions">
-        <item>Walk 30 minutes</item>
-        <item>Meditate</item>
-        <item>Sleep by 11</item>
-        <item>No sugary drinks</item>
-    </string-array>
+    <string name="habit_icon_check">Tick</string>
+    <string name="habit_icon_star">Star</string>
+    <string name="habit_icon_heart">Heart</string>
+    <string name="habit_icon_gym">Gym</string>
+    <string name="habit_icon_run">Running</string>
+    <string name="habit_icon_walk">Walking</string>
+    <string name="habit_icon_bike">Cycling</string>
+    <string name="habit_icon_swim">Swimming</string>
+    <string name="habit_icon_meditate">Meditation</string>
+    <string name="habit_icon_read">Reading</string>
+    <string name="habit_icon_write">Writing</string>
+    <string name="habit_icon_study">Studying</string>
+    <string name="habit_icon_music">Music</string>
+    <string name="habit_icon_art">Art</string>
+    <string name="habit_icon_water">Water</string>
+    <string name="habit_icon_meal">Meal</string>
+    <string name="habit_icon_fruit">Fruit</string>
+    <string name="habit_icon_medicine">Medicine</string>
+    <string name="habit_icon_sleep">Sleep</string>
+    <string name="habit_icon_alarm">Waking up</string>
+    <string name="habit_icon_teeth">Teeth</string>
+    <string name="habit_icon_shower">Shower</string>
+    <string name="habit_icon_clean">Cleaning</string>
+    <string name="habit_icon_money">Saving money</string>
+    <string name="habit_icon_people">People</string>
+    <string name="habit_icon_pet">Pet</string>
+    <string name="habit_icon_plant">Plant</string>
+    <string name="habit_icon_outside">Sunshine</string>
+    <string name="habit_icon_game">Games</string>
+    <string name="habit_icon_time">Timer</string>
+    <string name="habit_icon_no_smoking">No smoking</string>
+    <string name="habit_icon_no_phone">No phone</string>
+    <string name="habit_icon_no_alcohol">No drinks</string>
+    <string name="habit_icon_no_snacks">No snacks</string>
+    <string name="habit_icon_coffee">Coffee</string>
+    <string name="habit_icon_sweets">Sweets</string>
+    <string name="habit_color_teal">Teal</string>
+    <string name="habit_color_green">Green</string>
+    <string name="habit_color_lime">Lime</string>
+    <string name="habit_color_yellow">Yellow</string>
+    <string name="habit_color_orange">Orange</string>
+    <string name="habit_color_red">Red</string>
+    <string name="habit_color_pink">Pink</string>
+    <string name="habit_color_purple">Purple</string>
+    <string name="habit_color_indigo">Indigo</string>
+    <string name="habit_color_blue">Blue</string>
+    <string name="habit_color_brown">Brown</string>
+    <string name="habit_color_gray">Gray</string>
 
     <string name="water_title">Water today</string>
     <string name="water_progress_ml">%1$,d of %2$,d ml</string>

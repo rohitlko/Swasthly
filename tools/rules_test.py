@@ -77,6 +77,10 @@ t('habit unverified',hab(tok('alice',False)),False); t('habit stranger delete',r
 t('habit created date changed',hab(createdAtMillis=2),False)
 for n,k in {'empty name':dict(name=''),'long name':dict(name='a'*61),'no weekdays':dict(weekdays=[]),'weekday 8':dict(weekdays=[8]),
  'weekday text':dict(weekdays=['Mon']),'missing dates':dict(doneDates=None),'too many dates':dict(doneDates=['2026-12-25']*4001),'extra field':dict(x=1)}.items(): t('habit '+n,hab(**k),False)
+t('habit with everything',hab(description='At night',icon='Read',color='Blue',type='Build',target=20,unit='pages',amounts={'2026-12-25':12}),True)
+t('quit habit',hab(type='Quit',target=2,unit='cups'),True); t('habit back to plain',hab(),True)
+for n,k in {'long description':dict(description='a'*121),'other type':dict(type='Maybe'),'target 0':dict(target=0),'target too high':dict(target=10001),'target text':dict(target='20'),
+ 'long unit':dict(unit='a'*21),'long icon':dict(icon='a'*31),'colour number':dict(color=5),'amounts list':dict(amounts=[1]),'too many amounts':dict(amounts={'d%d'%i:1 for i in range(4001)})}.items(): t('habit '+n,hab(**k),False)
 t('habit no server time',hab(time=False),False); t('habit delete',req('DELETE',B+'/'+H,a),True)
 F='users/alice/foodLog/f1'; f=dict(day='2026-12-26',meal='lunch',foodKey='usda:41305050',name='Dal',portion='1 cup',quantity=1.5,grams=360.0,calories=522.0,protein=31.0,carbs=69.0,fat=15.5,createdAtMillis=1)
 fd=lambda who=a,time=True,**k:write('alice',{x:y for x,y in {**f,**k}.items() if y is not None},who,path=F,time=time)

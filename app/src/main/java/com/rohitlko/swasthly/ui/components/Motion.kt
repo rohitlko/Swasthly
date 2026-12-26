@@ -80,7 +80,13 @@ internal fun Modifier.pulseWhenGrowing(value: Int, peak: Float = 1.25f, origin: 
 
 /** How a habit's day went. When done, the circle fills with a bounce and the tick draws itself. */
 @Composable
-internal fun TickMark(status: HabitDay, modifier: Modifier = Modifier, showsTick: Boolean = true) {
+internal fun TickMark(
+    status: HabitDay,
+    modifier: Modifier = Modifier,
+    showsTick: Boolean = true,
+    /** From 0 to 1: the part of the target that was reached. */
+    progress: Float = 0f,
+) {
     val colors = MaterialTheme.colorScheme
     val isDone = status == HabitDay.Done
     val fill by animateFloatAsState(
@@ -93,13 +99,25 @@ internal fun TickMark(status: HabitDay, modifier: Modifier = Modifier, showsTick
         animationSpec = if (isDone) tween(280, delayMillis = 120) else tween(80),
         label = "tick",
     )
+    val part by animateFloatAsState(progress.coerceIn(0f, 1f), tween(350), label = "part")
     Canvas(modifier) {
         val radius = size.minDimension / 2 - 2.dp.toPx()
         when (status) {
             HabitDay.Missed -> drawCircle(colors.outline, radius, style = Stroke(1.5.dp.toPx()))
-            HabitDay.Open -> drawCircle(colors.primary, radius, style = Stroke(2.dp.toPx()))
+            // A ring that fills up starts pale.
+            HabitDay.Open ->
+                if (part > 0) drawCircle(colors.outlineVariant, radius, style = Stroke(2.dp.toPx()))
+                else drawCircle(colors.primary, radius, style = Stroke(2.dp.toPx()))
             HabitDay.NotPlanned -> if (showsTick) drawCircle(colors.outline, 2.5.dp.toPx())
             HabitDay.Done -> Unit
+        }
+        if (part > 0 && !isDone) {
+            val line = 3.5.dp.toPx()
+            val inner = radius - line / 2 + 1.dp.toPx()
+            drawArc(
+                colors.primary, -90f, 360f * part, false, center - Offset(inner, inner), Size(inner * 2, inner * 2),
+                style = Stroke(line, cap = StrokeCap.Round),
+            )
         }
         if (fill > 0) drawCircle(colors.primary, radius * fill)
         if (showsTick && tick > 0) drawTick(tick, colors.onPrimary)

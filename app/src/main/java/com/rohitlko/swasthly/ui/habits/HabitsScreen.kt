@@ -3,8 +3,6 @@ package com.rohitlko.swasthly.ui.habits
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,10 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,14 +25,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rohitlko.swasthly.R
-import com.rohitlko.swasthly.data.habits.MAX_HABIT_NAME_LENGTH
 import com.rohitlko.swasthly.domain.isCompletedBy
 import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.components.AppPage
@@ -53,7 +46,7 @@ import java.time.temporal.WeekFields
 import java.util.Locale
 
 @Composable
-fun HabitsScreen(onBack: () -> Unit, viewModel: HabitsViewModel = hiltViewModel()) {
+fun HabitsScreen(onOpenForm: (habitId: String?) -> Unit, onBack: () -> Unit, viewModel: HabitsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel) {
         viewModel.refreshDay()
@@ -64,16 +57,11 @@ fun HabitsScreen(onBack: () -> Unit, viewModel: HabitsViewModel = hiltViewModel(
         onChoose = viewModel::choose,
         onMoveMonth = viewModel::moveMonth,
         onSetDone = viewModel::setDone,
-        onSave = viewModel::save,
+        onSetAmount = viewModel::setAmount,
+        onOpenForm = onOpenForm,
         onDelete = viewModel::delete,
         onBack = onBack,
     )
-}
-
-private sealed interface HabitDialog {
-    data object Add : HabitDialog
-    data class Edit(val habit: HabitItem) : HabitDialog
-    data class Delete(val habit: HabitItem) : HabitDialog
 }
 
 @Composable
@@ -82,12 +70,13 @@ fun HabitsContent(
     onChoose: (LocalDate) -> Unit,
     onMoveMonth: (Long) -> Unit,
     onSetDone: (habitId: String, day: LocalDate, isDone: Boolean) -> Unit,
-    onSave: (habitId: String?, name: String, weekdays: Set<DayOfWeek>) -> Unit,
+    onSetAmount: (habitId: String, day: LocalDate, amount: Int) -> Unit,
+    /** Null adds a new habit. */
+    onOpenForm: (habitId: String?) -> Unit,
     onDelete: (habitId: String) -> Unit,
     onBack: () -> Unit,
 ) {
-    var dialog by remember { mutableStateOf<HabitDialog?>(null) }
-
+    var deleting by remember { mutableStateOf<HabitItem?>(null) }
     var isCalendarOpen by rememberSaveable { mutableStateOf(false) }
     var completedDays by remember { mutableIntStateOf(0) }
 
@@ -138,23 +127,30 @@ fun HabitsContent(
                         )
                         StreakCard(state.streaks)
                     }
+                    val today = state.shown.today
+                    fun celebrate(habitId: String, day: LocalDate) {
+                        if (habits.map { it.habit }.isCompletedBy(habitId, day, today)) completedDays++
+                    }
                     habits.forEach { habit ->
                         key(habit.id) {
                             HabitCard(
                                 habit = habit,
                                 shown = state.shown,
                                 onSetDone = { day, isDone ->
-                                    val all = habits.map { it.habit }
-                                    if (isDone && all.isCompletedBy(habit.id, day, state.shown.today)) completedDays++
+                                    if (isDone) celebrate(habit.id, day)
                                     onSetDone(habit.id, day, isDone)
                                 },
-                                onEdit = { dialog = HabitDialog.Edit(habit) },
-                                onDelete = { dialog = HabitDialog.Delete(habit) },
+                                onSetAmount = { day, amount ->
+                                    if (amount >= (habit.habit.details.target ?: 0)) celebrate(habit.id, day)
+                                    onSetAmount(habit.id, day, amount)
+                                },
+                                onEdit = { onOpenForm(habit.id) },
+                                onDelete = { deleting = habit },
                             )
                         }
                     }
                     Button(
-                        onClick = { dialog = HabitDialog.Add },
+                        onClick = { onOpenForm(null) },
                         enabled = state.canAdd,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
@@ -167,19 +163,16 @@ fun HabitsContent(
         }
     }
 
-    val close = { dialog = null }
-    when (val open = dialog) {
-        HabitDialog.Add -> HabitFormDialog(null, onSave = { name, days -> onSave(null, name, days) }, close)
-        is HabitDialog.Edit ->
-            HabitFormDialog(open.habit, onSave = { name, days -> onSave(open.habit.id, name, days) }, close)
-        is HabitDialog.Delete -> AlertDialog(
+    deleting?.let { habit ->
+        val close = { deleting = null }
+        AlertDialog(
             onDismissRequest = close,
             title = { Text(stringResource(R.string.habits_delete_title)) },
-            text = { Text(stringResource(R.string.habits_delete_text, open.habit.name)) },
+            text = { Text(stringResource(R.string.habits_delete_text, habit.name)) },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        onDelete(open.habit.id)
+                        onDelete(habit.id)
                         close()
                     },
                 ) {
@@ -191,79 +184,7 @@ fun HabitsContent(
             },
             dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.cancel)) } },
         )
-        null -> Unit
     }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun HabitFormDialog(
-    habit: HabitItem?,
-    onSave: (name: String, weekdays: Set<DayOfWeek>) -> Unit,
-    onClose: () -> Unit,
-) {
-    var name by remember { mutableStateOf(habit?.name.orEmpty()) }
-    var weekdays by remember { mutableStateOf(habit?.weekdays ?: DayOfWeek.entries.toSet()) }
-    var showsErrors by remember { mutableStateOf(false) }
-
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = {
-            Text(stringResource(if (habit == null) R.string.habits_add else R.string.habits_edit))
-        },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it.take(MAX_HABIT_NAME_LENGTH) },
-                    label = { Text(stringResource(R.string.habits_name)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (showsErrors && name.isBlank()) FormError(R.string.habits_error_name)
-                if (habit == null) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        stringArrayResource(R.array.habits_suggestions).forEach { suggestion ->
-                            SuggestionChip(onClick = { name = suggestion }, label = { Text(suggestion) })
-                        }
-                    }
-                }
-                Text(stringResource(R.string.habits_days), style = MaterialTheme.typography.titleSmall)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val isEveryDay = weekdays.size == DayOfWeek.entries.size
-                    FilterChip(
-                        selected = isEveryDay,
-                        onClick = { weekdays = if (isEveryDay) emptySet() else DayOfWeek.entries.toSet() },
-                        label = { Text(stringResource(R.string.habits_every_day)) },
-                    )
-                    weekInOrder().forEach { day ->
-                        FilterChip(
-                            selected = day in weekdays,
-                            onClick = { weekdays = if (day in weekdays) weekdays - day else weekdays + day },
-                            label = { Text(day.shortName()) },
-                        )
-                    }
-                }
-                if (showsErrors && weekdays.isEmpty()) FormError(R.string.habits_error_days)
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    if (name.isBlank() || weekdays.isEmpty()) {
-                        showsErrors = true
-                    } else {
-                        onSave(name, weekdays)
-                        onClose()
-                    }
-                },
-            ) { Text(stringResource(R.string.profile_save)) }
-        },
-        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.cancel)) } },
-    )
 }
 
 @Composable
@@ -275,9 +196,9 @@ internal fun daysText(weekdays: Set<DayOfWeek>): String =
     }
 
 /** Starts on Sunday or Monday, depending on the phone's region. */
-private fun weekInOrder(): List<DayOfWeek> {
+internal fun weekInOrder(): List<DayOfWeek> {
     val first = WeekFields.of(Locale.getDefault()).firstDayOfWeek
     return List(DayOfWeek.entries.size) { first.plus(it.toLong()) }
 }
 
-private fun DayOfWeek.shortName(): String = getDisplayName(TextStyle.SHORT, Locale.getDefault())
+internal fun DayOfWeek.shortName(): String = getDisplayName(TextStyle.SHORT, Locale.getDefault())

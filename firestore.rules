@@ -61,10 +61,19 @@ service cloud.firestore {
         && s.updatedAt == request.time;
     }
 
+    // Everything about the look, type and target is optional, because older habits don't have it.
     // Weekdays: 1 is Monday, 7 is Sunday. 4000 dates is more than ten years of daily ticks.
     function isHabit(h) {
       return h.keys().hasAll(['name', 'weekdays', 'doneDates', 'createdAtMillis', 'updatedAt'])
-        && h.keys().hasOnly(['name', 'weekdays', 'doneDates', 'createdAtMillis', 'updatedAt'])
+        && h.keys().hasOnly(['name', 'weekdays', 'doneDates', 'createdAtMillis', 'updatedAt',
+          'description', 'icon', 'color', 'type', 'target', 'unit', 'amounts'])
+        && h.get('description', '') is string && h.get('description', '').size() <= 120
+        && h.get('icon', '') is string && h.get('icon', '').size() <= 30
+        && h.get('color', '') is string && h.get('color', '').size() <= 30
+        && h.get('type', 'Build') in ['Build', 'Quit']
+        && h.get('target', 1) is int && h.get('target', 1) >= 1 && h.get('target', 1) <= 10000
+        && h.get('unit', '') is string && h.get('unit', '').size() <= 20
+        && h.get('amounts', {}) is map && h.get('amounts', {}).size() <= 4000
         && h.name is string && h.name.size() > 0 && h.name.size() <= 60
         && h.weekdays is list && h.weekdays.size() > 0 && h.weekdays.size() <= 7
         && h.weekdays.hasOnly([1, 2, 3, 4, 5, 6, 7])

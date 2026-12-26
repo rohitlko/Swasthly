@@ -10,6 +10,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
 import androidx.navigation.compose.rememberNavController
 import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.account.DeletionState
@@ -29,6 +30,7 @@ import com.rohitlko.swasthly.ui.food.openFoodSearch
 import com.rohitlko.swasthly.ui.gym.GYM
 import com.rohitlko.swasthly.ui.gym.GymSection
 import com.rohitlko.swasthly.ui.gym.gymScreens
+import com.rohitlko.swasthly.ui.habits.HabitFormScreen
 import com.rohitlko.swasthly.ui.habits.HabitsScreen
 import com.rohitlko.swasthly.ui.habits.HabitsSection
 import com.rohitlko.swasthly.ui.home.CaloriesSection
@@ -47,6 +49,7 @@ private const val LOGIN = "login"
 private const val SIGN_UP = "signup"
 private const val HOME = "home"
 private const val HABITS = "habits"
+private const val HABIT_FORM = "habits/form"
 private const val WATER = "water"
 private const val REMINDERS = "reminders"
 private const val PROGRESS = "progress"
@@ -154,7 +157,20 @@ private fun LoggedInNavigation(
             )
         }
         composable(HABITS) {
-            HabitsScreen(onBack = { navController.popBackStack(HOME, inclusive = false) })
+            HabitsScreen(
+                onOpenForm = { id ->
+                    navController.navigate(HABIT_FORM + id?.let { "?id=$it" }.orEmpty()) { launchSingleTop = true }
+                },
+                onBack = { navController.popBackStack(HOME, inclusive = false) },
+            )
+        }
+        composable("$HABIT_FORM?id={id}", listOf(navArgument("id") { nullable = true })) { entry ->
+            val habitsPage = remember(entry) { navController.getBackStackEntry(HABITS) }
+            HabitFormScreen(
+                habitId = entry.arguments?.getString("id"),
+                onBack = { navController.popBackStack(HABITS, inclusive = false) },
+                viewModel = hiltViewModel(habitsPage),
+            )
         }
         composable(WATER) {
             WaterScreen(session.profile, onBack = { navController.popBackStack(WATER, inclusive = true) })

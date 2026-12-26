@@ -3,7 +3,6 @@ package com.rohitlko.swasthly.data.habits
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
-import java.time.DayOfWeek
 import java.time.LocalDate
 
 class FakeHabitsRepository : HabitsRepository {
@@ -19,12 +18,12 @@ class FakeHabitsRepository : HabitsRepository {
         return acceptsSaves
     }
 
-    override suspend fun add(userId: String, name: String, weekdays: Set<DayOfWeek>) =
-        change(userId) { it + Habit("h${it.size + 1}", name, weekdays, emptySet()) }
+    override suspend fun add(userId: String, details: HabitDetails) =
+        change(userId) { it + Habit("h${it.size + 1}", details, emptySet()) }
 
-    override suspend fun edit(userId: String, habitId: String, name: String, weekdays: Set<DayOfWeek>) =
+    override suspend fun edit(userId: String, habitId: String, details: HabitDetails) =
         change(userId) { all ->
-            all.map { if (it.id == habitId) it.copy(name = name, weekdays = weekdays) else it }
+            all.map { if (it.id == habitId) it.copy(details = details) else it }
         }
 
     override suspend fun setDone(userId: String, habitId: String, day: LocalDate, isDone: Boolean) =
@@ -36,6 +35,11 @@ class FakeHabitsRepository : HabitsRepository {
                     else -> it.copy(doneDates = it.doneDates - day)
                 }
             }
+        }
+
+    override suspend fun setAmount(userId: String, habitId: String, day: LocalDate, amount: Int, isDone: Boolean) =
+        setDone(userId, habitId, day, isDone) && change(userId) { all ->
+            all.map { if (it.id == habitId) it.copy(amounts = it.amounts + (day to amount)) else it }
         }
 
     override suspend fun delete(userId: String, habitId: String) =

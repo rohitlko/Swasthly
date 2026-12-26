@@ -27,7 +27,6 @@ import javax.inject.Inject
 
 data class DiaryState(
     val today: LocalDate,
-    val day: LocalDate = today,
     val isLoading: Boolean = true,
     /** Null while loading, or if loading failed. */
     val entries: List<FoodEntry>? = null,
@@ -35,7 +34,7 @@ data class DiaryState(
     val total: Nutrients get() = entries.orEmpty().map { it.nutrients }.total()
 }
 
-/** One day of food. Home always shows today, while the diary can move to earlier days. */
+/** Today's food, for the Today screen. The food diary has its own [FoodDayViewModel]. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class DiaryViewModel @Inject constructor(
@@ -44,40 +43,23 @@ class DiaryViewModel @Inject constructor(
     private val clock: Clock,
 ) : ViewModel() {
 
-    private data class Days(val today: LocalDate, /** Null follows today. */ val chosen: LocalDate?) {
-        val shown get() = chosen ?: today
-    }
-
-    private val days = MutableStateFlow(Days(LocalDate.now(clock), chosen = null))
+    private val today = MutableStateFlow(LocalDate.now(clock))
 
     val state: StateFlow<DiaryState> =
-        combine(authRepository.user.map { it?.id }, days, ::Pair)
+        combine(authRepository.user.map { it?.id }, today, ::Pair)
             .distinctUntilChanged()
-            .flatMapLatest { (userId, days) ->
-                val loading = DiaryState(days.today, days.shown)
+            .flatMapLatest { (userId, today) ->
+                val loading = DiaryState(today)
                 if (userId == null) return@flatMapLatest flowOf(loading)
-                foodLogRepository.observeDay(userId, days.shown)
+                foodLogRepository.observeDay(userId, today)
                     .map { loading.copy(isLoading = false, entries = it) }
                     .onStart { emit(loading) }
             }
-            .stateIn(
-                viewModelScope,
-                SharingStarted.WhileSubscribed(5_000),
-                DiaryState(days.value.today),
-            )
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DiaryState(today.value))
 
     /** Call when the app is opened again: it may be a new day. */
     fun refreshDay() {
-        days.value = days.value.copy(today = LocalDate.now(clock))
-    }
-
-    fun previousDay() = show(days.value.shown.minusDays(1))
-
-    fun nextDay() = show(days.value.shown.plusDays(1))
-
-    private fun show(day: LocalDate) {
-        val today = LocalDate.now(clock)
-        days.value = Days(today, day.takeIf { it < today })
+        today.value = LocalDate.now(clock)
     }
 
     fun suggestedMeal(): Meal = Meal.suggestedAt(LocalTime.now(clock))

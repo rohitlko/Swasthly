@@ -5,12 +5,13 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -26,8 +27,8 @@ import com.rohitlko.swasthly.data.food.Meal
 import com.rohitlko.swasthly.domain.Nutrients
 import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.components.AppCard
-import com.rohitlko.swasthly.ui.components.CardTitle
 import com.rohitlko.swasthly.ui.components.IconAction
+import com.rohitlko.swasthly.ui.components.OpeningCardTitle
 import com.rohitlko.swasthly.ui.components.RoundIcon
 import java.time.LocalDate
 import kotlin.math.roundToInt
@@ -49,14 +50,14 @@ fun FoodSection(
 
 @Composable
 fun FoodCard(state: DiaryState, onAddFood: (Meal) -> Unit, onOpenDiary: () -> Unit) {
-    AppCard {
+    AppCard(onClick = onOpenDiary) {
         Column(
-            modifier = Modifier
+            Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            CardTitle(R.string.food_today_title, Modifier.padding(bottom = 8.dp))
+            OpeningCardTitle(R.string.food_today_title)
+            Spacer(Modifier.height(8.dp))
             if (state.entries == null) {
                 FoodNotShown(state.isLoading)
             } else {
@@ -65,7 +66,6 @@ fun FoodCard(state: DiaryState, onAddFood: (Meal) -> Unit, onOpenDiary: () -> Un
                     MealRow(meal, calories.roundToInt()) { onAddFood(meal) }
                 }
             }
-            TextButton(onClick = onOpenDiary) { Text(stringResource(R.string.food_diary)) }
         }
     }
 }

@@ -211,7 +211,7 @@ private fun LoggedInNavigation(
                 onBack = { navController.popBackStack(WEIGHT_CALENDAR, inclusive = true) },
             )
         }
-        foodScreens(navController)
+        foodScreens(navController, session.profile)
         gymScreens(navController, session.profile.units)
         composable(EDIT_PROFILE) {
             val newViewModel: ProfileFormViewModel = hiltViewModel()

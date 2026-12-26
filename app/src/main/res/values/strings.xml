@@ -150,7 +150,20 @@
     <string name="meal_dinner">Dinner</string>
     <string name="meal_snack">Snacks</string>
     <string name="food_add_to">Add to %1$s</string>
-    <string name="food_nothing">Nothing yet</string>
+    <string name="food_left">%1$,d left</string>
+    <string name="food_over">%1$,d over</string>
+    <string name="food_target">Target: %1$,d calories</string>
+    <string name="food_target_burnt">Target: %1$,d calories, plus %2$,d burnt</string>
+    <string name="food_folded">Folded up</string>
+    <string name="food_unfolded">Open</string>
+    <string name="food_deleted">%1$s deleted</string>
+    <string name="food_copy_yesterday">Copy from yesterday (%1$,d calories)</string>
+    <string name="food_copy_before">Copy from the day before (%1$,d calories)</string>
+    <string name="food_month_empty">No food logged this month.</string>
+    <plurals name="food_month_average">
+        <item quantity="one">%1$,d calories on %2$d day with food</item>
+        <item quantity="other">Average %1$,d calories on %2$d days with food</item>
+    </plurals>
     <string name="food_search_label">Search foods</string>
     <string name="food_recent">Recent</string>
     <string name="food_no_results">No foods found. Try a shorter or simpler word.</string>

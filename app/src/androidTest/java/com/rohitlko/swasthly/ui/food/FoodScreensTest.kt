@@ -13,11 +13,14 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import com.rohitlko.swasthly.data.food.Food
 import com.rohitlko.swasthly.data.food.FoodEntry
 import com.rohitlko.swasthly.data.food.Meal
 import com.rohitlko.swasthly.data.food.Portion
 import com.rohitlko.swasthly.domain.Nutrients
+import com.rohitlko.swasthly.domain.ShownDay
 import com.rohitlko.swasthly.ui.theme.SwasthlyTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -97,27 +100,67 @@ class FoodScreensTest {
         compose.onNodeWithText("No foods found", substring = true).assertIsDisplayed()
     }
 
+    private fun entry(id: String, day: LocalDate, meal: Meal, calories: Double) =
+        FoodEntry(id, day, meal, "usda:1", "Dal $id", "1 cup", 1.5, 360.0, Nutrients(calories, 25.0, 30.0, 20.0), 1)
+
     @Test
-    fun diaryGroupsFoodByMeal() {
-        val entry = FoodEntry(
-            "e1", today, Meal.Lunch, "usda:1", "Dal", "1 cup", 1.5, 360.0,
-            Nutrients(522.0, 31.0, 69.0, 15.5), 1,
+    fun diaryShowsADayAndDeletesWithUndo() {
+        val lunch = entry("e1", today, Meal.Lunch, 522.0)
+        val dinner = entry("e2", today.minusDays(1), Meal.Dinner, 700.0)
+        val week = (0L..13L).associate { today.minusDays(it) to emptyList<FoodEntry>() }
+        var state by mutableStateOf(
+            FoodDayState(
+                ShownDay(today),
+                days = FoodDays(week + (today to listOf(lunch)) + (today.minusDays(1) to listOf(dinner)), addsBurnt = false),
+            ),
         )
-        val state = DiaryState(today, isLoading = false, entries = listOf(entry))
-        var edited = ""
-        var added: Meal? = null
-        var saved: Meal? = null
+        fun put(day: LocalDate, foods: List<FoodEntry>, deleted: FoodEntry?) {
+            state = state.copy(days = state.days.copy(foods = state.days.foods + (day to foods)), deleted = deleted)
+        }
+        val asked = mutableListOf<String>()
         compose.setContent {
             SwasthlyTheme {
-                FoodDiaryContent(state, {}, {}, { added = it }, { edited = it.id }, { saved = it }, {}, {})
+                FoodDiaryContent(
+                    state = state,
+                    target = 500,
+                    onChoose = { state = state.copy(shown = state.shown.choose(it)) },
+                    onMoveMonth = {},
+                    onOpenCalendar = { state = state.copy(isCalendarOpen = it) },
+                    onAddFood = { asked += "add $it" },
+                    onCopy = { asked += "copy $it" },
+                    onEdit = { asked += "edit ${it.id}" },
+                    onDelete = { put(today, emptyList(), it) },
+                    onUndo = { put(today, listOf(lunch), null) },
+                    onUndoOver = {},
+                    onSaveMeal = { asked += "save $it" },
+                    onOpenMyFood = {},
+                    onBack = {},
+                )
             }
         }
-        compose.onNodeWithContentDescription("Next").assertIsNotEnabled()
+        compose.onNodeWithText("522 calories, 22 over").assertIsDisplayed()
+        compose.onNodeWithText("Target: 500 calories").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Next day").assertIsNotEnabled()
         compose.onNodeWithText("1.5 × 1 cup").performScrollTo().performClick()
-        assertEquals("e1", edited)
         compose.onNodeWithText("Save as meal").performScrollTo().performClick()
-        assertEquals(Meal.Lunch, saved)
-        compose.onNodeWithText("Add to Dinner").performScrollTo().performClick()
-        assertEquals(Meal.Dinner, added)
+        compose.onNodeWithContentDescription("Add to Dinner").performScrollTo().performClick()
+        compose.onNodeWithText("Copy from yesterday (700 calories)").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(listOf("edit e1", "save Lunch", "add Dinner", "copy Dinner"), asked) }
+
+        // Folds up and opens again.
+        compose.onNodeWithText("Lunch").performScrollTo().performClick()
+        compose.onNodeWithText("Dal e1").assertDoesNotExist()
+        compose.onNodeWithText("Lunch").performClick()
+
+        compose.onNodeWithText("Dal e1").performScrollTo().performTouchInput { swipeLeft() }
+        compose.onNodeWithText("Dal e1 deleted").assertIsDisplayed()
+        compose.onNodeWithText("Dal e1").assertDoesNotExist()
+        compose.onNodeWithText("Undo").performClick()
+        compose.onNodeWithText("Dal e1").performScrollTo().assertIsDisplayed()
+
+        compose.onNodeWithContentDescription("Yesterday: 700 calories").performScrollTo().performClick()
+        compose.onNodeWithText("700 calories, 200 over").assertIsDisplayed()
+        compose.onNodeWithText("Dal e2").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Dal e1").assertDoesNotExist()
     }
 }

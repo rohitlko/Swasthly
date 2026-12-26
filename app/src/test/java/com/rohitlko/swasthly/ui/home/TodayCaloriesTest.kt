@@ -94,7 +94,7 @@ class TodayCaloriesTest {
 
     @Test
     fun `yesterday's workout isn't added to a new day`() {
-        val newDay = diary.copy(today = today.plusDays(1), day = today.plusDays(1))
+        val newDay = diary.copy(today = today.plusDays(1))
         assertNull(todayCalories(2_000, newDay, gym(true, 210), on).calories)
     }
 

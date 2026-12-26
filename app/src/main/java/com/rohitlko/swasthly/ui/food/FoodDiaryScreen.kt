@@ -1,30 +1,38 @@
 package com.rohitlko.swasthly.ui.food
 
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -32,37 +40,46 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.food.FoodEntry
 import com.rohitlko.swasthly.data.food.Meal
-import com.rohitlko.swasthly.data.food.toAmount
-import com.rohitlko.swasthly.ui.components.AppCard
+import com.rohitlko.swasthly.data.profile.Profile
+import com.rohitlko.swasthly.domain.calculateCaloriePlan
+import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.components.AppPage
-import com.rohitlko.swasthly.ui.components.PeriodHeader
-import com.rohitlko.swasthly.ui.components.RoundIcon
+import com.rohitlko.swasthly.ui.components.CalendarButton
+import com.rohitlko.swasthly.ui.components.DayBar
+import com.rohitlko.swasthly.ui.components.MonthCalendar
+import com.rohitlko.swasthly.ui.components.slideInTime
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlin.math.roundToInt
 
 @Composable
 fun FoodDiaryScreen(
+    profile: Profile,
     onAddFood: (LocalDate, Meal) -> Unit,
     onEdit: (FoodEntry) -> Unit,
     onSaveMeal: (LocalDate, Meal) -> Unit,
     onOpenMyFood: () -> Unit,
     onBack: () -> Unit,
-    viewModel: DiaryViewModel = hiltViewModel(),
+    viewModel: FoodDayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel) {
         viewModel.refreshDay()
         onPauseOrDispose { }
     }
+    val target = remember(profile, state.shown.today) { calculateCaloriePlan(profile, state.shown.today).target }
     FoodDiaryContent(
         state = state,
-        onPreviousDay = viewModel::previousDay,
-        onNextDay = viewModel::nextDay,
-        onAddFood = { meal -> onAddFood(state.day, meal) },
+        target = target,
+        onChoose = viewModel::choose,
+        onMoveMonth = viewModel::moveMonth,
+        onOpenCalendar = viewModel::openCalendar,
+        onAddFood = { meal -> onAddFood(state.shown.day, meal) },
+        onCopy = viewModel::copyFromDayBefore,
         onEdit = onEdit,
-        onSaveMeal = { meal -> onSaveMeal(state.day, meal) },
+        onDelete = viewModel::delete,
+        onUndo = viewModel::undoDelete,
+        onUndoOver = viewModel::forgetDeleted,
+        onSaveMeal = { meal -> onSaveMeal(state.shown.day, meal) },
         onOpenMyFood = onOpenMyFood,
         onBack = onBack,
     )
@@ -70,105 +87,132 @@ fun FoodDiaryScreen(
 
 @Composable
 fun FoodDiaryContent(
-    state: DiaryState,
-    onPreviousDay: () -> Unit,
-    onNextDay: () -> Unit,
+    state: FoodDayState,
+    /** Older targets aren't saved, so every day is compared with the one of now. */
+    target: Int,
+    onChoose: (LocalDate) -> Unit,
+    onMoveMonth: (Long) -> Unit,
+    onOpenCalendar: (Boolean) -> Unit,
     onAddFood: (Meal) -> Unit,
+    onCopy: (Meal) -> Unit,
     onEdit: (FoodEntry) -> Unit,
+    onDelete: (FoodEntry) -> Unit,
+    onUndo: () -> Unit,
+    onUndoOver: (FoodEntry) -> Unit,
     onSaveMeal: (Meal) -> Unit,
     onOpenMyFood: () -> Unit,
     onBack: () -> Unit,
 ) {
-    FoodPage(
+    val days = state.days
+    // Stays folded on every day.
+    val folded = Meal.entries.associateWith { rememberSaveable(it) { mutableStateOf(false) } }
+    val actions = MealActions(onAddFood, onCopy, onSaveMeal, onEdit, onDelete, refusals = state.error)
+    AppPage(
         title = stringResource(R.string.food_diary),
         onBack = onBack,
-        scrolls = true,
-        actions = { TextButton(onOpenMyFood) { Text(stringResource(R.string.my_food_short)) } },
-    ) {
-        PeriodHeader(
-            title = dayText(state.day, state.today),
-            onPrevious = onPreviousDay,
-            onNext = onNextDay.takeIf { state.day < state.today },
-            onToday = null,
-        )
-        val entries = state.entries
-        if (entries == null) {
-            FoodNotShown(state.isLoading)
-        } else {
-            AppCard(isHighlighted = true) {
-                Column(Modifier.padding(16.dp)) { NutrientsSummary(state.total) }
+        actions = {
+            TextButton(onOpenMyFood) { Text(stringResource(R.string.my_food_short)) }
+            CalendarButton(state.isCalendarOpen, onOpenCalendar)
+        },
+    ) { innerPadding ->
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Column(Modifier.widthIn(max = 480.dp)) {
+                // Always on screen, so it's clear which day is being changed.
+                DayBar(state.shown, onChoose, Modifier.padding(horizontal = 16.dp))
+                Column(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        // Room for the undo message.
+                        .padding(top = 8.dp, bottom = 72.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    MonthCalendar(
+                        isOpen = state.isCalendarOpen,
+                        shown = state.shown,
+                        progressOf = { day ->
+                            // Never quite full: a filled circle would look like a goal reached.
+                            days.caloriesOn(day, target)?.takeIf { it.eaten > 0 }?.progress?.coerceAtMost(0.999f)
+                        },
+                        describe = { day -> days.eatenOn(day)?.let { caloriesText(it) }.orEmpty() },
+                        onChoose = onChoose,
+                        onMoveMonth = onMoveMonth,
+                    ) { MonthAverage(state) }
+                    DaySummary(state, target, onChoose)
+                    FormError(state.error)
+                    AnimatedContent(
+                        targetState = state.shown.day,
+                        transitionSpec = { slideInTime(isLater = targetState > initialState) },
+                        label = "meals",
+                    ) { day ->
+                        val foods = days.foods[day] ?: return@AnimatedContent
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Meal.entries.forEach { meal ->
+                                MealCard(
+                                    meal = meal,
+                                    foods = foods.filter { it.meal == meal },
+                                    dayCalories = foods.sumOf { it.nutrients.calories },
+                                    isFolded = folded.getValue(meal).value,
+                                    onFold = { folded.getValue(meal).value = it },
+                                    copyText = copyText(days.foods[day.minusDays(1)].orEmpty().filter { it.meal == meal }, day == state.shown.today),
+                                    actions = actions,
+                                )
+                            }
+                        }
+                    }
+                }
             }
-            Meal.entries.forEach { meal ->
-                MealCard(
-                    meal = meal,
-                    entries = entries.filter { it.meal == meal },
-                    onAdd = { onAddFood(meal) },
-                    onEdit = onEdit,
-                    onSave = { onSaveMeal(meal) },
-                )
-            }
+            UndoMessage(state.deleted, onUndo, onUndoOver, Modifier.align(Alignment.BottomCenter))
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MealCard(
-    meal: Meal,
-    entries: List<FoodEntry>,
-    onAdd: () -> Unit,
-    onEdit: (FoodEntry) -> Unit,
-    onSave: () -> Unit,
-) {
-    val name = stringResource(meal.text())
-    AppCard {
-        Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp)) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RoundIcon(meal.icon(), size = 40.dp)
-                Column(Modifier.weight(1f)) {
-                    Text(name, style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        text = if (entries.isEmpty()) {
-                            stringResource(R.string.food_nothing)
-                        } else {
-                            stringResource(R.string.food_calories, entries.sumOf { it.nutrients.calories }.roundToInt())
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            if (entries.isNotEmpty()) HorizontalDivider(Modifier.padding(top = 12.dp))
-            entries.forEach { entry ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onEdit(entry) }
-                        .padding(vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(entry.name)
-                        Text(
-                            amountText(entry.toAmount()),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Text(stringResource(R.string.calories_number, entry.nutrients.calories.roundToInt()))
-                }
-            }
-            FlowRow {
-                TextButton(onClick = onAdd) { Text(stringResource(R.string.food_add_to, name)) }
-                if (entries.isNotEmpty()) {
-                    TextButton(onClick = onSave) { Text(stringResource(R.string.meal_save_as)) }
-                }
-            }
-        }
+private fun copyText(before: List<FoodEntry>, isToday: Boolean): String? {
+    if (before.isEmpty()) return null
+    val calories = before.sumOf { it.nutrients.calories }.roundToInt()
+    return stringResource(if (isToday) R.string.food_copy_yesterday else R.string.food_copy_before, calories)
+}
+
+@Composable
+private fun MonthAverage(state: FoodDayState) {
+    val inMonth = (1..state.shown.month.lengthOfMonth()).map(state.shown.month::atDay).filter { it <= state.shown.today }
+    val known = inMonth.mapNotNull(state.days::eatenOn)
+    if (known.size < inMonth.size) {
+        FormError(R.string.food_error_load.takeIf { inMonth.any { it in state.days.failed } })
+        return
     }
+    val withFood = known.filter { it.calories > 0 }
+    Text(
+        text = if (withFood.isEmpty()) {
+            stringResource(R.string.food_month_empty)
+        } else {
+            val average = withFood.map { it.calories }.average().roundToInt()
+            pluralStringResource(R.plurals.food_month_average, withFood.size, average, withFood.size)
+        },
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 4.dp, top = 8.dp),
+    )
+}
+
+@Composable
+private fun UndoMessage(deleted: FoodEntry?, onUndo: () -> Unit, onOver: (FoodEntry) -> Unit, modifier: Modifier) {
+    val host = remember { SnackbarHostState() }
+    val text = deleted?.let { stringResource(R.string.food_deleted, it.name) }.orEmpty()
+    val undo = stringResource(R.string.water_undo)
+    LaunchedEffect(deleted) {
+        if (deleted == null) return@LaunchedEffect
+        val answer = host.showSnackbar(text, undo, duration = SnackbarDuration.Short)
+        if (answer == SnackbarResult.ActionPerformed) onUndo() else onOver(deleted)
+    }
+    SnackbarHost(host, modifier)
 }
 
 /** The page layout shared by the food screens. Pages with a list scroll by themselves. */
@@ -200,11 +244,4 @@ internal fun FoodPage(
             )
         }
     }
-}
-
-@Composable
-private fun dayText(day: LocalDate, today: LocalDate): String = when (day) {
-    today -> stringResource(R.string.day_today)
-    today.minusDays(1) -> stringResource(R.string.day_yesterday)
-    else -> day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL))
 }

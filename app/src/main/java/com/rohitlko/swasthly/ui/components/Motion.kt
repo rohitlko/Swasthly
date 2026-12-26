@@ -115,7 +115,7 @@ internal fun TickMark(
             HabitDay.Missed -> drawCircle(colors.outline, radius, style = Stroke(1.5.dp.toPx()))
             // A ring that fills up starts pale.
             HabitDay.Open ->
-                if (part > 0) drawCircle(colors.outlineVariant, radius, style = Stroke(2.dp.toPx()))
+                if (part > 0) drawCircle(colors.outline.copy(alpha = 0.45f), radius, style = Stroke(2.dp.toPx()))
                 else drawCircle(colors.primary, radius, style = Stroke(2.dp.toPx()))
             HabitDay.NotPlanned -> if (showsTick) drawCircle(colors.outline, 2.5.dp.toPx())
             HabitDay.Done -> Unit

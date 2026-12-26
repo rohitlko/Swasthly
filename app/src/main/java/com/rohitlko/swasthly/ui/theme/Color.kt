@@ -32,6 +32,10 @@ internal val LightColors = lightColorScheme(
     onSurfaceVariant = Color(0xFF3F4949),
     outline = Color(0xFF6F7979),
     outlineVariant = Color(0xFFBEC8C9),
+    // Short messages at the bottom.
+    inverseSurface = Color(0xFF2B3232),
+    inverseOnSurface = Color(0xFFECF2F2),
+    inversePrimary = Color(0xFF7FD4D8),
 )
 
 internal val DarkColors = darkColorScheme(
@@ -60,4 +64,13 @@ internal val DarkColors = darkColorScheme(
     onSurfaceVariant = Color(0xFFBEC8C9),
     outline = Color(0xFF899393),
     outlineVariant = Color(0xFF3F4949),
+    inverseSurface = Color(0xFFDDE4E4),
+    inverseOnSurface = Color(0xFF2B3232),
+    inversePrimary = Color(0xFF00696E),
 )
+
+/** Protein, carbs and fat. Checked for colour blindness and contrast on the cards, light and dark. */
+internal data class MacroColors(val protein: Color, val carbs: Color, val fat: Color)
+
+internal val LightMacros = MacroColors(Color(0xFF0081A7), Color(0xFFB45309), Color(0xFF7C3AED))
+internal val DarkMacros = MacroColors(Color(0xFF1FA3B5), Color(0xFFC98500), Color(0xFF9085E9))

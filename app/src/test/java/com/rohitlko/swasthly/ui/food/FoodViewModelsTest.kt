@@ -172,39 +172,15 @@ class FoodViewModelsTest {
     }
 
     @Test
-    fun `the diary adds up a day and moves between days, but not into the future`() = runTest {
-        val yesterday = testDalEntry.copy(id = "e2", day = friday.minusDays(1))
-        val log = FakeFoodLogRepository(testDalEntry, testDalEntry.copy(id = "e3"), yesterday)
-        val viewModel = DiaryViewModel(auth, log, clock)
-        backgroundScope.launch { viewModel.state.collect {} }
-        runCurrent()
-        assertEquals(1044.0, viewModel.state.value.total.calories, 0.001)
-
-        viewModel.previousDay()
-        runCurrent()
-        assertEquals(friday.minusDays(1), viewModel.state.value.day)
-        assertEquals(522.0, viewModel.state.value.total.calories, 0.001)
-
-        viewModel.nextDay()
-        viewModel.nextDay()
-        runCurrent()
-        assertEquals(friday, viewModel.state.value.day)
-    }
-
-    @Test
-    fun `today follows midnight, but a chosen day stays`() = runTest {
-        val home = DiaryViewModel(auth, FakeFoodLogRepository(testDalEntry), clock)
-        val diary = DiaryViewModel(auth, FakeFoodLogRepository(testDalEntry), clock)
+    fun `Today shows today's food, also after midnight`() = runTest {
+        val home = DiaryViewModel(auth, FakeFoodLogRepository(testDalEntry, testDalEntry.copy(id = "e3")), clock)
         backgroundScope.launch { home.state.collect {} }
-        backgroundScope.launch { diary.state.collect {} }
-        diary.previousDay()
+        runCurrent()
+        assertEquals(1044.0, home.state.value.total.calories, 0.001)
         clock.now = Instant.parse("2026-12-26T00:01:00Z")
         home.refreshDay()
-        diary.refreshDay()
         runCurrent()
-
-        assertEquals(friday.plusDays(1), home.state.value.day)
+        assertEquals(friday.plusDays(1), home.state.value.today)
         assertEquals(0.0, home.state.value.total.calories, 0.0)
-        assertEquals(friday.minusDays(1), diary.state.value.day)
     }
 }

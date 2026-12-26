@@ -12,6 +12,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.rohitlko.swasthly.data.food.FoodAmount
 import com.rohitlko.swasthly.data.food.Meal
+import com.rohitlko.swasthly.data.profile.Profile
 import java.time.LocalDate
 
 const val FOOD_DIARY = "food_diary"
@@ -46,9 +47,10 @@ private fun NavController.close(route: String) {
     popBackStack(route, inclusive = true)
 }
 
-fun NavGraphBuilder.foodScreens(navController: NavController) {
+fun NavGraphBuilder.foodScreens(navController: NavController, profile: Profile) {
     composable(FOOD_DIARY) {
         FoodDiaryScreen(
+            profile = profile,
             onAddFood = navController::openFoodSearch,
             onEdit = { entry -> navController.open("edit_food/${entry.day}/${entry.id}") },
             onSaveMeal = { day, meal -> navController.open("saved_meal?$ARG_DAY=$day&$ARG_MEAL=${meal.key}") },

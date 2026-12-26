@@ -1,7 +1,6 @@
 package com.rohitlko.swasthly.ui.water
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -10,20 +9,13 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -36,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
@@ -47,11 +38,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -61,14 +48,11 @@ import com.rohitlko.swasthly.data.profile.Units
 import com.rohitlko.swasthly.domain.HabitDay
 import com.rohitlko.swasthly.domain.ShownDay
 import com.rohitlko.swasthly.domain.mlToShown
-import com.rohitlko.swasthly.ui.components.TickMark
+import com.rohitlko.swasthly.ui.components.WeekRings
 import com.rohitlko.swasthly.ui.components.countingTo
-import com.rohitlko.swasthly.ui.components.dayTitle
-import com.rohitlko.swasthly.ui.components.slideInTime
 import com.rohitlko.swasthly.ui.gym.locale
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.time.format.TextStyle
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -166,7 +150,6 @@ private fun DrawScope.drawWater(
     drawPath(water, brush)
 }
 
-/** The seven days up to the chosen one. Tapping one shows it. */
 @Composable
 internal fun WaterWeek(
     shown: ShownDay,
@@ -175,48 +158,20 @@ internal fun WaterWeek(
     goalMl: Int,
     units: Units,
     onChoose: (LocalDate) -> Unit,
-) = AnimatedContent(
-    targetState = shown.day,
-    transitionSpec = { slideInTime(isLater = targetState > initialState) },
-    label = "week",
-) { last ->
-    Row(Modifier.fillMaxWidth()) {
-        (6L downTo 0L).map(last::minusDays).forEach { day ->
-            val ml = totals?.get(day) ?: 0
-            val title = dayTitle(day, shown.today)
-            val spoken = if (totals == null) title else "$title: ${amountText(ml, units)}"
-            val isShown = day == shown.day
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(12.dp))
-                    .then(if (isShown) Modifier.background(MaterialTheme.colorScheme.secondaryContainer) else Modifier)
-                    .clickable(role = Role.Button) { onChoose(day) }
-                    .semantics {
-                        contentDescription = spoken
-                        selected = isShown
-                    }
-                    .padding(vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    day.dayOfWeek.getDisplayName(TextStyle.NARROW, locale()),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.clearAndSetSemantics { },
-                )
-                val status = when {
-                    totals == null -> HabitDay.NotPlanned
-                    ml >= goalMl -> HabitDay.Done
-                    day == shown.today -> HabitDay.Open
-                    else -> HabitDay.Missed
-                }
-                TickMark(status, Modifier.size(32.dp), progress = ml / goalMl.toFloat())
-            }
+) = WeekRings(
+    shown = shown,
+    statusOf = { day ->
+        when {
+            totals == null -> HabitDay.NotPlanned
+            (totals[day] ?: 0) >= goalMl -> HabitDay.Done
+            day == shown.today -> HabitDay.Open
+            else -> HabitDay.Missed
         }
-    }
-}
+    },
+    progressOf = { day -> (totals?.get(day) ?: 0) / goalMl.toFloat() },
+    describe = { day -> totals?.let { amountText(it[day] ?: 0, units) } },
+    onChoose = onChoose,
+)
 
 /** Adds a drink. Gives way a little under the finger. */
 @Composable

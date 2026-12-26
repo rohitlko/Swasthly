@@ -307,6 +307,38 @@
     <string name="habits_amount_add">Add %1$s to %2$s</string>
     <string name="habits_amount_change">Change the amount of %1$s</string>
     <string name="habits_error_amount">Enter a number up to %1$,d</string>
+    <string name="habits_stats_title">Statistics</string>
+    <string name="habits_stats_open">Show statistics</string>
+    <string name="habits_year_previous">Previous year</string>
+    <string name="habits_year_next">Next year</string>
+    <plurals name="habits_grid">
+        <item quantity="one">%1$d: %2$d day done</item>
+        <item quantity="other">%1$d: %2$d days done</item>
+    </plurals>
+    <string name="habits_grid_hint">Tap a square to see or change that day.</string>
+    <string name="habits_day_done">Done</string>
+    <string name="habits_day_missed">Missed</string>
+    <string name="habits_day_on_track">On track</string>
+    <string name="habits_day_not_ticked">Not ticked</string>
+    <string name="habits_day_open">Still open</string>
+    <string name="habits_day_not_planned">Not planned</string>
+    <string name="habits_day_tick">Tick it</string>
+    <string name="habits_day_untick">Untick it</string>
+    <string name="habits_day_change">Change</string>
+    <string name="habits_days_done">Days done</string>
+    <string name="habits_days_on_track">Days on track</string>
+    <string name="habits_rate">Completion rate</string>
+    <string name="habits_percent">%1$d%%</string>
+    <string name="habits_percent_format" formatted="false">%d%%</string>
+    <string name="habits_months">Days done per month in %1$d</string>
+    <string name="habits_months_quit">Days on track per month in %1$d</string>
+    <string name="habits_month_free">nothing planned</string>
+    <string name="habits_month_score">%1$d%% · %2$d of %3$d days</string>
+    <string name="habits_total">Total so far</string>
+    <plurals name="habits_average">
+        <item quantity="one">%1$s on average, from %2$d day</item>
+        <item quantity="other">%1$s a day on average, from %2$d days</item>
+    </plurals>
     <string name="habits_quit_avoid">Avoid it</string>
     <string name="habits_quit_limit">At most %1$s</string>
     <string name="habits_days">Which days?</string>

@@ -31,6 +31,7 @@ import com.rohitlko.swasthly.ui.gym.GYM
 import com.rohitlko.swasthly.ui.gym.GymSection
 import com.rohitlko.swasthly.ui.gym.gymScreens
 import com.rohitlko.swasthly.ui.habits.HabitFormScreen
+import com.rohitlko.swasthly.ui.habits.HabitStatsScreen
 import com.rohitlko.swasthly.ui.habits.HabitsScreen
 import com.rohitlko.swasthly.ui.habits.HabitsSection
 import com.rohitlko.swasthly.ui.home.CaloriesSection
@@ -50,6 +51,7 @@ private const val SIGN_UP = "signup"
 private const val HOME = "home"
 private const val HABITS = "habits"
 private const val HABIT_FORM = "habits/form"
+private const val HABIT_STATS = "habits/stats"
 private const val WATER = "water"
 private const val REMINDERS = "reminders"
 private const val PROGRESS = "progress"
@@ -161,14 +163,26 @@ private fun LoggedInNavigation(
                 onOpenForm = { id ->
                     navController.navigate(HABIT_FORM + id?.let { "?id=$it" }.orEmpty()) { launchSingleTop = true }
                 },
+                onOpenStats = { navController.navigate("$HABIT_STATS/$it") { launchSingleTop = true } },
                 onBack = { navController.popBackStack(HOME, inclusive = false) },
+            )
+        }
+        composable("$HABIT_STATS/{id}") { entry ->
+            val habitsPage = remember(entry) { navController.getBackStackEntry(HABITS) }
+            val id = entry.arguments?.getString("id").orEmpty()
+            HabitStatsScreen(
+                habitId = id,
+                onEdit = { navController.navigate("$HABIT_FORM?id=$id") { launchSingleTop = true } },
+                onBack = { navController.popBackStack(HABITS, inclusive = false) },
+                viewModel = hiltViewModel(habitsPage),
             )
         }
         composable("$HABIT_FORM?id={id}", listOf(navArgument("id") { nullable = true })) { entry ->
             val habitsPage = remember(entry) { navController.getBackStackEntry(HABITS) }
             HabitFormScreen(
                 habitId = entry.arguments?.getString("id"),
-                onBack = { navController.popBackStack(HABITS, inclusive = false) },
+                // Back to the page it was opened from.
+                onBack = { navController.popBackStack("$HABIT_FORM?id={id}", inclusive = true) },
                 viewModel = hiltViewModel(habitsPage),
             )
         }

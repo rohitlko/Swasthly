@@ -42,6 +42,7 @@ class HabitsContentTest {
 
     private var opened = 0
     private val forms = mutableListOf<String?>()
+    private val stats = mutableListOf<String>()
     private var state by mutableStateOf(
         HabitsState(ShownDay(LocalDate.of(2026, 12, 25)), isLoading = false, habits = emptyList()),
     )
@@ -79,6 +80,7 @@ class HabitsContentTest {
                     onSetDone = ::setDone,
                     onSetAmount = ::setAmount,
                     onOpenForm = { forms += it },
+                    onOpenStats = { stats += it },
                     onDelete = { id -> state = state.copy(habits = state.habits!!.filter { it.id != id }) },
                     onBack = {},
                 )
@@ -100,7 +102,12 @@ class HabitsContentTest {
     fun tickEditAndDelete() {
         show(item(HabitDetails("Meditate", setOf(DayOfWeek.MONDAY, DayOfWeek.FRIDAY), description = "Ten quiet minutes")))
         compose.onNodeWithText("Ten quiet minutes").assertIsDisplayed()
-        compose.onNodeWithText("Mon, Fri").assertIsOff().performClick().assertIsOn()
+        // The circle ticks, and the text opens the habit's own page.
+        compose.onNodeWithContentDescription("Meditate").assertIsOff().performClick().assertIsOn()
+        compose.runOnIdle { assertEquals(emptyList<String>(), stats) }
+        compose.onNodeWithText("Mon, Fri").performClick()
+        compose.runOnIdle { assertEquals(listOf("Meditate"), stats) }
+        compose.onNodeWithContentDescription("Meditate").assertIsOn()
         compose.onNodeWithText("🔥 6 days · Best 12").assertIsDisplayed()
 
         openMenu("Edit")
@@ -141,7 +148,8 @@ class HabitsContentTest {
     @Test
     fun aQuitHabitIsTickedWithItsLimit() {
         show(item(HabitDetails("Coffee", DayOfWeek.entries.toSet(), type = HabitType.Quit, target = 2, unit = "cups")))
-        compose.onNodeWithText("At most 2 cups · Every day").assertIsOff().performClick().assertIsOn()
+        compose.onNodeWithText("At most 2 cups · Every day").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Coffee").assertIsOff().performClick().assertIsOn()
         day("Tuesday, 22 December", "Coffee").assertIsOff().performClick().assertIsOn()
     }
 

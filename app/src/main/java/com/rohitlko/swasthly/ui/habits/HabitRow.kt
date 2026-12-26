@@ -86,7 +86,8 @@ internal fun HabitIconTile(icon: HabitIcon, size: Dp, modifier: Modifier = Modif
 
 /**
  * A habit on one day. A plain habit is ticked by tapping anywhere on the row. One with a target has a button
- * that adds to the day, and tapping the text opens the exact amount.
+ * that adds to the day, and tapping the text opens the exact amount. With [onOpen], tapping the text opens the
+ * habit's own page instead, and only the circle or button changes the day.
  */
 @Composable
 internal fun HabitRow(
@@ -96,17 +97,21 @@ internal fun HabitRow(
     onSetDone: (Boolean) -> Unit,
     onSetAmount: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    onOpen: (() -> Unit)? = null,
 ) {
     val haptics = LocalHapticFeedback.current
     val details = habit.habit.details
     var isAsking by remember(day) { mutableStateOf(false) }
-    val action = if (details.isCounted) {
-        Modifier.clickable(enabled = habit.isPlanned, role = Role.Button) { isAsking = true }
-    } else {
-        Modifier.toggleable(value = habit.isDone, enabled = habit.isPlanned, role = Role.Checkbox) {
-            if (it) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-            onSetDone(it)
-        }
+    val tick = Modifier.toggleable(value = habit.isDone, enabled = habit.isPlanned, role = Role.Checkbox) {
+        if (it) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+        onSetDone(it)
+    }
+    val action = when {
+        onOpen != null -> Modifier.clickable(
+            onClickLabel = stringResource(R.string.habits_stats_open), role = Role.Button, onClick = onOpen,
+        )
+        details.isCounted -> Modifier.clickable(enabled = habit.isPlanned, role = Role.Button) { isAsking = true }
+        else -> tick
     }
     Row(
         modifier = modifier
@@ -119,7 +124,15 @@ internal fun HabitRow(
     ) {
         HabitIconTile(details.icon, 44.dp)
         Column(Modifier.weight(1f)) {
-            Text(habit.name, fontWeight = FontWeight.Medium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(habit.name, Modifier.weight(1f, fill = false), fontWeight = FontWeight.Medium)
+                if (onOpen != null) {
+                    Icon(
+                        painterResource(R.drawable.ic_chevron_right), null, Modifier.size(20.dp),
+                        MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             if (details.description.isNotEmpty()) {
                 SmallText(details.description, maxLines = 2)
             }
@@ -132,6 +145,15 @@ internal fun HabitRow(
         }
         if (details.isCounted && habit.isPlanned) {
             AmountButton(habit.habit, day, status, onSetAmount, onOpen = { isAsking = true })
+        } else if (onOpen != null) {
+            Box(
+                Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .then(tick)
+                    .semantics { contentDescription = habit.name },
+                contentAlignment = Alignment.Center,
+            ) { TickMark(status, Modifier.size(34.dp)) }
         } else {
             TickMark(status, Modifier.size(34.dp))
         }
@@ -224,7 +246,7 @@ internal fun AmountDialog(habit: Habit, day: LocalDate, onSetAmount: (Int) -> Un
     )
 }
 
-private fun withUnit(amount: Int, unit: String) = "%,d %s".format(amount, unit).trim()
+internal fun withUnit(amount: Int, unit: String) = "%,d %s".format(amount, unit).trim()
 
 /** "12 of 20 pages" or "At most 2 cups". Null for a plain habit. */
 @Composable

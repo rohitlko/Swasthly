@@ -112,6 +112,7 @@ internal fun HabitCard(
     shown: ShownDay,
     onSetDone: (day: LocalDate, isDone: Boolean) -> Unit,
     onSetAmount: (day: LocalDate, amount: Int) -> Unit,
+    onOpen: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) = HabitTheme(habit.habit.details.color) {
@@ -135,6 +136,7 @@ internal fun HabitCard(
                     onSetDone = { onSetDone(shown.day, it) },
                     onSetAmount = { onSetAmount(shown.day, it) },
                     modifier = Modifier.weight(1f),
+                    onOpen = onOpen,
                 )
                 HabitMenu(habit.name, onEdit, onDelete)
             }
@@ -283,7 +285,8 @@ private fun HabitMonthDay(habit: Habit, day: LocalDate, shown: ShownDay, onTap: 
     }
 }
 
-private fun Habit.partOf(day: LocalDate): Float =
+/** How much of the target was reached, from 0. Always 0 for a plain habit. */
+internal fun Habit.partOf(day: LocalDate): Float =
     details.target?.takeIf { details.isCounted }?.let { amountOn(day) / it.toFloat() } ?: 0f
 
 /** A past day can be changed right where it is. The day the page shows has a background. */

@@ -196,11 +196,13 @@ internal fun BarChart(
     onSelect: (Int?) -> Unit,
     tickText: (Double) -> String,
     description: String,
+    /** Where the axis ends. Without it, the highest value decides. */
+    top: Double? = null,
 ) {
     val color = MaterialTheme.colorScheme.primary
     val goalColor = MaterialTheme.colorScheme.onSurfaceVariant
     // Whole numbers only: there is no half workout.
-    val highest = maxOf(values.maxOf { it ?: 0.0 }, goal ?: 0.0, 3.0)
+    val highest = top ?: maxOf(values.maxOf { it ?: 0.0 }, goal ?: 0.0, 3.0)
     val ticks = axisTicks(0.0, highest)
     val heights = slidingHeights(values.map { ((it ?: 0.0) / ticks.last()).toFloat() })
     Chart(ticks, tickText, labels, description, selected, selectedText, onSelect) { plot ->

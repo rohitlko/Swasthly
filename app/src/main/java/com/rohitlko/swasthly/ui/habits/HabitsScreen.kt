@@ -46,7 +46,12 @@ import java.time.temporal.WeekFields
 import java.util.Locale
 
 @Composable
-fun HabitsScreen(onOpenForm: (habitId: String?) -> Unit, onBack: () -> Unit, viewModel: HabitsViewModel = hiltViewModel()) {
+fun HabitsScreen(
+    onOpenForm: (habitId: String?) -> Unit,
+    onOpenStats: (habitId: String) -> Unit,
+    onBack: () -> Unit,
+    viewModel: HabitsViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel) {
         viewModel.refreshDay()
@@ -59,6 +64,7 @@ fun HabitsScreen(onOpenForm: (habitId: String?) -> Unit, onBack: () -> Unit, vie
         onSetDone = viewModel::setDone,
         onSetAmount = viewModel::setAmount,
         onOpenForm = onOpenForm,
+        onOpenStats = onOpenStats,
         onDelete = viewModel::delete,
         onBack = onBack,
     )
@@ -73,6 +79,7 @@ fun HabitsContent(
     onSetAmount: (habitId: String, day: LocalDate, amount: Int) -> Unit,
     /** Null adds a new habit. */
     onOpenForm: (habitId: String?) -> Unit,
+    onOpenStats: (habitId: String) -> Unit,
     onDelete: (habitId: String) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -144,6 +151,7 @@ fun HabitsContent(
                                     if (amount >= (habit.habit.details.target ?: 0)) celebrate(habit.id, day)
                                     onSetAmount(habit.id, day, amount)
                                 },
+                                onOpen = { onOpenStats(habit.id) },
                                 onEdit = { onOpenForm(habit.id) },
                                 onDelete = { deleting = habit },
                             )

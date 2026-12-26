@@ -12,13 +12,19 @@ import javax.inject.Singleton
 
 private const val USDA_PREFIX = "usda:"
 
-data class Portion(val label: String, val grams: Double)
+data class Portion(
+    val label: String,
+    /** Null if the weight isn't known, which only happens for the user's own dishes. */
+    val grams: Double?,
+    val nutrients: Nutrients,
+)
 
 data class Food(
-    /** Says where the food comes from, such as "usda:41305050". */
+    /** Says where the food comes from, such as "usda:41305050" or "dish:<id>". */
     val key: String,
     val name: String,
-    val per100g: Nutrients,
+    /** Null if the weight isn't known, so it can't be logged in grams. */
+    val per100g: Nutrients?,
     val portions: List<Portion>,
 )
 
@@ -50,11 +56,12 @@ class BuiltInFoodRepository @Inject constructor(private val dao: FoodDao) : Food
     override suspend fun find(key: String): Food? {
         val id = key.removePrefix(USDA_PREFIX).toIntOrNull() ?: return null
         val row = dao.food(id) ?: return null
+        val per100g = Nutrients(row.calories, row.protein, row.carbs, row.fat)
         return Food(
             key = key,
             name = row.name,
-            per100g = Nutrients(row.calories, row.protein, row.carbs, row.fat),
-            portions = dao.portions(id).map { Portion(it.label, it.grams) },
+            per100g = per100g,
+            portions = dao.portions(id).map { Portion(it.label, it.grams, per100g * (it.grams / 100)) },
         )
     }
 }

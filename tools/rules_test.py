@@ -12,7 +12,7 @@ def req(m,u,t,b=None):
     if t: h['Authorization']='Bearer '+t
     try: urllib.request.urlopen(urllib.request.Request(u,method=m,headers=h,data=json.dumps(b).encode() if b else None),timeout=15); return 200
     except urllib.error.HTTPError as e: return e.code
-def val(v): return {"arrayValue":{"values":[val(x) for x in v]}} if isinstance(v,list) else {"stringValue":v} if isinstance(v,str) else {"doubleValue":v} if isinstance(v,float) else {"integerValue":str(v)}
+def val(v): return {"mapValue":{"fields":{k:val(x) for k,x in v.items()}}} if isinstance(v,dict) else {"arrayValue":{"values":[val(x) for x in v]}} if isinstance(v,list) else {"stringValue":v} if isinstance(v,str) else {"doubleValue":v} if isinstance(v,float) else {"integerValue":str(v)}
 def write(uid,p,t,time=True,path=None,add=None):
     w={"update":{"name":f"projects/demo-swasthly/databases/(default)/documents/{path or 'users/'+uid}","fields":{k:val(v) for k,v in p.items()}}}
     if time: w["updateTransforms"]=[{"fieldPath":"updatedAt","setToServerValue":"REQUEST_TIME"}]
@@ -86,4 +86,21 @@ t('food created date changed',fd(createdAtMillis=2),False)
 for n,k in {'bad day':dict(day='today'),'bad meal':dict(meal='brunch'),'empty name':dict(name=''),'long name':dict(name='a'*201),'no key':dict(foodKey=None),
  'zero grams':dict(grams=0),'negative calories':dict(calories=-1.0),'huge grams':dict(grams=3001),'text calories':dict(calories='500'),'extra field':dict(x=1)}.items(): t('food '+n,fd(**k),False)
 t('food no server time',fd(time=False),False); t('food delete',req('DELETE',B+'/'+F,a),True)
+t('food dish without weight',fd(grams=None,foodKey='dish:abc',portion='1 serving'),True); t('food no weight or portion',fd(grams=None,portion=None),False)
+item={k:v for k,v in f.items() if k not in('day','meal','createdAtMillis')}
+def owned(label,coll,doc,good,wrong):
+    P='users/alice/'+coll+'/x1'; w=lambda who=a,time=True,**k:write('alice',{x:y for x,y in {**doc,**k}.items() if y is not None},who,path=P,time=time)
+    t(label+' create',w(),True); t(label+' read',req('GET',B+'/'+P,a),True); t(label+' list',req('GET',B+'/users/alice/'+coll,a),True)
+    for n,k in good.items(): t(label+' '+n,w(**k),True)
+    t(label+' stranger read',req('GET',B+'/'+P,tok('bob')),False); t(label+' stranger list',req('GET',B+'/users/alice/'+coll,tok('bob')),False)
+    t(label+' stranger write',w(tok('bob')),False); t(label+' stranger delete',req('DELETE',B+'/'+P,tok('bob')),False)
+    t(label+' unverified',w(tok('alice',False)),False); t(label+' logged out',w(None),False)
+    for n,k in {'created date changed':dict(createdAtMillis=2),'no name':dict(name=None),'empty name':dict(name=''),'long name':dict(name='a'*61),'extra field':dict(x=1),**wrong}.items(): t(label+' '+n,w(**k),False)
+    t(label+' no server time',w(time=False),False); t(label+' delete',req('DELETE',B+'/'+P,a),True)
+owned('dish','dishes',dict(name='My dal',ingredients=[item,item],servings=4.0,cookedGrams=1200.0,calories=900.0,protein=50.0,carbs=120.0,fat=20.0,createdAtMillis=1),
+ {'no weight':dict(cookedGrams=None),'typed numbers':dict(ingredients=[],servings=1)},
+ {'zero servings':dict(servings=0),'too many servings':dict(servings=101),'zero weight':dict(cookedGrams=0),'51 ingredients':dict(ingredients=[item]*51),
+  'text ingredients':dict(ingredients='rice'),'negative fat':dict(fat=-1.0),'no calories':dict(calories=None)})
+owned('meal','savedMeals',dict(name='Usual lunch',items=[item,item],createdAtMillis=1),{'rename':dict(name='Lunch'),'30 foods':dict(items=[item]*30)},
+ {'no foods':dict(items=[]),'31 foods':dict(items=[item]*31),'text foods':dict(items='rice')})
 print('problems:',bad); sys.exit(bad>0)

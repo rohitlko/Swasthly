@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -30,6 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.food.FoodEntry
 import com.rohitlko.swasthly.data.food.Meal
+import com.rohitlko.swasthly.data.food.toAmount
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -39,6 +43,8 @@ import kotlin.math.roundToInt
 fun FoodDiaryScreen(
     onAddFood: (LocalDate, Meal) -> Unit,
     onEdit: (FoodEntry) -> Unit,
+    onSaveMeal: (LocalDate, Meal) -> Unit,
+    onOpenMyFood: () -> Unit,
     onBack: () -> Unit,
     viewModel: DiaryViewModel = hiltViewModel(),
 ) {
@@ -53,6 +59,8 @@ fun FoodDiaryScreen(
         onNextDay = viewModel::nextDay,
         onAddFood = { meal -> onAddFood(state.day, meal) },
         onEdit = onEdit,
+        onSaveMeal = { meal -> onSaveMeal(state.day, meal) },
+        onOpenMyFood = onOpenMyFood,
         onBack = onBack,
     )
 }
@@ -64,6 +72,8 @@ fun FoodDiaryContent(
     onNextDay: () -> Unit,
     onAddFood: (Meal) -> Unit,
     onEdit: (FoodEntry) -> Unit,
+    onSaveMeal: (Meal) -> Unit,
+    onOpenMyFood: () -> Unit,
     onBack: () -> Unit,
 ) {
     FoodPage(scrolls = true) {
@@ -81,8 +91,17 @@ fun FoodDiaryContent(
         } else {
             NutrientsSummary(state.total)
             Meal.entries.forEach { meal ->
-                MealCard(meal, entries.filter { it.meal == meal }, { onAddFood(meal) }, onEdit)
+                MealCard(
+                    meal = meal,
+                    entries = entries.filter { it.meal == meal },
+                    onAdd = { onAddFood(meal) },
+                    onEdit = onEdit,
+                    onSave = { onSaveMeal(meal) },
+                )
             }
+        }
+        FilledTonalButton(onClick = onOpenMyFood, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            Text(stringResource(R.string.my_food_title))
         }
         TextButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterHorizontally)) {
             Text(stringResource(R.string.profile_back))
@@ -90,12 +109,14 @@ fun FoodDiaryContent(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MealCard(
     meal: Meal,
     entries: List<FoodEntry>,
     onAdd: () -> Unit,
     onEdit: (FoodEntry) -> Unit,
+    onSave: () -> Unit,
 ) {
     val name = stringResource(meal.text())
     Card(Modifier.fillMaxWidth()) {
@@ -120,12 +141,17 @@ private fun MealCard(
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(entry.name)
-                        Text(amountText(entry), style = MaterialTheme.typography.bodySmall)
+                        Text(amountText(entry.toAmount()), style = MaterialTheme.typography.bodySmall)
                     }
                     Text(stringResource(R.string.calories_number, entry.nutrients.calories.roundToInt()))
                 }
             }
-            TextButton(onClick = onAdd) { Text(stringResource(R.string.food_add_to, name)) }
+            FlowRow {
+                TextButton(onClick = onAdd) { Text(stringResource(R.string.food_add_to, name)) }
+                if (entries.isNotEmpty()) {
+                    TextButton(onClick = onSave) { Text(stringResource(R.string.meal_save_as)) }
+                }
+            }
         }
     }
 }
@@ -152,13 +178,6 @@ internal fun FoodPage(scrolls: Boolean, content: @Composable ColumnScope.() -> U
             )
         }
     }
-}
-
-@Composable
-private fun amountText(entry: FoodEntry): String = when {
-    entry.portion == null -> stringResource(R.string.food_grams_amount, formatQuantity(entry.grams))
-    entry.quantity == 1.0 -> entry.portion
-    else -> stringResource(R.string.food_times_portion, formatQuantity(entry.quantity), entry.portion)
 }
 
 @Composable

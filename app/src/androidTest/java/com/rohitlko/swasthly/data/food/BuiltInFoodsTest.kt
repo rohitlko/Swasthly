@@ -49,8 +49,10 @@ class BuiltInFoodsTest {
     fun aFoodHasNutrientsAndPortions() = runBlocking {
         val banana = foods.find("usda:63107010")!!
         assertEquals("Banana, raw", banana.name)
-        assertEquals(97.0, banana.per100g.calories, 0.0)
-        assertEquals(Portion("1 banana", 126.0), banana.portions.first())
+        assertEquals(97.0, banana.per100g!!.calories, 0.0)
+        assertEquals("1 banana", banana.portions.first().label)
+        assertEquals(126.0, banana.portions.first().grams!!, 0.0)
+        assertEquals(122.22, banana.portions.first().nutrients.calories, 0.001)
         assertNull(foods.find("usda:1"))
     }
 }

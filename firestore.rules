@@ -77,9 +77,14 @@ service cloud.firestore {
       return n is number && n >= 0 && n <= highest;
     }
 
-    // Without a portion, the quantity is in grams.
+    function hasNutrients(n, highestCalories, highestGrams) {
+      return isAmount(n.calories, highestCalories) && isAmount(n.protein, highestGrams)
+        && isAmount(n.carbs, highestGrams) && isAmount(n.fat, highestGrams);
+    }
+
+    // Without a portion, the quantity is in grams. Without grams, the weight isn't known.
     function isFoodEntry(e) {
-      return e.keys().hasAll(['day', 'meal', 'foodKey', 'name', 'quantity', 'grams', 'calories',
+      return e.keys().hasAll(['day', 'meal', 'foodKey', 'name', 'quantity', 'calories',
             'protein', 'carbs', 'fat', 'createdAtMillis', 'updatedAt'])
         && e.keys().hasOnly(['day', 'meal', 'foodKey', 'name', 'portion', 'quantity', 'grams',
             'calories', 'protein', 'carbs', 'fat', 'createdAtMillis', 'updatedAt'])
@@ -89,11 +94,38 @@ service cloud.firestore {
         && e.name is string && e.name.size() > 0 && e.name.size() <= 200
         && (!('portion' in e) || (e.portion is string && e.portion.size() > 0 && e.portion.size() <= 200))
         && isAmount(e.quantity, 3000) && e.quantity > 0
-        && isAmount(e.grams, 3000) && e.grams > 0
-        && isAmount(e.calories, 30000)
-        && isAmount(e.protein, 3000) && isAmount(e.carbs, 3000) && isAmount(e.fat, 3000)
+        && ('grams' in e ? (isAmount(e.grams, 3000) && e.grams > 0) : 'portion' in e)
+        && hasNutrients(e, 30000, 3000)
         && e.createdAtMillis is int
         && e.updatedAt == request.time;
+    }
+
+    function isMyFoodName(name) {
+      return name is string && name.size() > 0 && name.size() <= 60;
+    }
+
+    // The nutrients are for the whole dish. Without ingredients, the user typed them.
+    function isDish(d) {
+      return d.keys().hasAll(['name', 'ingredients', 'servings', 'calories', 'protein', 'carbs',
+            'fat', 'createdAtMillis', 'updatedAt'])
+        && d.keys().hasOnly(['name', 'ingredients', 'servings', 'cookedGrams', 'calories', 'protein',
+            'carbs', 'fat', 'createdAtMillis', 'updatedAt'])
+        && isMyFoodName(d.name)
+        && d.ingredients is list && d.ingredients.size() <= 50
+        && isAmount(d.servings, 100) && d.servings > 0
+        && (!('cookedGrams' in d) || (isAmount(d.cookedGrams, 30000) && d.cookedGrams > 0))
+        && hasNutrients(d, 100000, 150000)
+        && d.createdAtMillis is int
+        && d.updatedAt == request.time;
+    }
+
+    function isSavedMeal(m) {
+      return m.keys().hasAll(['name', 'items', 'createdAtMillis', 'updatedAt'])
+        && m.keys().hasOnly(['name', 'items', 'createdAtMillis', 'updatedAt'])
+        && isMyFoodName(m.name)
+        && m.items is list && m.items.size() > 0 && m.items.size() <= 30
+        && m.createdAtMillis is int
+        && m.updatedAt == request.time;
     }
 
     match /users/{userId} {
@@ -119,6 +151,20 @@ service cloud.firestore {
         allow read, delete: if isOwner(userId);
         allow create: if isOwner(userId) && isFoodEntry(request.resource.data);
         allow update: if isOwner(userId) && isFoodEntry(request.resource.data)
+          && request.resource.data.createdAtMillis == resource.data.createdAtMillis;
+      }
+
+      match /dishes/{dishId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && isDish(request.resource.data);
+        allow update: if isOwner(userId) && isDish(request.resource.data)
+          && request.resource.data.createdAtMillis == resource.data.createdAtMillis;
+      }
+
+      match /savedMeals/{mealId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && isSavedMeal(request.resource.data);
+        allow update: if isOwner(userId) && isSavedMeal(request.resource.data)
           && request.resource.data.createdAtMillis == resource.data.createdAtMillis;
       }
 

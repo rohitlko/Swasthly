@@ -54,47 +54,74 @@ class FirestoreFoodLogRepository @Inject constructor(
             .savedOrQueued()
     }
 
+    override suspend fun addAll(userId: String, entries: List<FoodEntry>): Boolean {
+        val batch = firestore.batch()
+        entries.forEach { entry ->
+            batch.set(
+                log(userId).document(),
+                entry.toFields() + ("updatedAt" to FieldValue.serverTimestamp()),
+            )
+        }
+        return batch.commit().savedOrQueued()
+    }
+
     override suspend fun delete(userId: String, entryId: String): Boolean =
         log(userId).document(entryId).delete().savedOrQueued()
 }
 
-internal fun FoodEntry.toFields(): Map<String, Any> = buildMap {
-    put("day", day.toString())
-    put("meal", meal.key)
+internal fun FoodEntry.toFields(): Map<String, Any> = toAmount().toFields() + mapOf(
+    "day" to day.toString(),
+    "meal" to meal.key,
+    "createdAtMillis" to createdAtMillis,
+)
+
+/** Returns null if something required is missing or unreadable. */
+internal fun Map<String, Any?>.toFoodEntry(id: String): FoodEntry? {
+    val day = try {
+        LocalDate.parse(this["day"] as? String ?: return null)
+    } catch (_: DateTimeParseException) {
+        return null
+    }
+    return toFoodAmount()?.toEntry(
+        id = id,
+        day = day,
+        meal = Meal.entries.find { it.key == this["meal"] } ?: return null,
+        createdAtMillis = (this["createdAtMillis"] as? Number)?.toLong() ?: return null,
+    )
+}
+
+internal fun FoodAmount.toFields(): Map<String, Any> = buildMap {
     put("foodKey", foodKey)
     put("name", name)
     portion?.let { put("portion", it) }
     put("quantity", quantity)
-    put("grams", grams)
-    put("calories", nutrients.calories)
-    put("protein", nutrients.protein)
-    put("carbs", nutrients.carbs)
-    put("fat", nutrients.fat)
-    put("createdAtMillis", createdAtMillis)
+    grams?.let { put("grams", it) }
+    putAll(nutrients.toFields())
 }
 
 /** Returns null if something required is missing or unreadable. */
-internal fun Map<String, Any?>.toFoodEntry(id: String): FoodEntry? {
-    fun number(key: String) = (this[key] as? Number)?.toDouble()
-    return FoodEntry(
-        id = id,
-        day = try {
-            LocalDate.parse(this["day"] as? String ?: return null)
-        } catch (_: DateTimeParseException) {
-            return null
-        },
-        meal = Meal.entries.find { it.key == this["meal"] } ?: return null,
+internal fun Map<String, Any?>.toFoodAmount(): FoodAmount? {
+    val portion = this["portion"] as? String
+    val grams = number("grams")
+    if (grams == null && portion == null || grams != null && grams <= 0) return null
+    return FoodAmount(
         foodKey = this["foodKey"] as? String ?: return null,
         name = this["name"] as? String ?: return null,
-        portion = this["portion"] as? String,
-        quantity = number("quantity") ?: return null,
-        grams = number("grams")?.takeIf { it > 0 } ?: return null,
-        nutrients = Nutrients(
-            calories = number("calories") ?: return null,
-            protein = number("protein") ?: return null,
-            carbs = number("carbs") ?: return null,
-            fat = number("fat") ?: return null,
-        ),
-        createdAtMillis = (this["createdAtMillis"] as? Number)?.toLong() ?: return null,
+        portion = portion,
+        quantity = number("quantity")?.takeIf { it > 0 } ?: return null,
+        grams = grams,
+        nutrients = toNutrients() ?: return null,
     )
 }
+
+internal fun Nutrients.toFields(): Map<String, Any> =
+    mapOf("calories" to calories, "protein" to protein, "carbs" to carbs, "fat" to fat)
+
+internal fun Map<String, Any?>.toNutrients(): Nutrients? = Nutrients(
+    calories = number("calories") ?: return null,
+    protein = number("protein") ?: return null,
+    carbs = number("carbs") ?: return null,
+    fat = number("fat") ?: return null,
+)
+
+internal fun Map<String, Any?>.number(key: String): Double? = (this[key] as? Number)?.toDouble()

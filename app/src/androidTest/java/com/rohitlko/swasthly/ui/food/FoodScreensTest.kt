@@ -31,7 +31,8 @@ class FoodScreensTest {
 
     private val today = LocalDate.of(2026, 12, 25)
     private val dal = Food(
-        "usda:1", "Dal", Nutrients(145.0, 8.6, 19.17, 4.31), listOf(Portion("1 cup", 240.0)),
+        "usda:1", "Dal", Nutrients(145.0, 8.6, 19.17, 4.31), 
+        listOf(Portion("1 cup", 240.0, Nutrients(348.0, 20.64, 46.0, 10.34))),
     )
 
     @Test
@@ -76,6 +77,8 @@ class FoodScreensTest {
                         state = state.copy(query = it, results = found)
                     },
                     onChoose = { chosen = it },
+                    onAddMeal = {},
+                    onOpenMyFood = {},
                     onBack = {},
                 )
             }
@@ -98,14 +101,17 @@ class FoodScreensTest {
         val state = DiaryState(today, isLoading = false, entries = listOf(entry))
         var edited = ""
         var added: Meal? = null
+        var saved: Meal? = null
         compose.setContent {
             SwasthlyTheme {
-                FoodDiaryContent(state, {}, {}, { added = it }, { edited = it.id }, {})
+                FoodDiaryContent(state, {}, {}, { added = it }, { edited = it.id }, { saved = it }, {}, {})
             }
         }
         compose.onNodeWithText("Next day").assertIsNotEnabled()
         compose.onNodeWithText("1.5 × 1 cup").performScrollTo().performClick()
         assertEquals("e1", edited)
+        compose.onNodeWithText("Save as meal").performScrollTo().performClick()
+        assertEquals(Meal.Lunch, saved)
         compose.onNodeWithText("Add to Dinner").performScrollTo().performClick()
         assertEquals(Meal.Dinner, added)
     }

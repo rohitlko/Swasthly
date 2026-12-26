@@ -1,5 +1,6 @@
 package com.rohitlko.swasthly.ui.profile
 
+import com.rohitlko.swasthly.domain.roundTo2Decimals
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf

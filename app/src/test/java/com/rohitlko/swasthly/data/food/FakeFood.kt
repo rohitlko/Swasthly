@@ -12,7 +12,10 @@ val testDal = Food(
     key = "usda:1",
     name = "Dal",
     per100g = Nutrients(calories = 145.0, protein = 8.6, carbs = 19.17, fat = 4.31),
-    portions = listOf(Portion("1 cup", 240.0), Portion("1 tablespoon", 15.0)),
+    portions = listOf(
+        Portion("1 cup", 240.0, Nutrients(348.0, 20.64, 46.008, 10.344)),
+        Portion("1 tablespoon", 15.0, Nutrients(21.75, 1.29, 2.8755, 0.6465)),
+    ),
 )
 
 val testDalEntry = FoodEntry(
@@ -30,7 +33,7 @@ val testDalEntry = FoodEntry(
 
 class FakeFoodRepository(private vararg val foods: Food) : FoodRepository {
     override suspend fun search(query: String) =
-        searchFoods(foods.map { SearchableFood(it.key, it.name, it.per100g.calories, "") }, query)
+        searchFoods(foods.map { SearchableFood(it.key, it.name, it.per100g?.calories ?: 0.0, "") }, query)
 
     override suspend fun find(key: String) = foods.find { it.key == key }
 }
@@ -52,8 +55,66 @@ class FakeFoodLogRepository(vararg entries: FoodEntry) : FoodLogRepository {
         return true
     }
 
+    override suspend fun addAll(userId: String, entries: List<FoodEntry>): Boolean =
+        entries.all { save(userId, it) }
+
     override suspend fun delete(userId: String, entryId: String): Boolean {
         if (acceptsSaves) entries.value = entries.value.filter { it.id != entryId }
+        return acceptsSaves
+    }
+}
+
+/** 2 servings of 300 g, with 600 calories in total. */
+val testDish = Dish(
+    id = "d1",
+    name = "My poha",
+    ingredients = listOf(testDalEntry.toAmount()),
+    servings = 2.0,
+    cookedGrams = 600.0,
+    nutrients = Nutrients(calories = 600.0, protein = 20.0, carbs = 80.0, fat = 10.0),
+    createdAtMillis = 1,
+)
+
+val testMeal = SavedMeal(
+    id = "m1",
+    name = "Usual lunch",
+    items = listOf(
+        testDalEntry.toAmount(),
+        FoodAmount("dish:d1", "My poha", "1 serving", 2.0, 600.0, Nutrients(1.0, 1.0, 1.0, 1.0)),
+    ),
+    createdAtMillis = 1,
+)
+
+class FakeMyFoodRepository(
+    dishes: List<Dish> = emptyList(),
+    meals: List<SavedMeal> = emptyList(),
+) : MyFoodRepository {
+    val dishes = MutableStateFlow<List<Dish>?>(dishes)
+    val meals = MutableStateFlow<List<SavedMeal>?>(meals)
+    var acceptsSaves = true
+
+    override fun observeDishes(userId: String): Flow<List<Dish>?> = dishes
+    override fun observeMeals(userId: String): Flow<List<SavedMeal>?> = meals
+
+    override suspend fun saveDish(userId: String, dish: Dish): Boolean {
+        val saved = if (dish.id.isEmpty()) dish.copy(id = "new") else dish
+        if (acceptsSaves) dishes.value = dishes.value.orEmpty().filter { it.id != saved.id } + saved
+        return acceptsSaves
+    }
+
+    override suspend fun deleteDish(userId: String, dishId: String): Boolean {
+        if (acceptsSaves) dishes.value = dishes.value?.filter { it.id != dishId }
+        return acceptsSaves
+    }
+
+    override suspend fun saveMeal(userId: String, meal: SavedMeal): Boolean {
+        val saved = if (meal.id.isEmpty()) meal.copy(id = "new") else meal
+        if (acceptsSaves) meals.value = meals.value.orEmpty().filter { it.id != saved.id } + saved
+        return acceptsSaves
+    }
+
+    override suspend fun deleteMeal(userId: String, mealId: String): Boolean {
+        if (acceptsSaves) meals.value = meals.value?.filter { it.id != mealId }
         return acceptsSaves
     }
 }

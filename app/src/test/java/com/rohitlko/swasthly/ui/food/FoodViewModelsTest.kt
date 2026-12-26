@@ -7,6 +7,7 @@ import com.rohitlko.swasthly.data.auth.AuthUser
 import com.rohitlko.swasthly.data.auth.FakeAuthRepository
 import com.rohitlko.swasthly.data.food.FakeFoodLogRepository
 import com.rohitlko.swasthly.data.food.FakeFoodRepository
+import com.rohitlko.swasthly.data.food.FakeMyFoodRepository
 import com.rohitlko.swasthly.data.food.Meal
 import com.rohitlko.swasthly.data.food.testDal
 import com.rohitlko.swasthly.data.food.testDalEntry
@@ -45,7 +46,7 @@ class FoodViewModelsTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun amountScreen(log: FakeFoodLogRepository, vararg args: Pair<String, String>) =
-        FoodAmountViewModel(SavedStateHandle(mapOf(ARG_DAY to "$friday", *args)), auth, foods, log, clock)
+        FoodAmountViewModel(SavedStateHandle(mapOf(ARG_DAY to "$friday", *args)), auth, foods, log, FakeMyFoodRepository(), clock)
 
     @Test
     fun `adding a food saves the amount and its nutrients`() = runTest {
@@ -79,7 +80,7 @@ class FoodViewModelsTest {
 
         val entry = log.entries.value.single()
         assertNull(entry.portion)
-        assertEquals(50.0, entry.grams, 0.0)
+        assertEquals(50.0, entry.grams!!, 0.0)
         assertEquals(Nutrients(72.5, 4.3, 9.59, 2.16), entry.nutrients)
     }
 
@@ -153,10 +154,10 @@ class FoodViewModelsTest {
     @Test
     fun `search shows recent foods once, then results`() = runTest {
         val log = FakeFoodLogRepository(testDalEntry, testDalEntry.copy(id = "e2", createdAtMillis = 2))
-        val viewModel = FoodSearchViewModel(auth, foods, log)
+        val viewModel = FoodSearchViewModel(SavedStateHandle(), auth, foods, log, FakeMyFoodRepository(), clock)
         advanceUntilIdle()
         assertEquals(listOf("Dal"), viewModel.state.recent.map { it.name })
-        assertEquals(145.0, viewModel.state.recent.single().caloriesPer100g, 0.001)
+        assertEquals(145.0, viewModel.state.recent.single().calories, 0.001)
 
         viewModel.onQueryChange("da")
         advanceUntilIdle()

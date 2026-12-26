@@ -1,12 +1,16 @@
 package com.rohitlko.swasthly.ui.food
 
 import android.net.Uri
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.rohitlko.swasthly.data.food.FoodAmount
 import com.rohitlko.swasthly.data.food.Meal
 import java.time.LocalDate
 
@@ -15,21 +19,39 @@ internal const val ARG_DAY = "day"
 internal const val ARG_MEAL = "meal"
 internal const val ARG_FOOD = "food"
 internal const val ARG_ENTRY = "entry"
+internal const val ARG_ID = "id"
+internal const val ARG_TARGET = "target"
+internal const val ARG_PORTION = "portion"
+internal const val ARG_QUANTITY = "quantity"
+internal const val ARG_INDEX = "index"
+internal const val TARGET_DISH = "dish"
+internal const val TARGET_MEAL = "saved_meal"
 private const val FOOD_SEARCH = "food_search/{$ARG_DAY}/{$ARG_MEAL}"
 private const val ADD_FOOD = "add_food/{$ARG_DAY}/{$ARG_MEAL}?$ARG_FOOD={$ARG_FOOD}"
 private const val EDIT_FOOD = "edit_food/{$ARG_DAY}/{$ARG_ENTRY}"
+private const val MY_FOOD = "my_food"
+private const val DISH_EDITOR = "dish?$ARG_ID={$ARG_ID}"
+private const val MEAL_EDITOR = "saved_meal?$ARG_ID={$ARG_ID}&$ARG_DAY={$ARG_DAY}&$ARG_MEAL={$ARG_MEAL}"
+private const val PICK_FOOD = "pick_food/{$ARG_TARGET}"
+private const val PICK_AMOUNT = "pick_amount/{$ARG_TARGET}?$ARG_FOOD={$ARG_FOOD}" +
+    "&$ARG_PORTION={$ARG_PORTION}&$ARG_QUANTITY={$ARG_QUANTITY}&$ARG_INDEX={$ARG_INDEX}"
 
-fun NavController.openFoodSearch(day: LocalDate, meal: Meal) =
-    navigate("food_search/$day/${meal.key}") { launchSingleTop = true }
+fun NavController.openFoodSearch(day: LocalDate, meal: Meal) = open("food_search/$day/${meal.key}")
+
+private fun NavController.open(route: String) = navigate(route) { launchSingleTop = true }
+
+private fun NavController.close(route: String) {
+    popBackStack(route, inclusive = true)
+}
 
 fun NavGraphBuilder.foodScreens(navController: NavController) {
     composable(FOOD_DIARY) {
         FoodDiaryScreen(
             onAddFood = navController::openFoodSearch,
-            onEdit = { entry ->
-                navController.navigate("edit_food/${entry.day}/${entry.id}") { launchSingleTop = true }
-            },
-            onBack = { navController.popBackStack(FOOD_DIARY, inclusive = true) },
+            onEdit = { entry -> navController.open("edit_food/${entry.day}/${entry.id}") },
+            onSaveMeal = { day, meal -> navController.open("saved_meal?$ARG_DAY=$day&$ARG_MEAL=${meal.key}") },
+            onOpenMyFood = { navController.open(MY_FOOD) },
+            onBack = { navController.close(FOOD_DIARY) },
         )
     }
     composable(FOOD_SEARCH) { screen ->
@@ -37,23 +59,102 @@ fun NavGraphBuilder.foodScreens(navController: NavController) {
             onChoose = { key ->
                 val day = screen.text(ARG_DAY)
                 val meal = screen.text(ARG_MEAL)
-                navController.navigate("add_food/$day/$meal?$ARG_FOOD=${Uri.encode(key)}") {
-                    launchSingleTop = true
-                }
+                navController.open("add_food/$day/$meal?$ARG_FOOD=${Uri.encode(key)}")
             },
-            onBack = { navController.popBackStack(FOOD_SEARCH, inclusive = true) },
+            onOpenMyFood = { navController.open(MY_FOOD) },
+            onBack = { navController.close(FOOD_SEARCH) },
         )
     }
     composable(ADD_FOOD, listOf(navArgument(ARG_FOOD) { type = NavType.StringType })) {
         FoodAmountScreen(
-            onBack = { navController.popBackStack(ADD_FOOD, inclusive = true) },
+            onBack = { navController.close(ADD_FOOD) },
             // Skips the search, back to where the user started.
-            onDone = { navController.popBackStack(FOOD_SEARCH, inclusive = true) },
+            onDone = { navController.close(FOOD_SEARCH) },
         )
     }
     composable(EDIT_FOOD) {
-        val close: () -> Unit = { navController.popBackStack(EDIT_FOOD, inclusive = true) }
-        FoodAmountScreen(onBack = close, onDone = close)
+        FoodAmountScreen(
+            onBack = { navController.close(EDIT_FOOD) },
+            onDone = { navController.close(EDIT_FOOD) },
+        )
+    }
+    myFoodScreens(navController)
+}
+
+private fun NavGraphBuilder.myFoodScreens(navController: NavController) {
+    composable(MY_FOOD) {
+        MyFoodScreen(
+            onOpenDish = { id -> navController.open(if (id == null) "dish" else "dish?$ARG_ID=$id") },
+            onOpenMeal = { id -> navController.open(if (id == null) "saved_meal" else "saved_meal?$ARG_ID=$id") },
+            onBack = { navController.close(MY_FOOD) },
+        )
+    }
+    composable(DISH_EDITOR, optional(ARG_ID)) {
+        DishEditorScreen(
+            onAddIngredient = { navController.open("pick_food/$TARGET_DISH") },
+            onEditIngredient = { index, amount -> navController.openAmount(TARGET_DISH, index, amount) },
+            onClose = { navController.close(DISH_EDITOR) },
+        )
+    }
+    composable(MEAL_EDITOR, optional(ARG_ID, ARG_DAY, ARG_MEAL)) {
+        MealEditorScreen(
+            onAddFood = { navController.open("pick_food/$TARGET_MEAL") },
+            onEditFood = { index, amount -> navController.openAmount(TARGET_MEAL, index, amount) },
+            onClose = { navController.close(MEAL_EDITOR) },
+        )
+    }
+    composable(PICK_FOOD) { screen ->
+        FoodSearchScreen(
+            onChoose = { key ->
+                navController.open("pick_amount/${screen.text(ARG_TARGET)}?$ARG_FOOD=${Uri.encode(key)}")
+            },
+            onOpenMyFood = {},
+            onBack = { navController.close(PICK_FOOD) },
+        )
+    }
+    composable(
+        PICK_AMOUNT,
+        optional(ARG_FOOD, ARG_PORTION, ARG_QUANTITY, ARG_INDEX),
+    ) { screen ->
+        val target = screen.text(ARG_TARGET)
+        val editor = editorFor(target, screen, navController)
+        FoodAmountScreen(
+            onBack = { navController.close(PICK_AMOUNT) },
+            onDone = { picked ->
+                picked?.let { editor.onPicked(it, screen.arguments?.getString(ARG_INDEX)?.toIntOrNull()) }
+                navController.popBackStack(
+                    if (target == TARGET_DISH) DISH_EDITOR else MEAL_EDITOR,
+                    inclusive = false,
+                )
+            },
+        )
+    }
+}
+
+/** The dish or saved meal waiting underneath, so the picked food can be handed over. */
+@Composable
+private fun editorFor(target: String, screen: NavBackStackEntry, navController: NavController): FoodPicking {
+    val owner = remember(screen) {
+        navController.getBackStackEntry(if (target == TARGET_DISH) DISH_EDITOR else MEAL_EDITOR)
+    }
+    return if (target == TARGET_DISH) {
+        hiltViewModel<DishEditorViewModel>(owner)
+    } else {
+        hiltViewModel<MealEditorViewModel>(owner)
+    }
+}
+
+private fun NavController.openAmount(target: String, index: Int, amount: FoodAmount) = open(
+    "pick_amount/$target?$ARG_FOOD=${Uri.encode(amount.foodKey)}" +
+        amount.portion?.let { "&$ARG_PORTION=${Uri.encode(it)}" }.orEmpty() +
+        "&$ARG_QUANTITY=${formatQuantity(amount.quantity)}&$ARG_INDEX=$index",
+)
+
+private fun optional(vararg names: String) = names.map { name ->
+    navArgument(name) {
+        type = NavType.StringType
+        nullable = true
+        defaultValue = null
     }
 }
 

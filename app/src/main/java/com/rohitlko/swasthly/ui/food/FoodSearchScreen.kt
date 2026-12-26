@@ -1,10 +1,14 @@
 package com.rohitlko.swasthly.ui.food
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
@@ -14,28 +18,37 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.rohitlko.swasthly.R
+import com.rohitlko.swasthly.data.food.SavedMeal
+import com.rohitlko.swasthly.ui.auth.FormError
 import kotlin.math.roundToInt
 
 @Composable
 fun FoodSearchScreen(
     onChoose: (foodKey: String) -> Unit,
+    onOpenMyFood: () -> Unit,
     onBack: () -> Unit,
     viewModel: FoodSearchViewModel = hiltViewModel(),
-) = FoodSearchContent(viewModel.state, viewModel::onQueryChange, onChoose, onBack)
+) {
+    val state = viewModel.state
+    LaunchedEffect(state.isDone) { if (state.isDone) onBack() }
+    FoodSearchContent(state, viewModel::onQueryChange, onChoose, viewModel::addMeal, onOpenMyFood, onBack)
+}
 
 @Composable
 fun FoodSearchContent(
     state: FoodSearchState,
     onQueryChange: (String) -> Unit,
     onChoose: (foodKey: String) -> Unit,
+    onAddMeal: (SavedMeal) -> Unit,
+    onOpenMyFood: () -> Unit,
     onBack: () -> Unit,
 ) {
     FoodPage(scrolls = false) {
@@ -48,7 +61,7 @@ fun FoodSearchContent(
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             modifier = Modifier.fillMaxWidth(),
         )
-        val isSearching = state.query.isNotBlank()
+        FormError(state.addError)
         // New results start at the top, but coming back from a food keeps the place.
         val listState = rememberSaveable(state.results, saver = LazyListState.Saver) { LazyListState() }
         LazyColumn(
@@ -57,33 +70,63 @@ fun FoodSearchContent(
                 .fillMaxWidth()
                 .weight(1f),
         ) {
-            if (!isSearching && state.recent.isNotEmpty()) {
-                item {
-                    Text(stringResource(R.string.food_recent), style = MaterialTheme.typography.titleMedium)
+            if (state.query.isBlank()) {
+                title(R.string.saved_meals, state.meals)
+                items(state.meals) { SavedMealRow(it, !state.isAddingMeal, onAddMeal) }
+                title(R.string.food_recent, state.recent)
+                items(state.recent) { FoodRow(it, onChoose) }
+                title(R.string.my_dishes, state.dishes)
+                items(state.dishes) { FoodRow(it, onChoose) }
+            } else {
+                items(state.meals) { SavedMealRow(it, !state.isAddingMeal, onAddMeal) }
+                items(state.dishes) { FoodRow(it, onChoose) }
+                items(state.results.orEmpty()) { FoodRow(it, onChoose) }
+                if (state.results?.isEmpty() == true && state.meals.isEmpty() && state.dishes.isEmpty()) {
+                    item { Text(stringResource(R.string.food_no_results)) }
                 }
-            }
-            if (isSearching && state.results?.isEmpty() == true) {
-                item { Text(stringResource(R.string.food_no_results)) }
-            }
-            items(if (isSearching) state.results.orEmpty() else state.recent) { food ->
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable { onChoose(food.key) }
-                        .padding(vertical = 12.dp),
-                ) {
-                    Text(food.name)
-                    Text(
-                        text = stringResource(R.string.food_per_100, food.caloriesPer100g.roundToInt()),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                HorizontalDivider()
             }
         }
         Text(stringResource(R.string.food_source), style = MaterialTheme.typography.bodySmall)
-        TextButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-            Text(stringResource(R.string.profile_back))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            TextButton(onClick = onBack) { Text(stringResource(R.string.profile_back)) }
+            if (state.isLogging) {
+                TextButton(onClick = onOpenMyFood) { Text(stringResource(R.string.my_food_title)) }
+            }
         }
     }
+}
+
+private fun LazyListScope.title(@StringRes text: Int, foods: List<Any>) {
+    if (foods.isEmpty()) return
+    item {
+        Text(
+            text = stringResource(text),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(top = 12.dp),
+        )
+    }
+}
+
+@Composable
+private fun FoodRow(food: FoodChoice, onChoose: (foodKey: String) -> Unit) {
+    val details = if (food.isDish) R.string.my_dish_per_serving else R.string.food_per_100
+    ChoiceRow(food.name, stringResource(details, food.calories.roundToInt())) { onChoose(food.key) }
+}
+
+@Composable
+private fun SavedMealRow(meal: SavedMeal, enabled: Boolean, onAdd: (SavedMeal) -> Unit) =
+    ChoiceRow(meal.name, stringResource(R.string.meal_tap_to_add, mealText(meal)), enabled) { onAdd(meal) }
+
+@Composable
+private fun ChoiceRow(name: String, details: String, enabled: Boolean = true, onClick: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(vertical = 12.dp),
+    ) {
+        Text(name)
+        Text(details, style = MaterialTheme.typography.bodySmall)
+    }
+    HorizontalDivider()
 }

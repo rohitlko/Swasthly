@@ -28,6 +28,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.rohitlko.swasthly.R
+import com.rohitlko.swasthly.data.food.FoodAmount
 import com.rohitlko.swasthly.data.food.Meal
 import com.rohitlko.swasthly.data.food.Portion
 import com.rohitlko.swasthly.domain.Nutrients
@@ -37,11 +38,11 @@ import com.rohitlko.swasthly.ui.auth.SubmitButton
 @Composable
 fun FoodAmountScreen(
     onBack: () -> Unit,
-    onDone: () -> Unit,
+    onDone: (picked: FoodAmount?) -> Unit,
     viewModel: FoodAmountViewModel = hiltViewModel(),
 ) {
     val state = viewModel.state
-    LaunchedEffect(state.isDone) { if (state.isDone) onDone() }
+    LaunchedEffect(state.isDone) { if (state.isDone) onDone(state.picked) }
     FoodAmountContent(
         state = state,
         onPortionChange = viewModel::onPortionChange,
@@ -53,7 +54,6 @@ fun FoodAmountScreen(
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FoodAmountContent(
     state: FoodAmountState,
@@ -96,32 +96,23 @@ fun FoodAmountContent(
             Column(Modifier.selectableGroup()) {
                 food.portions.forEach { portion ->
                     PortionRow(
-                        text = stringResource(
-                            R.string.food_portion_grams,
-                            portion.label,
-                            formatQuantity(portion.grams),
-                        ),
+                        text = portion.grams?.let {
+                            stringResource(R.string.food_portion_grams, portion.label, formatQuantity(it))
+                        } ?: portion.label,
                         isSelected = portion == state.portion,
                         onSelect = { onPortionChange(portion) },
                     )
                 }
-                PortionRow(
-                    text = stringResource(R.string.food_grams_option),
-                    isSelected = state.portion == null,
-                    onSelect = { onPortionChange(null) },
-                )
-            }
-
-            Text(stringResource(R.string.food_which_meal), style = MaterialTheme.typography.titleMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Meal.entries.forEach { meal ->
-                    FilterChip(
-                        selected = meal == state.meal,
-                        onClick = { onMealChange(meal) },
-                        label = { Text(stringResource(meal.text())) },
+                if (food.per100g != null) {
+                    PortionRow(
+                        text = stringResource(R.string.food_grams_option),
+                        isSelected = state.portion == null,
+                        onSelect = { onPortionChange(null) },
                     )
                 }
             }
+
+            if (state.asksForMeal) MealChoice(state.meal, onMealChange)
             FormError(state.saveError)
             SubmitButton(R.string.profile_save, isLoading = state.isSaving, onClick = onSave)
             if (state.isEditing) {
@@ -136,6 +127,21 @@ fun FoodAmountContent(
         }
         TextButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterHorizontally)) {
             Text(stringResource(R.string.profile_back))
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MealChoice(selected: Meal, onChange: (Meal) -> Unit) {
+    Text(stringResource(R.string.food_which_meal), style = MaterialTheme.typography.titleMedium)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Meal.entries.forEach { meal ->
+            FilterChip(
+                selected = meal == selected,
+                onClick = { onChange(meal) },
+                label = { Text(stringResource(meal.text())) },
+            )
         }
     }
 }

@@ -24,6 +24,3 @@ internal fun parseNumber(text: String): Double? =
 /** At most one decimal, and none when it isn't needed: 70, 70.5. */
 internal fun formatNumber(value: Double): String =
     BigDecimal.valueOf(value).setScale(1, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
-
-internal fun roundTo2Decimals(value: Double): Double =
-    BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP).toDouble()

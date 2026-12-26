@@ -36,7 +36,8 @@ data class FoodEntry(
     /** Null when the quantity is in grams. */
     val portion: String?,
     val quantity: Double,
-    val grams: Double,
+    /** Null if the weight isn't known, which only happens for the user's own dishes. */
+    val grams: Double?,
     /** For the whole amount eaten. Stored, so old days never change if the food list does. */
     val nutrients: Nutrients,
     val createdAtMillis: Long,
@@ -52,6 +53,9 @@ interface FoodLogRepository {
 
     /** Adds the entry, or replaces the one with the same id. */
     suspend fun save(userId: String, entry: FoodEntry): Boolean
+
+    /** Adds new entries together: either all of them are saved or none. */
+    suspend fun addAll(userId: String, entries: List<FoodEntry>): Boolean
 
     suspend fun delete(userId: String, entryId: String): Boolean
 }

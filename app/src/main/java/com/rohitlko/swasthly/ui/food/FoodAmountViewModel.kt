@@ -10,15 +10,19 @@ import androidx.lifecycle.viewModelScope
 import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.auth.AuthRepository
 import com.rohitlko.swasthly.data.food.Food
+import com.rohitlko.swasthly.data.food.FoodAmount
 import com.rohitlko.swasthly.data.food.FoodEntry
 import com.rohitlko.swasthly.data.food.FoodLogRepository
 import com.rohitlko.swasthly.data.food.FoodRepository
-import com.rohitlko.swasthly.data.food.MAX_FOOD_GRAMS
 import com.rohitlko.swasthly.data.food.Meal
+import com.rohitlko.swasthly.data.food.MyFoodRepository
 import com.rohitlko.swasthly.data.food.Portion
+import com.rohitlko.swasthly.data.food.amount
+import com.rohitlko.swasthly.data.food.isDishKey
+import com.rohitlko.swasthly.data.food.toEntry
 import com.rohitlko.swasthly.domain.Nutrients
 import com.rohitlko.swasthly.ui.profile.parseNumber
-import com.rohitlko.swasthly.ui.profile.roundTo2Decimals
+import com.rohitlko.swasthly.domain.roundTo2Decimals
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -32,6 +36,8 @@ data class FoodAmountState(
     val food: Food? = null,
     val hasFailed: Boolean = false,
     val isEditing: Boolean = false,
+    /** False when picking a food for a dish or a saved meal. */
+    val asksForMeal: Boolean = true,
     val meal: Meal = Meal.Snack,
     /** Null means grams. */
     val portion: Portion? = null,
@@ -40,28 +46,31 @@ data class FoodAmountState(
     @StringRes val saveError: Int? = null,
     val isSaving: Boolean = false,
     val isDone: Boolean = false,
+    /** The result when picking a food. Logged foods are saved instead. */
+    val picked: FoodAmount? = null,
 ) {
     /** Null if the amount isn't usable. */
-    val grams: Double?
-        get() = parseNumber(quantity)
-            ?.let { it * (portion?.grams ?: 1.0) }
-            ?.takeIf { it > 0 && it <= MAX_FOOD_GRAMS }
+    val amount: FoodAmount?
+        get() = parseNumber(quantity)?.let { food?.amount(portion, it) }
 
-    val nutrients: Nutrients?
-        get() = grams?.let { grams -> food?.let { it.per100g * (grams / 100) } }
+    val nutrients: Nutrients? get() = amount?.nutrients
 }
 
-/** Used both for adding a food and for changing an entry in the diary. */
+/** For adding a food, changing an entry in the diary, or picking a food for a dish or saved meal. */
 @HiltViewModel
 class FoodAmountViewModel @Inject constructor(
     savedState: SavedStateHandle,
     private val authRepository: AuthRepository,
     private val foodRepository: FoodRepository,
     private val foodLogRepository: FoodLogRepository,
+    private val myFoodRepository: MyFoodRepository,
     private val clock: Clock,
 ) : ViewModel() {
 
-    private val day: LocalDate = LocalDate.parse(savedState.get<String>(ARG_DAY)!!)
+    /** Null when picking. */
+    private val day: LocalDate? = savedState.get<String>(ARG_DAY)?.let(LocalDate::parse)
+    private val pickedPortion: String? = savedState[ARG_PORTION]
+    private val pickedQuantity: String? = savedState[ARG_QUANTITY]
     private val foodKey: String? = savedState[ARG_FOOD]
     private val entryId: String? = savedState[ARG_ENTRY]
 
@@ -71,26 +80,38 @@ class FoodAmountViewModel @Inject constructor(
     var state by mutableStateOf(
         FoodAmountState(
             isEditing = entryId != null,
+            asksForMeal = day != null,
             meal = Meal.entries.find { it.key == savedState.get<String>(ARG_MEAL) } ?: Meal.Snack,
         ),
     )
         private set
 
     init {
-        viewModelScope.launch { if (entryId != null) loadEntry(entryId) else loadFood() }
+        viewModelScope.launch { if (entryId != null && day != null) loadEntry(entryId, day) else loadFood() }
     }
 
     private suspend fun loadFood() {
         val userId = authRepository.user.value?.id
-        val food = foodKey?.let { key ->
-            foodRepository.find(key)
-                ?: userId?.let { foodLogRepository.recent(it) }?.find { it.foodKey == key }?.toFood()
+        val food = when {
+            foodKey == null || userId == null -> null
+            isDishKey(foodKey) ->
+                myFoodRepository.observeDishes(userId).first()?.find { it.key == foodKey }?.toFood()
+            else -> foodRepository.find(foodKey)
+                ?: foodLogRepository.recent(userId).find { it.foodKey == foodKey }?.toFood()
         }
         state = state.copy(food = food, hasFailed = food == null)
-        if (food != null) onPortionChange(food.portions.firstOrNull())
+        if (food == null) return
+        val portion = food.portions.find { it.label == pickedPortion }
+        // Without a portion, the picked amount was in grams.
+        val canKeepAmount = portion != null || (pickedPortion == null && food.per100g != null)
+        if (pickedQuantity != null && canKeepAmount) {
+            state = state.copy(portion = portion, quantity = pickedQuantity)
+        } else {
+            onPortionChange(food.portions.firstOrNull())
+        }
     }
 
-    private suspend fun loadEntry(id: String) {
+    private suspend fun loadEntry(id: String, day: LocalDate) {
         val userId = authRepository.user.value?.id
         val entry = userId?.let { foodLogRepository.observeDay(it, day).first() }?.find { it.id == id }
         if (entry == null) {
@@ -98,13 +119,14 @@ class FoodAmountViewModel @Inject constructor(
             return
         }
         original = entry
+        // A dish may have changed since, so its entry is worked out from what was logged.
         val food = foodRepository.find(entry.foodKey) ?: entry.toFood()
         val portion = food.portions.find { it.label == entry.portion }
         state = state.copy(
             food = food,
             meal = entry.meal,
             portion = portion,
-            quantity = formatQuantity(if (portion == null) entry.grams else entry.quantity),
+            quantity = formatQuantity(if (portion == null) entry.grams ?: entry.quantity else entry.quantity),
         )
     }
 
@@ -125,23 +147,20 @@ class FoodAmountViewModel @Inject constructor(
     }
 
     fun save() {
-        val food = state.food ?: return
-        val grams = state.grams
-        val nutrients = state.nutrients
-        if (grams == null || nutrients == null) {
+        if (state.food == null || state.isDone) return
+        val amount = state.amount
+        if (amount == null) {
             state = state.copy(amountError = R.string.food_error_amount)
             return
         }
-        val entry = FoodEntry(
+        if (day == null) {
+            state = state.copy(picked = amount, isDone = true)
+            return
+        }
+        val entry = amount.toEntry(
             id = original?.id.orEmpty(),
             day = day,
             meal = state.meal,
-            foodKey = food.key,
-            name = food.name,
-            portion = state.portion?.label,
-            quantity = parseNumber(state.quantity) ?: return,
-            grams = grams,
-            nutrients = nutrients.rounded(),
             createdAtMillis = original?.createdAtMillis ?: clock.millis(),
         )
         change { userId -> foodLogRepository.save(userId, entry) }
@@ -167,19 +186,12 @@ class FoodAmountViewModel @Inject constructor(
     }
 }
 
-/** For foods that aren't in the built-in list: works out 100 g from what was logged. */
+/** For foods that aren't in the built-in list: works it out from what was logged. */
 private fun FoodEntry.toFood() = Food(
     key = foodKey,
     name = name,
-    per100g = nutrients * (100 / grams),
-    portions = portion?.let { listOf(Portion(it, grams / quantity)) }.orEmpty(),
-)
-
-private fun Nutrients.rounded() = Nutrients(
-    calories = roundTo2Decimals(calories),
-    protein = roundTo2Decimals(protein),
-    carbs = roundTo2Decimals(carbs),
-    fat = roundTo2Decimals(fat),
+    per100g = grams?.let { nutrients * (100 / it) },
+    portions = portion?.let { listOf(Portion(it, grams?.div(quantity), nutrients * (1 / quantity))) }.orEmpty(),
 )
 
 /** At most two decimals, and none when they aren't needed: 1, 1.5, 0.25. */

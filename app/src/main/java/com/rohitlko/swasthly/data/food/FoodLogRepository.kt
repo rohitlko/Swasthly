@@ -27,7 +27,7 @@ enum class Meal(val key: String) {
 }
 
 data class FoodEntry(
-    /** Empty until it's saved for the first time. */
+    /** Can be empty for a new entry, which then gets one when it's saved. */
     val id: String,
     val day: LocalDate,
     val meal: Meal,

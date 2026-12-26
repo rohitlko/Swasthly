@@ -13,11 +13,14 @@ import com.rohitlko.swasthly.data.food.FakeProductDatabase
 import com.rohitlko.swasthly.data.food.Meal
 import com.rohitlko.swasthly.data.food.testDal
 import com.rohitlko.swasthly.data.food.testDalEntry
+import com.rohitlko.swasthly.data.gym.FakeGymRepository
+import com.rohitlko.swasthly.data.settings.FakeCalorieSettings
 import com.rohitlko.swasthly.domain.Nutrients
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -48,7 +51,7 @@ class FoodViewModelsTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun amountScreen(log: FakeFoodLogRepository, vararg args: Pair<String, String>) =
-        FoodAmountViewModel(SavedStateHandle(mapOf(ARG_DAY to "$friday", *args)), auth, foods, log, FakeMyFoodRepository(), FakeMyProductsRepository(), FakeProductDatabase(), clock)
+        FoodAmountViewModel(SavedStateHandle(mapOf(ARG_DAY to "$friday", *args)), auth, foods, log, FakeMyFoodRepository(), FakeMyProductsRepository(), FakeProductDatabase(), FoodDaysLoader(log, FakeGymRepository(), FakeCalorieSettings()), clock)
 
     @Test
     fun `adding a food saves the amount and its nutrients`() = runTest {
@@ -169,6 +172,93 @@ class FoodViewModelsTest {
         assertEquals(emptyList<FoodChoice>(), viewModel.state.results)
         viewModel.onQueryChange("")
         assertNull(viewModel.state.results)
+    }
+
+    private fun TestScope.searchScreen(log: FakeFoodLogRepository, vararg args: Pair<String, String>): FoodSearchViewModel {
+        val viewModel = FoodSearchViewModel(SavedStateHandle(mapOf(*args)), auth, foods, log, FakeMyFoodRepository(), clock)
+        advanceUntilIdle()
+        return viewModel
+    }
+
+    @Test
+    fun `a recent food is added again with one tap, and can be undone`() = runTest {
+        val log = FakeFoodLogRepository(testDalEntry.copy(day = friday.minusDays(3)))
+        val viewModel = searchScreen(log, ARG_DAY to "$friday", ARG_MEAL to "lunch")
+        assertTrue(viewModel.state.mealFoods.isEmpty())
+        val dal = viewModel.state.recent.single()
+        viewModel.onMealChange(Meal.Dinner)
+        viewModel.quickAdd(dal)
+        viewModel.quickAdd(dal)
+        advanceUntilIdle()
+        val added = viewModel.state.mealFoods.single()
+        assertEquals(testDalEntry.copy(id = added.id, day = friday, meal = Meal.Dinner, createdAtMillis = clock.millis()), added)
+        assertEquals("Dal", viewModel.state.added!!.name)
+
+        viewModel.undoAdd()
+        advanceUntilIdle()
+        assertNull(viewModel.state.added)
+        assertEquals(listOf("e1"), log.entries.value.map { it.id })
+
+        // Once the time to undo is over, it can be added twice.
+        repeat(2) {
+            viewModel.quickAdd(dal)
+            advanceUntilIdle()
+            viewModel.forgetAdded(viewModel.state.added!!)
+        }
+        assertEquals(2, viewModel.state.mealFoods.size)
+        viewModel.undoAdd()
+        advanceUntilIdle()
+        assertEquals(2, viewModel.state.mealFoods.size)
+    }
+
+    @Test
+    fun `a refused quick add says so and shows no tick`() = runTest {
+        val log = FakeFoodLogRepository(testDalEntry)
+        val viewModel = searchScreen(log, ARG_DAY to "$friday", ARG_MEAL to "lunch")
+        log.acceptsSaves = false
+        viewModel.quickAdd(viewModel.state.recent.single())
+        advanceUntilIdle()
+        assertNull(viewModel.state.added)
+        assertEquals(R.string.error_save, viewModel.state.addError)
+        assertEquals(1, viewModel.state.mealFoods.size)
+    }
+
+    @Test
+    fun `picking a food for a dish has no quick add`() = runTest {
+        val viewModel = searchScreen(FakeFoodLogRepository(testDalEntry), ARG_TARGET to TARGET_DISH)
+        assertNull(viewModel.state.recent.single().last)
+    }
+
+    @Test
+    fun `plus and minus move in steps and stop at the limits`() = runTest {
+        val viewModel = amountScreen(FakeFoodLogRepository(), ARG_MEAL to "lunch", ARG_FOOD to testDal.key)
+        advanceUntilIdle()
+        viewModel.step(isUp = true)
+        assertEquals("1.5", viewModel.state.quantity)
+        repeat(4) { viewModel.step(isUp = false) }
+        assertEquals("0.5", viewModel.state.quantity)
+        assertNull(viewModel.state.stepped(isUp = false))
+        viewModel.onPortionChange(null)
+        viewModel.step(isUp = false)
+        assertEquals("90", viewModel.state.quantity)
+        viewModel.onQuantityChange("2995")
+        assertNull(viewModel.state.stepped(isUp = true))
+        viewModel.onQuantityChange("abc")
+        assertNull(viewModel.state.stepped(isUp = true))
+    }
+
+    @Test
+    fun `shows what is left after this food, without counting a changed entry twice`() = runTest {
+        val adding = amountScreen(FakeFoodLogRepository(testDalEntry), ARG_MEAL to "lunch", ARG_FOOD to testDal.key)
+        val changing = amountScreen(FakeFoodLogRepository(testDalEntry), ARG_ENTRY to "e1")
+        advanceUntilIdle()
+        // 522 are eaten, and a cup has 348.
+        assertEquals(1_900 - 522 - 348, adding.state.leftAfter(1_900))
+        assertEquals(1_900 - 522, changing.state.leftAfter(1_900))
+        changing.onQuantityChange("1")
+        assertEquals(1_900 - 348, changing.state.leftAfter(1_900))
+        adding.onQuantityChange("")
+        assertNull(adding.state.leftAfter(1_900))
     }
 
     @Test

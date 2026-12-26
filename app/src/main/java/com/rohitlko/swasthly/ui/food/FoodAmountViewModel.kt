@@ -2,6 +2,7 @@ package com.rohitlko.swasthly.ui.food
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
@@ -26,9 +27,12 @@ import com.rohitlko.swasthly.data.food.barcodeOf
 import com.rohitlko.swasthly.data.food.isDishKey
 import com.rohitlko.swasthly.data.food.toEntry
 import com.rohitlko.swasthly.domain.Nutrients
+import com.rohitlko.swasthly.domain.next
 import com.rohitlko.swasthly.domain.roundTo2Decimals
+import com.rohitlko.swasthly.domain.valueOf
 import com.rohitlko.swasthly.ui.profile.parseNumber
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -36,6 +40,7 @@ import java.math.BigDecimal
 import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject
+import kotlin.math.roundToInt
 
 data class FoodAmountState(
     /** Null while loading, or if loading failed. */
@@ -61,13 +66,37 @@ data class FoodAmountState(
     val isDone: Boolean = false,
     /** The result when picking a food. Logged foods are saved instead. */
     val picked: FoodAmount? = null,
+    /** The day it's logged on, or null when picking. */
+    val day: LocalDate? = null,
+    val days: FoodDays = FoodDays(),
+    /** What the entry being changed had, which is already part of the day. */
+    val caloriesBefore: Double = 0.0,
 ) {
     /** Null if the amount isn't usable. */
     val amount: FoodAmount?
         get() = parseNumber(quantity)?.let { food?.amount(portion, it) }
 
     val nutrients: Nutrients? get() = amount?.nutrients
+
+    /** What's left of the day's [target] with this food. Null if something isn't known. */
+    fun leftAfter(target: Int): Int? {
+        val now = days.caloriesOn(day ?: return null, target) ?: return null
+        val eaten = days.eatenOn(day)?.calories ?: return null
+        val new = nutrients?.calories ?: return null
+        // Rounded once, like on the Today screen.
+        return now.left + now.eaten - (eaten - caloriesBefore + new).roundToInt()
+    }
+
+    /** The quantity one step up or down, or null if that isn't possible. */
+    fun stepped(isUp: Boolean): String? {
+        val step = if (portion == null) GRAMS_STEP else PORTION_STEP
+        val next = (parseNumber(quantity) ?: return null) + if (isUp) step else -step
+        return food?.amount(portion, next)?.let { formatQuantity(next) }
+    }
 }
+
+private const val PORTION_STEP = 0.5
+private const val GRAMS_STEP = 10.0
 
 /** For adding a food, changing an entry in the diary, or picking a food for a dish or saved meal. */
 @HiltViewModel
@@ -79,6 +108,7 @@ class FoodAmountViewModel @Inject constructor(
     private val myFoodRepository: MyFoodRepository,
     private val myProducts: MyProductsRepository,
     private val productDatabase: ProductDatabase,
+    private val loader: FoodDaysLoader,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -96,10 +126,17 @@ class FoodAmountViewModel @Inject constructor(
         FoodAmountState(
             isEditing = entryId != null,
             asksForMeal = day != null,
+            day = day,
             meal = Meal.entries.find { it.key == savedState.get<String>(ARG_MEAL) } ?: Meal.Snack,
         ),
     )
         private set
+
+    private val watchingDay: Job? = authRepository.user.value?.id?.let { userId ->
+        day?.let { day ->
+            viewModelScope.launch { loader.observeDay(userId, day).collect { state = state.copy(days = it) } }
+        }
+    }
 
     init {
         viewModelScope.launch { if (entryId != null && day != null) loadEntry(entryId, day) else loadFood() }
@@ -214,6 +251,7 @@ class FoodAmountViewModel @Inject constructor(
         state = state.copy(
             food = food,
             meal = entry.meal,
+            caloriesBefore = entry.nutrients.calories,
             portion = portion,
             quantity = formatQuantity(if (portion == null) entry.grams ?: entry.quantity else entry.quantity),
         )
@@ -233,6 +271,10 @@ class FoodAmountViewModel @Inject constructor(
 
     fun onQuantityChange(value: String) {
         state = state.copy(quantity = value, amountError = null)
+    }
+
+    fun step(isUp: Boolean) {
+        state.stepped(isUp)?.let(::onQuantityChange)
     }
 
     fun save() {
@@ -263,6 +305,8 @@ class FoodAmountViewModel @Inject constructor(
     private fun change(action: suspend (userId: String) -> Boolean) {
         val userId = authRepository.user.value?.id ?: return
         if (state.isSaving) return
+        // Or this food would count twice for a moment, before the page closes.
+        watchingDay?.cancel()
         state = state.copy(isSaving = true, saveError = null)
         viewModelScope.launch {
             val saved = action(userId)

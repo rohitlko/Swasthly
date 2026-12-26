@@ -16,6 +16,8 @@ import com.rohitlko.swasthly.data.food.testDalEntry
 import com.rohitlko.swasthly.data.food.testDish
 import com.rohitlko.swasthly.data.food.testMeal
 import com.rohitlko.swasthly.data.food.toAmount
+import com.rohitlko.swasthly.data.gym.FakeGymRepository
+import com.rohitlko.swasthly.data.settings.FakeCalorieSettings
 import com.rohitlko.swasthly.domain.Nutrients
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -200,13 +202,15 @@ class MyFoodViewModelsTest {
         viewModel.addMeal(meal)
         viewModel.addMeal(meal)
         advanceUntilIdle()
-        viewModel.addMeal(meal)
-        advanceUntilIdle()
 
-        assertTrue(viewModel.state.isDone)
+        assertEquals("Usual lunch", viewModel.state.added!!.name)
         assertEquals(listOf("Dal", "My poha"), log.entries.value.map { it.name })
         assertEquals(listOf(Meal.Dinner, Meal.Dinner), log.entries.value.map { it.meal })
         assertEquals(600.0, log.entries.value[1].nutrients.calories, 0.001)
+
+        viewModel.undoAdd()
+        advanceUntilIdle()
+        assertTrue(log.entries.value.isEmpty())
     }
 
     @Test
@@ -248,7 +252,7 @@ class MyFoodViewModelsTest {
         repository: FakeMyFoodRepository,
         vararg args: Pair<String, String>,
     ) = FoodAmountViewModel(
-        args(*args), auth, foods, log, repository, FakeMyProductsRepository(), FakeProductDatabase(), clock,
+        args(*args), auth, foods, log, repository, FakeMyProductsRepository(), FakeProductDatabase(), FoodDaysLoader(log, FakeGymRepository(), FakeCalorieSettings()), clock,
     )
 
     @Test

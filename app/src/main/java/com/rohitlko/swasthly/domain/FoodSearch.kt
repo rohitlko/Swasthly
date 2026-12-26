@@ -21,6 +21,18 @@ fun searchFoods(foods: List<SearchableFood>, query: String, limit: Int = 50): Li
         .take(limit)
 }
 
+private val WORD = Regex("[\\p{L}\\p{N}%]+")
+
+/** The parts of [name] that match what was typed. Matches in other names of the food aren't in here. */
+fun matchingParts(name: String, query: String): List<IntRange> {
+    val wanted = words(query)
+    return WORD.findAll(name).mapNotNull { word ->
+        val plain = words(word.value).singleOrNull() ?: return@mapNotNull null
+        val length = wanted.filter { plain.startsWith(it) }.maxOfOrNull { it.length } ?: return@mapNotNull null
+        word.range.first until (word.range.first + length).coerceAtMost(word.range.last + 1)
+    }.toList()
+}
+
 /** Lower is better. */
 private fun rank(food: SearchableFood, wanted: List<String>): Int = when {
     food.headWords == wanted -> 0

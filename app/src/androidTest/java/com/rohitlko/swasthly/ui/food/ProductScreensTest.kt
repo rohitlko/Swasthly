@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -38,7 +39,7 @@ class ProductScreensTest {
         val clicks = mutableListOf<String>()
         compose.setContent {
             SwasthlyTheme {
-                FoodAmountContent(state, {}, {}, {}, {}, {}, { clicks += "type" }, { clicks += "retry" }, {})
+                FoodAmountContent(state, null, {}, {}, {}, {}, {}, {}, { clicks += "type" }, { clicks += "retry" }, {})
             }
         }
         compose.onNodeWithText("Barcode 8901058851298").assertIsDisplayed()
@@ -62,10 +63,10 @@ class ProductScreensTest {
         var state by mutableStateOf(FoodSearchState(query = "8901058851298", barcode = "8901058851298", results = emptyList()))
         compose.setContent {
             SwasthlyTheme {
-                FoodSearchContent(state, {}, { chosen = it }, {}, {}, {}, { scans++ }, scanError = R.string.product_scan_error)
+                FoodSearchContent(state, {}, {}, { chosen = it }, {}, {}, {}, {}, {}, {}, { scans++ }, scanError = R.string.product_scan_error)
             }
         }
-        compose.onNodeWithText("Scan barcode").performClick()
+        compose.onNodeWithContentDescription("Scan barcode").performClick()
         compose.onNodeWithText("Couldn't scan", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Tap to look up this product").performClick()
         assertEquals(1, scans)

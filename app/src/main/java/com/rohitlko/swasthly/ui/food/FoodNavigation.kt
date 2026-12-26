@@ -13,6 +13,7 @@ import androidx.navigation.navArgument
 import com.rohitlko.swasthly.data.food.FoodAmount
 import com.rohitlko.swasthly.data.food.Meal
 import com.rohitlko.swasthly.data.profile.Profile
+import com.rohitlko.swasthly.domain.calculateCaloriePlan
 import java.time.LocalDate
 
 const val FOOD_DIARY = "food_diary"
@@ -60,10 +61,8 @@ fun NavGraphBuilder.foodScreens(navController: NavController, profile: Profile) 
     }
     composable(FOOD_SEARCH) { screen ->
         FoodSearchScreen(
-            onChoose = { key ->
-                val day = screen.text(ARG_DAY)
-                val meal = screen.text(ARG_MEAL)
-                navController.open("add_food/$day/$meal?$ARG_FOOD=${Uri.encode(key)}")
+            onChoose = { key, meal ->
+                navController.open("add_food/${screen.text(ARG_DAY)}/${meal.key}?$ARG_FOOD=${Uri.encode(key)}")
             },
             onOpenMyFood = { navController.open(MY_FOOD) },
             onBack = { navController.close(FOOD_SEARCH) },
@@ -75,6 +74,7 @@ fun NavGraphBuilder.foodScreens(navController: NavController, profile: Profile) 
             // Skips the search, back to where the user started.
             onDone = { navController.close(FOOD_SEARCH) },
             onEditProduct = { navController.open("product/$it") },
+            target = targetOf(profile),
         )
     }
     composable(EDIT_FOOD) {
@@ -82,10 +82,15 @@ fun NavGraphBuilder.foodScreens(navController: NavController, profile: Profile) 
             onBack = { navController.close(EDIT_FOOD) },
             onDone = { navController.close(EDIT_FOOD) },
             onEditProduct = {},
+            target = targetOf(profile),
         )
     }
     myFoodScreens(navController)
 }
+
+/** The daily calories, as on the Today screen. */
+@Composable
+private fun targetOf(profile: Profile): Int = remember(profile) { calculateCaloriePlan(profile, LocalDate.now()).target }
 
 private fun NavGraphBuilder.myFoodScreens(navController: NavController) {
     composable(MY_FOOD) {
@@ -114,7 +119,7 @@ private fun NavGraphBuilder.myFoodScreens(navController: NavController) {
     }
     composable(PICK_FOOD) { screen ->
         FoodSearchScreen(
-            onChoose = { key ->
+            onChoose = { key, _ ->
                 navController.open("pick_amount/${screen.text(ARG_TARGET)}?$ARG_FOOD=${Uri.encode(key)}")
             },
             onOpenMyFood = {},

@@ -15,6 +15,8 @@ import com.rohitlko.swasthly.data.food.ProductLookup
 import com.rohitlko.swasthly.data.food.barcodeKey
 import com.rohitlko.swasthly.data.food.testDalEntry
 import com.rohitlko.swasthly.data.food.testNoodles
+import com.rohitlko.swasthly.data.gym.FakeGymRepository
+import com.rohitlko.swasthly.data.settings.FakeCalorieSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -51,6 +53,7 @@ class ProductViewModelsTest {
     ) = FoodAmountViewModel(
         SavedStateHandle(mapOf(ARG_DAY to "2026-12-25", ARG_MEAL to "snack", ARG_FOOD to key)),
         auth, FakeFoodRepository(), FakeFoodLogRepository(*entries), FakeMyFoodRepository(), own, database,
+        FoodDaysLoader(FakeFoodLogRepository(), FakeGymRepository(), FakeCalorieSettings()),
         TestClock(Instant.parse("2026-12-25T12:00:00Z")),
     )
 

@@ -56,9 +56,11 @@ class FirestoreFoodLogRepository @Inject constructor(
             emptyList()
         }
 
+    private fun document(userId: String, entry: FoodEntry) =
+        if (entry.id.isEmpty()) log(userId).document() else log(userId).document(entry.id)
+
     override suspend fun save(userId: String, entry: FoodEntry): Boolean {
-        val document = if (entry.id.isEmpty()) log(userId).document() else log(userId).document(entry.id)
-        return document.set(entry.toFields() + ("updatedAt" to FieldValue.serverTimestamp()))
+        return document(userId, entry).set(entry.toFields() + ("updatedAt" to FieldValue.serverTimestamp()))
             .savedOrQueued()
     }
 
@@ -66,7 +68,7 @@ class FirestoreFoodLogRepository @Inject constructor(
         val batch = firestore.batch()
         entries.forEach { entry ->
             batch.set(
-                log(userId).document(),
+                document(userId, entry),
                 entry.toFields() + ("updatedAt" to FieldValue.serverTimestamp()),
             )
         }

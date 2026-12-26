@@ -168,7 +168,13 @@ fun FoodDiaryContent(
                     }
                 }
             }
-            UndoMessage(state.deleted, onUndo, onUndoOver, Modifier.align(Alignment.BottomCenter))
+            UndoMessage(
+                change = state.deleted,
+                text = state.deleted?.let { stringResource(R.string.food_deleted, it.name) }.orEmpty(),
+                onUndo = onUndo,
+                onOver = onUndoOver,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
         }
     }
 }
@@ -202,15 +208,21 @@ private fun MonthAverage(state: FoodDayState) {
     )
 }
 
+/** Offers to take back the last [change] for a few seconds. */
 @Composable
-private fun UndoMessage(deleted: FoodEntry?, onUndo: () -> Unit, onOver: (FoodEntry) -> Unit, modifier: Modifier) {
+internal fun <T : Any> UndoMessage(
+    change: T?,
+    text: String,
+    onUndo: () -> Unit,
+    onOver: (T) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val host = remember { SnackbarHostState() }
-    val text = deleted?.let { stringResource(R.string.food_deleted, it.name) }.orEmpty()
     val undo = stringResource(R.string.water_undo)
-    LaunchedEffect(deleted) {
-        if (deleted == null) return@LaunchedEffect
+    LaunchedEffect(change) {
+        if (change == null) return@LaunchedEffect
         val answer = host.showSnackbar(text, undo, duration = SnackbarDuration.Short)
-        if (answer == SnackbarResult.ActionPerformed) onUndo() else onOver(deleted)
+        if (answer == SnackbarResult.ActionPerformed) onUndo() else onOver(change)
     }
     SnackbarHost(host, modifier)
 }

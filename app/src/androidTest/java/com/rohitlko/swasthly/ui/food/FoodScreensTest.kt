@@ -19,6 +19,7 @@ import com.rohitlko.swasthly.data.food.Food
 import com.rohitlko.swasthly.data.food.FoodEntry
 import com.rohitlko.swasthly.data.food.Meal
 import com.rohitlko.swasthly.data.food.Portion
+import com.rohitlko.swasthly.data.food.toAmount
 import com.rohitlko.swasthly.domain.Nutrients
 import com.rohitlko.swasthly.domain.ShownDay
 import com.rohitlko.swasthly.ui.theme.SwasthlyTheme
@@ -42,14 +43,19 @@ class FoodScreensTest {
     @Test
     fun amountUpdatesTheCalories() {
         var state by mutableStateOf(
-            FoodAmountState(food = dal, meal = Meal.Lunch, portion = dal.portions[0], quantity = "1"),
+            FoodAmountState(
+                food = dal, meal = Meal.Lunch, portion = dal.portions[0], quantity = "1",
+                day = today, days = FoodDays(mapOf(today to emptyList()), addsBurnt = false),
+            ),
         )
         compose.setContent {
             SwasthlyTheme {
                 FoodAmountContent(
                     state = state,
+                    target = 1_900,
                     onPortionChange = { state = state.copy(portion = it, quantity = "100") },
                     onQuantityChange = { state = state.copy(quantity = it) },
+                    onStep = { state = state.copy(quantity = state.stepped(it)!!) },
                     onMealChange = { state = state.copy(meal = it) },
                     onSave = {},
                     onDelete = {},
@@ -60,9 +66,13 @@ class FoodScreensTest {
             }
         }
         compose.onNodeWithText("348 calories").assertIsDisplayed()
-        compose.onNode(hasSetTextAction()).performTextReplacement("1.5")
-        compose.onNodeWithText("522 calories").assertIsDisplayed()
-        compose.onNodeWithText("31 g").assertIsDisplayed()
+        compose.onNodeWithText("After this: 1,552 left").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Less").performScrollTo().performClick().assertIsNotEnabled()
+        compose.onNodeWithText("174 calories").performScrollTo().assertIsDisplayed()
+        repeat(2) { compose.onNodeWithContentDescription("More").performScrollTo().performClick() }
+        compose.onNodeWithText("1.5").assertExists()
+        compose.onNodeWithText("522 calories").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("31 g", substring = true).assertExists()
         compose.onNodeWithText("Weigh it in grams").performScrollTo().performClick()
         compose.onNodeWithText("145 calories").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Dinner").performScrollTo().performClick()
@@ -82,7 +92,11 @@ class FoodScreensTest {
                         val found = listOf(choice.copy(name = "Dal makhani")).filter { _ -> it == "dal" }
                         state = state.copy(query = it, results = found)
                     },
+                    onMealChange = { state = state.copy(meal = it) },
                     onChoose = { chosen = it },
+                    onQuickAdd = {},
+                    onUndo = {},
+                    onUndoOver = {},
                     onAddMeal = {},
                     onOpenMyFood = {},
                     onBack = {},
@@ -98,6 +112,52 @@ class FoodScreensTest {
         assertEquals("usda:1", chosen)
         compose.onNode(hasSetTextAction()).performTextReplacement("xyz")
         compose.onNodeWithText("No foods found", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun recentFoodIsAddedAgainInOneTap() {
+        val last = entry("e1", today, Meal.Lunch, 522.0)
+        val choice = FoodChoice("usda:1", "Dal", 145.0, last = last.toAmount())
+        var state by mutableStateOf(FoodSearchState(day = today.minusDays(1), today = today, meal = Meal.Lunch, recent = listOf(choice)))
+        var isDone = false
+        compose.setContent {
+            SwasthlyTheme {
+                FoodSearchContent(
+                    state = state,
+                    onQueryChange = { state = state.copy(query = it) },
+                    onMealChange = { state = state.copy(meal = it) },
+                    onChoose = {},
+                    onQuickAdd = {
+                        state = state.copy(dayFoods = listOf(last.copy(meal = state.meal)), added = AddedFood(it.key, it.name, listOf("e1")))
+                    },
+                    onAddMeal = {},
+                    onUndo = { state = state.copy(dayFoods = emptyList(), added = null) },
+                    onUndoOver = {},
+                    onOpenMyFood = {},
+                    onBack = { isDone = true },
+                    onScan = {},
+                    scanError = null,
+                )
+            }
+        }
+        compose.onNodeWithText("Yesterday").assertIsDisplayed()
+        compose.onNodeWithText("1.5 × 1 cup · 522 calories").assertIsDisplayed()
+        compose.onNodeWithText("Done").assertDoesNotExist()
+        compose.onNodeWithText("Dinner").performClick()
+        compose.onNodeWithContentDescription("Add Dal").performClick()
+        compose.onNodeWithContentDescription("Dal added").assertIsDisplayed()
+        compose.onNodeWithText("1 food · 522 calories").assertIsDisplayed()
+        compose.onNodeWithText("Undo").performClick()
+        compose.onNodeWithText("Done").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Add Dal").performClick()
+        compose.onNodeWithText("Done").performClick()
+        compose.runOnIdle { assertEquals(true, isDone) }
+
+        compose.onNodeWithText("Saved meals").performClick()
+        compose.onNodeWithText("Save foods you often eat together", substring = true).assertIsDisplayed()
+        compose.onNode(hasSetTextAction()).performTextInput("da")
+        compose.onNodeWithContentDescription("Clear search").performClick()
+        compose.onNodeWithText("Recent").assertIsDisplayed()
     }
 
     private fun entry(id: String, day: LocalDate, meal: Meal, calories: Double) =

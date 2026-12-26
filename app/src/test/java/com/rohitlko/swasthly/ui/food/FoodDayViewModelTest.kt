@@ -9,13 +9,12 @@ import com.rohitlko.swasthly.data.food.Meal
 import com.rohitlko.swasthly.data.food.testDalEntry
 import com.rohitlko.swasthly.data.gym.FakeGymRepository
 import com.rohitlko.swasthly.data.gym.chestDay
-import com.rohitlko.swasthly.data.settings.CalorieSettingsRepository
+import com.rohitlko.swasthly.data.settings.FakeCalorieSettings
 import com.rohitlko.swasthly.domain.CaloriesLeft
 import com.rohitlko.swasthly.domain.DayExercise
 import com.rohitlko.swasthly.domain.SavedDay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -40,11 +39,7 @@ class FoodDayViewModelTest {
     private val auth = FakeAuthRepository(AuthUser("me", "me@example.com", isEmailVerified = true))
     private val log = FakeFoodLogRepository(testDalEntry, testDalEntry.copy(id = "e2", day = thursday, meal = Meal.Dinner))
     private val gym = FakeGymRepository()
-    private val addsBurnt = MutableStateFlow<Boolean?>(false)
-    private val settings = object : CalorieSettingsRepository {
-        override fun observeAddsBurnt(userId: String) = this@FoodDayViewModelTest.addsBurnt
-        override suspend fun setAddsBurnt(userId: String, addsBurnt: Boolean) = true
-    }
+    private val settings = FakeCalorieSettings()
     private lateinit var viewModel: FoodDayViewModel
 
     @Before
@@ -54,7 +49,7 @@ class FoodDayViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.open() {
-        viewModel = FoodDayViewModel(auth, log, gym, settings, clock)
+        viewModel = FoodDayViewModel(auth, log, FoodDaysLoader(log, gym, settings), settings, clock)
         backgroundScope.launch { viewModel.state.collect {} }
         runCurrent()
     }
@@ -84,7 +79,7 @@ class FoodDayViewModelTest {
         gym.days.value = listOf(workout(182))
         open()
         assertEquals(CaloriesLeft(1_900, 522, 0, false), viewModel.state.value.days.caloriesOn(friday, 1_900))
-        addsBurnt.value = true
+        settings.addsBurnt.value = true
         runCurrent()
         val days = viewModel.state.value.days
         assertEquals(1_560, days.caloriesOn(friday, 1_900)!!.left)
@@ -93,7 +88,7 @@ class FoodDayViewModelTest {
 
     @Test
     fun `no number is shown when one is missing`() = runTest {
-        addsBurnt.value = true
+        settings.addsBurnt.value = true
         gym.days.value = null
         open()
         assertNull(viewModel.state.value.days.caloriesOn(friday, 1_900))

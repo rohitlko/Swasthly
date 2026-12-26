@@ -181,7 +181,10 @@ fun SubmitButton(
     isLoading: Boolean,
     enabled: Boolean = !isLoading,
     onClick: () -> Unit,
-) {
+) = SubmitButton(stringResource(text), isLoading, enabled, onClick)
+
+@Composable
+fun SubmitButton(text: String, isLoading: Boolean, enabled: Boolean = !isLoading, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         enabled = enabled,
@@ -192,7 +195,7 @@ fun SubmitButton(
         if (isLoading) {
             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
         } else {
-            Text(stringResource(text))
+            Text(text)
         }
     }
 }

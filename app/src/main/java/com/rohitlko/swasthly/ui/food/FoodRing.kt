@@ -3,7 +3,9 @@ package com.rohitlko.swasthly.ui.food
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -15,7 +17,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -48,7 +53,10 @@ import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.domain.CaloriesLeft
 import com.rohitlko.swasthly.domain.HabitDay
 import com.rohitlko.swasthly.domain.Nutrients
+import com.rohitlko.swasthly.domain.current
 import com.rohitlko.swasthly.domain.macroShares
+import com.rohitlko.swasthly.domain.next
+import com.rohitlko.swasthly.domain.statusOf
 import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.components.AppCard
 import com.rohitlko.swasthly.ui.components.WeekRings
@@ -174,13 +182,71 @@ private fun CalorieRing(calories: CaloriesLeft, size: Dp, alpha: Float, modifier
 
 @Composable
 private fun Macros(eaten: Nutrients, modifier: Modifier = Modifier) {
-    // The theme is dark when its background is.
-    val colors = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) DarkMacros else LightMacros
+    val colors = macroColors()
     val shares = eaten.macroShares()
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Macro(R.string.macro_protein, eaten.protein, shares?.protein, colors.protein)
         Macro(R.string.macro_carbs, eaten.carbs, shares?.carbs, colors.carbs)
         Macro(R.string.macro_fat, eaten.fat, shares?.fat, colors.fat)
+    }
+}
+
+/** The theme is dark when its background is. */
+@Composable
+private fun macroColors() = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) DarkMacros else LightMacros
+
+/** Three columns that fill up with each one's share of the calories. */
+@Composable
+internal fun MacroColumns(eaten: Nutrients) {
+    val colors = macroColors()
+    val shares = eaten.macroShares()
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        MacroColumn(R.string.macro_protein, eaten.protein, shares?.protein, colors.protein, Modifier.weight(1f))
+        MacroColumn(R.string.macro_carbs, eaten.carbs, shares?.carbs, colors.carbs, Modifier.weight(1f))
+        MacroColumn(R.string.macro_fat, eaten.fat, shares?.fat, colors.fat, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun MacroColumn(@StringRes name: Int, grams: Double, share: Int?, color: Color, modifier: Modifier) {
+    val height = remember { Animatable(0f) }
+    LaunchedEffect(share) { height.animateTo((share ?: 0) / 100f, spring(0.7f, Spring.StiffnessLow)) }
+    Column(
+        modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            // Read out as one item.
+            .semantics(mergeDescendants = true) {},
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            stringResource(name),
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.padding(top = 10.dp),
+        )
+        Text(
+            stringResource(R.string.macro_grams, countingTo(grams.roundToInt())),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(
+            share?.let { stringResource(R.string.habits_percent, it) }.orEmpty(),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        // Below the text, so the edge never runs through a number.
+        Canvas(
+            Modifier
+                .padding(top = 6.dp)
+                .fillMaxWidth()
+                .height(56.dp),
+        ) {
+            val top = size.height * (1 - height.value.coerceIn(0f, 1f))
+            drawRect(color.copy(alpha = 0.12f))
+            drawRoundRect(
+                color, Offset(0f, top), Size(size.width, size.height - top + 12.dp.toPx()), CornerRadius(12.dp.toPx()),
+            )
+        }
     }
 }
 

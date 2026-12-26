@@ -1,19 +1,24 @@
 package com.rohitlko.swasthly.ui.food
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -24,35 +29,50 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.rohitlko.swasthly.R
+import com.rohitlko.swasthly.data.food.Food
 import com.rohitlko.swasthly.data.food.FoodAmount
 import com.rohitlko.swasthly.data.food.Meal
 import com.rohitlko.swasthly.data.food.Portion
 import com.rohitlko.swasthly.data.food.openFoodFactsPage
 import com.rohitlko.swasthly.domain.Nutrients
+import com.rohitlko.swasthly.domain.current
 import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.auth.SubmitButton
 import com.rohitlko.swasthly.ui.components.AppCard
+import com.rohitlko.swasthly.ui.components.countingTo
+import com.rohitlko.swasthly.ui.progress.Muted
+import kotlin.math.absoluteValue
+import kotlin.math.roundToInt
 
 @Composable
 fun FoodAmountScreen(
     onBack: () -> Unit,
     onDone: (picked: FoodAmount?) -> Unit,
     onEditProduct: (barcode: String) -> Unit,
+    /** The day's calories. Null when picking a food for a dish or saved meal. */
+    target: Int? = null,
     viewModel: FoodAmountViewModel = hiltViewModel(),
 ) {
     val state = viewModel.state
     LaunchedEffect(state.isDone) { if (state.isDone) onDone(state.picked) }
     FoodAmountContent(
         state = state,
+        target = target,
         onPortionChange = viewModel::onPortionChange,
         onQuantityChange = viewModel::onQuantityChange,
+        onStep = viewModel::step,
         onMealChange = viewModel::onMealChange,
         onSave = viewModel::save,
         onDelete = viewModel::delete,
@@ -65,8 +85,10 @@ fun FoodAmountScreen(
 @Composable
 fun FoodAmountContent(
     state: FoodAmountState,
+    target: Int?,
     onPortionChange: (Portion?) -> Unit,
     onQuantityChange: (String) -> Unit,
+    onStep: (isUp: Boolean) -> Unit,
     onMealChange: (Meal) -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
@@ -75,62 +97,32 @@ fun FoodAmountContent(
     onBack: () -> Unit,
 ) {
     val title = if (state.isEditing) R.string.food_diary else R.string.food_add
-    FoodPage(stringResource(title), onBack, scrolls = true) {
-        val food = state.food
-        if (food == null && state.productProblem != null) {
-            ProductMissing(state, onEditProduct, onRetry)
-        } else if (food == null) {
-            FoodNotShown(isLoading = !state.hasFailed)
-        } else {
+    val food = state.food
+    if (food == null) {
+        FoodPage(stringResource(title), onBack, scrolls = true) {
+            if (state.productProblem != null) ProductMissing(state, onEditProduct, onRetry)
+            else FoodNotShown(isLoading = !state.hasFailed)
+        }
+        return
+    }
+    FoodPage(stringResource(title), onBack, scrolls = false) {
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             Text(food.name, style = MaterialTheme.typography.headlineSmall)
-            AppCard(isHighlighted = true) {
-                Column(Modifier.padding(16.dp)) { NutrientsSummary(state.nutrients ?: Nutrients.Zero) }
-            }
+            AmountSummary(state, target)
             if (state.barcode != null) ProductSource(state.barcode, state.isFromOpenFoodFacts, onEditProduct)
-
             Text(stringResource(R.string.food_how_much), style = MaterialTheme.typography.titleMedium)
-            OutlinedTextField(
-                value = state.quantity,
-                onValueChange = { onQuantityChange(it.take(7)) },
-                label = {
-                    Text(
-                        stringResource(
-                            if (state.portion == null) R.string.food_grams else R.string.food_quantity,
-                        ),
-                    )
-                },
-                isError = state.amountError != null,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Decimal,
-                    imeAction = ImeAction.Done,
-                ),
-                keyboardActions = KeyboardActions(onDone = { onSave() }),
-                modifier = Modifier.fillMaxWidth(),
-            )
+            QuantityField(state, onQuantityChange, onStep, onSave)
             FormError(state.amountError)
-            AppCard(Modifier.selectableGroup()) {
-                food.portions.forEach { portion ->
-                    PortionRow(
-                        text = portion.grams?.let {
-                            stringResource(R.string.food_portion_grams, portion.label, formatQuantity(it))
-                        } ?: portion.label,
-                        isSelected = portion == state.portion,
-                        onSelect = { onPortionChange(portion) },
-                    )
-                }
-                if (food.per100g != null) {
-                    PortionRow(
-                        text = stringResource(R.string.food_grams_option),
-                        isSelected = state.portion == null,
-                        onSelect = { onPortionChange(null) },
-                    )
-                }
+            PortionChips(food, state.portion, onPortionChange)
+            if (state.asksForMeal) {
+                Text(stringResource(R.string.food_which_meal), style = MaterialTheme.typography.titleMedium)
+                MealPicker(state.meal, onMealChange)
             }
-
-            if (state.asksForMeal) MealChoice(state.meal, onMealChange)
-            FormError(state.saveError)
-            SubmitButton(R.string.profile_save, isLoading = state.isSaving, onClick = onSave)
             if (state.isEditing) {
                 TextButton(
                     onClick = onDelete,
@@ -141,7 +133,85 @@ fun FoodAmountContent(
                 }
             }
         }
+        FormError(state.saveError)
+        // Always on screen.
+        SubmitButton(
+            if (state.isEditing) stringResource(R.string.profile_save)
+            else stringResource(R.string.food_add_this, (state.nutrients?.calories ?: 0.0).roundToInt()),
+            isLoading = state.isSaving, onClick = onSave,
+        )
     }
+}
+
+@Composable
+private fun AmountSummary(state: FoodAmountState, target: Int?) = AppCard {
+    val nutrients = state.nutrients ?: Nutrients.Zero
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            stringResource(R.string.food_calories, countingTo(nutrients.calories.roundToInt())),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        MacroColumns(nutrients)
+        val left = target?.let(state::leftAfter)
+        if (left != null) {
+            val text = stringResource(if (left < 0) R.string.food_over else R.string.food_left, left.absoluteValue)
+            Muted(stringResource(R.string.food_after_this, text))
+        }
+    }
+}
+
+/** The amount between two big buttons. It can be typed too. */
+@Composable
+private fun QuantityField(
+    state: FoodAmountState,
+    onChange: (String) -> Unit,
+    onStep: (isUp: Boolean) -> Unit,
+    onSave: () -> Unit,
+) = Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    StepButton(R.drawable.ic_remove, R.string.food_less, state.stepped(isUp = false) != null) { onStep(false) }
+    OutlinedTextField(
+        value = state.quantity,
+        onValueChange = { onChange(it.take(7)) },
+        label = { Text(stringResource(if (state.portion == null) R.string.food_grams else R.string.food_quantity)) },
+        textStyle = MaterialTheme.typography.headlineSmall.copy(textAlign = TextAlign.Center),
+        isError = state.amountError != null,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { onSave() }),
+        modifier = Modifier.weight(1f),
+    )
+    StepButton(R.drawable.ic_add, R.string.food_more, state.stepped(isUp = true) != null) { onStep(true) }
+}
+
+@Composable
+private fun StepButton(@DrawableRes icon: Int, @StringRes description: Int, enabled: Boolean, onClick: () -> Unit) =
+    FilledTonalIconButton(onClick, Modifier.size(56.dp), enabled) { Icon(painterResource(icon), stringResource(description)) }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PortionChips(food: Food, selected: Portion?, onChange: (Portion?) -> Unit) = FlowRow(
+    Modifier.selectableGroup(),
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+) {
+    val chip = @Composable { text: String, portion: Portion? ->
+        FilterChip(
+            selected = portion == selected,
+            onClick = { onChange(portion) },
+            label = { Text(text, Modifier.padding(vertical = 6.dp)) },
+            modifier = Modifier.semantics { role = Role.RadioButton },
+        )
+    }
+    food.portions.forEach { portion ->
+        val grams = portion.grams
+        chip(
+            if (grams == null) portion.label
+            else stringResource(R.string.food_portion_grams, portion.label, formatQuantity(grams)),
+            portion,
+        )
+    }
+    if (food.per100g != null) chip(stringResource(R.string.food_grams_option), null)
 }
 
 @Composable
@@ -176,34 +246,4 @@ private fun ProductSource(barcode: String, isFromOpenFoodFacts: Boolean, onCorre
         }
     }
     TextButton(onClick = onCorrect) { Text(stringResource(R.string.product_correct)) }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun MealChoice(selected: Meal, onChange: (Meal) -> Unit) {
-    Text(stringResource(R.string.food_which_meal), style = MaterialTheme.typography.titleMedium)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Meal.entries.forEach { meal ->
-            FilterChip(
-                selected = meal == selected,
-                onClick = { onChange(meal) },
-                label = { Text(stringResource(meal.text())) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun PortionRow(text: String, isSelected: Boolean, onSelect: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .selectable(selected = isSelected, role = Role.RadioButton, onClick = onSelect)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = isSelected, onClick = null)
-        Text(text)
-    }
 }

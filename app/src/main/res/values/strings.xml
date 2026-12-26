@@ -165,7 +165,19 @@
         <item quantity="other">Average %1$,d calories on %2$d days with food</item>
     </plurals>
     <string name="food_search_label">Search foods</string>
+    <string name="food_search_clear">Clear search</string>
     <string name="food_recent">Recent</string>
+    <string name="food_recent_empty">Food you log shows up here, to add it again in one tap.</string>
+    <string name="food_last_time">%1$s · %2$,d calories</string>
+    <string name="food_quick_add">Add %1$s</string>
+    <string name="food_added">%1$s added</string>
+    <string name="food_done">Done</string>
+    <string name="food_add_this">Add · %1$,d calories</string>
+    <string name="food_after_this">After this: %1$s</string>
+    <string name="food_less">Less</string>
+    <string name="food_more">More</string>
+    <string name="my_dish">My dish</string>
+    <string name="meal_tag">Meal</string>
     <string name="food_no_results">No foods found. Try a shorter or simpler word.</string>
     <string name="food_per_100">%1$,d calories per 100 g</string>
     <string name="food_source">Food data: USDA FoodData Central. Packaged products: Open Food Facts. Homemade and restaurant food can differ.</string>
@@ -195,7 +207,7 @@
     <string name="my_food_delete_confirm">Yes, delete</string>
     <string name="my_dishes">My dishes</string>
     <string name="my_dishes_empty">Add food you cook, like your own dal or poha.</string>
-    <string name="my_dish_per_serving">My dish · %1$,d calories per serving</string>
+    <string name="my_dish_per_serving">%1$,d calories per serving</string>
     <string name="dish_new">New dish</string>
     <string name="dish_edit">Edit dish</string>
     <string name="dish_from_ingredients">From ingredients</string>
@@ -222,7 +234,6 @@
     <string name="meal_new">New saved meal</string>
     <string name="meal_edit">Edit saved meal</string>
     <string name="meal_save_as">Save as meal</string>
-    <string name="meal_tap_to_add">%1$s · Tap to add all</string>
     <string name="meal_error_empty">Add at least one food</string>
     <string name="meal_error_too_many">A saved meal can have up to 30 foods</string>
     <plurals name="meal_summary">

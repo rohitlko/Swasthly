@@ -65,11 +65,13 @@ class MyFoodScreensTest {
             dishes = listOf(FoodChoice(dish.key, dish.name, 200.0, isDish = true)),
         )
         compose.setContent {
-            SwasthlyTheme { FoodSearchContent(state, {}, { chosen = it }, { added = it.id }, {}, {}, {}, null) }
+            SwasthlyTheme { FoodSearchContent(state, {}, {}, { chosen = it }, {}, { added = it.id }, {}, {}, {}, {}, {}, null) }
         }
-        compose.onNodeWithText("2 foods · 800 calories · Tap to add all").performClick()
+        compose.onNodeWithText("Saved meals").performClick()
+        compose.onNodeWithContentDescription("Add Usual lunch").performClick()
         assertEquals("m1", added)
-        compose.onNodeWithText("My dish · 200 calories per serving").performClick()
+        compose.onNodeWithText("My dishes").performClick()
+        compose.onNodeWithText("200 calories per serving").performClick()
         assertEquals("dish:d1", chosen)
     }
 

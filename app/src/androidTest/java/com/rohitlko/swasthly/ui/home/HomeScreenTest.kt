@@ -227,13 +227,13 @@ class HomeScreenTest {
             SwasthlyTheme {
                 ProfileScreen(
                     "asha@example.com", profile, { opened = "edit" }, { opened = "reminders" }, { opened = "privacy" },
-                    { opened = "delete" }, { opened = "log out" }, { opened = "back" },
+                    { opened = "photos" }, { opened = "delete" }, { opened = "log out" }, { opened = "back" },
                 )
             }
         }
         listOf("Asha", "asha@example.com", "70 kg", "62 kg").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
         for ((text, page) in listOf(
-            "Edit profile" to "edit", "Reminders" to "reminders", "Privacy and data" to "privacy", "Log out" to "log out",
+            "Edit profile" to "edit", "Reminders" to "reminders", "Privacy and data" to "privacy", "Photo credits" to "photos", "Log out" to "log out",
             "Delete account" to "delete",
         )) {
             compose.onNodeWithText(text).performScrollTo().performClick()

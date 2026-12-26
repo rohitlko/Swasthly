@@ -204,6 +204,11 @@
     <string name="my_dishes_empty">Add food you cook, like your own dal or poha.</string>
     <string name="my_dish_per_serving">%1$,d calories per serving</string>
     <string name="dish_picture">Picture of this dish</string>
+    <string name="dish_picture_emoji">Or a drawing</string>
+    <string name="photo_credits">Photo credits</string>
+    <string name="photo_credits_text">Thank you to everyone who shares their photos. They come from Wikimedia Commons, and were cropped and made smaller for this app.</string>
+    <string name="photo_by">Photo: %1$s</string>
+    <string name="photo_source">Source</string>
     <string name="dish_picture_auto">Pick by name</string>
     <string name="nutrition_title">Nutrition</string>
     <string name="nutrition_all">All nutrients</string>

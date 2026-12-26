@@ -41,6 +41,7 @@ import com.rohitlko.swasthly.ui.auth.SignUpScreen
 import com.rohitlko.swasthly.ui.auth.VerifyEmailScreen
 import com.rohitlko.swasthly.ui.food.FOOD_DIARY
 import com.rohitlko.swasthly.ui.food.MealsSection
+import com.rohitlko.swasthly.ui.food.PhotoCreditsScreen
 import com.rohitlko.swasthly.ui.food.foodScreens
 import com.rohitlko.swasthly.ui.food.openFood
 import com.rohitlko.swasthly.ui.food.openFoodSearch
@@ -82,6 +83,7 @@ private const val REMINDERS = "reminders"
 private const val PROGRESS = "progress"
 private const val DELETE_ACCOUNT = "delete_account"
 private const val PRIVACY = "privacy"
+private const val PHOTO_CREDITS = "photo_credits"
 private const val WEIGHT_CALENDAR = "weight_calendar"
 private const val PROFILE = "profile"
 private const val EDIT_PROFILE = "edit_profile"
@@ -236,6 +238,7 @@ private fun Pages(
                 onEdit = editProfile,
                 onOpenReminders = openReminders,
                 onOpenPrivacy = { navController.navigate(PRIVACY) { launchSingleTop = true } },
+                onOpenPhotoCredits = { navController.navigate(PHOTO_CREDITS) { launchSingleTop = true } },
                 onDeleteAccount = { navController.navigate(DELETE_ACCOUNT) { launchSingleTop = true } },
                 onLogOut = onLogOut,
                 onBack = { navController.popBackStack(PROFILE, inclusive = true) },
@@ -271,6 +274,9 @@ private fun Pages(
         }
         composable(WATER) {
             WaterScreen(session.profile, onBack = { navController.popBackStack(WATER, inclusive = true) })
+        }
+        composable(PHOTO_CREDITS) {
+            PhotoCreditsScreen(onBack = { navController.popBackStack(PHOTO_CREDITS, inclusive = true) })
         }
         composable(PRIVACY) {
             PrivacyScreen(onBack = { navController.popBackStack(PRIVACY, inclusive = true) })

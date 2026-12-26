@@ -45,6 +45,7 @@ fun ProfileScreen(
     onEdit: () -> Unit,
     onOpenReminders: () -> Unit,
     onOpenPrivacy: () -> Unit,
+    onOpenPhotoCredits: () -> Unit,
     onDeleteAccount: () -> Unit,
     onLogOut: () -> Unit,
     onBack: () -> Unit,
@@ -88,6 +89,7 @@ fun ProfileScreen(
             Line(R.drawable.ic_edit, R.string.home_edit_profile, onEdit)
             Line(R.drawable.ic_habit_alarm, R.string.reminders_title, onOpenReminders)
             Line(R.drawable.ic_lock, R.string.privacy_title, onOpenPrivacy)
+            Line(R.drawable.ic_camera, R.string.photo_credits, onOpenPhotoCredits)
         }
         AppCard {
             Line(R.drawable.ic_logout, R.string.logout_button, onLogOut, opensPage = false)

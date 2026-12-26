@@ -22,6 +22,7 @@ import com.rohitlko.swasthly.data.food.Food
 import com.rohitlko.swasthly.data.food.FoodEntry
 import com.rohitlko.swasthly.data.food.Meal
 import com.rohitlko.swasthly.data.food.Portion
+import com.rohitlko.swasthly.data.food.PhotoCredit
 import com.rohitlko.swasthly.data.food.toAmount
 import com.rohitlko.swasthly.domain.EatenFood
 import com.rohitlko.swasthly.domain.Nutrient
@@ -71,7 +72,7 @@ class FoodScreensTest {
             }
         }
         compose.onNodeWithText("348 calories").assertIsDisplayed()
-        compose.onNodeWithText("After this: 1,552 left").assertIsDisplayed()
+        compose.onNodeWithText("After this: 1,552 left").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Less").performScrollTo().performClick().assertIsNotEnabled()
         compose.onNodeWithText("174 calories").performScrollTo().assertIsDisplayed()
         repeat(2) { compose.onNodeWithContentDescription("More").performScrollTo().performClick() }
@@ -82,6 +83,13 @@ class FoodScreensTest {
         compose.onNodeWithText("145 calories").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Dinner").performScrollTo().performClick()
         assertEquals(Meal.Dinner, state.meal)
+    }
+
+    @Test
+    fun photoCreditsNameThePhotographerAndTheLicense() {
+        val credit = PhotoCredit("dal", "Dal", "Asha", "CC BY 3.0", "https://creativecommons.org/licenses/by/3.0", "https://example.com")
+        compose.setContent { SwasthlyTheme { PhotoCreditsContent(listOf(credit), {}) } }
+        listOf("Dal", "Photo: Asha", "Source", "CC BY 3.0").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
     }
 
     @Test

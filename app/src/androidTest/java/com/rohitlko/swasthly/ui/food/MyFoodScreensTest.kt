@@ -4,11 +4,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import com.rohitlko.swasthly.data.food.Dish
 import com.rohitlko.swasthly.data.food.FoodAmount
@@ -43,7 +47,12 @@ class MyFoodScreensTest {
             }
         }
         compose.onNodeWithContentDescription("Picture of this dish").performClick()
-        compose.onNodeWithText("🍲").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription("Biryani")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("Biryani").performClick()
+        compose.runOnIdle { assertEquals("biryani", state.form.picture) }
+        compose.onNodeWithContentDescription("Picture of this dish").performClick()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("🍲"))
+        compose.onNodeWithText("🍲").performClick()
         compose.runOnIdle { assertEquals("🍲", state.form.picture) }
         compose.onNodeWithContentDescription("Picture of this dish").performClick()
         compose.onNodeWithText("Pick by name").performClick()

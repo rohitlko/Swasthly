@@ -33,6 +33,7 @@ private const val FOOD_SEARCH = "food_search/{$ARG_DAY}/{$ARG_MEAL}"
 private const val ADD_FOOD = "add_food/{$ARG_DAY}/{$ARG_MEAL}?$ARG_FOOD={$ARG_FOOD}"
 private const val EDIT_FOOD = "edit_food/{$ARG_DAY}/{$ARG_ENTRY}"
 private const val MY_FOOD = "my_food"
+private const val NUTRITION = "nutrition/{$ARG_DAY}"
 private const val DISH_EDITOR = "dish?$ARG_ID={$ARG_ID}"
 private const val MEAL_EDITOR = "saved_meal?$ARG_ID={$ARG_ID}&$ARG_DAY={$ARG_DAY}&$ARG_MEAL={$ARG_MEAL}"
 private const val PRODUCT_EDITOR = "product/{$ARG_BARCODE}"
@@ -56,9 +57,11 @@ fun NavGraphBuilder.foodScreens(navController: NavController, profile: Profile) 
             onEdit = { entry -> navController.open("edit_food/${entry.day}/${entry.id}") },
             onSaveMeal = { day, meal -> navController.open("saved_meal?$ARG_DAY=$day&$ARG_MEAL=${meal.key}") },
             onOpenMyFood = { navController.open(MY_FOOD) },
+            onOpenNutrition = { day -> navController.open("nutrition/$day") },
             onBack = { navController.close(FOOD_DIARY) },
         )
     }
+    composable(NUTRITION) { NutritionScreen(onBack = { navController.close(NUTRITION) }) }
     composable(FOOD_SEARCH) { screen ->
         FoodSearchScreen(
             onChoose = { key, meal ->

@@ -3,8 +3,10 @@ package com.rohitlko.swasthly.ui.food
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -15,11 +17,14 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.unit.dp
 import com.rohitlko.swasthly.data.food.Food
 import com.rohitlko.swasthly.data.food.FoodEntry
 import com.rohitlko.swasthly.data.food.Meal
 import com.rohitlko.swasthly.data.food.Portion
 import com.rohitlko.swasthly.data.food.toAmount
+import com.rohitlko.swasthly.domain.EatenFood
+import com.rohitlko.swasthly.domain.Nutrient
 import com.rohitlko.swasthly.domain.Nutrients
 import com.rohitlko.swasthly.domain.ShownDay
 import com.rohitlko.swasthly.ui.theme.SwasthlyTheme
@@ -160,6 +165,26 @@ class FoodScreensTest {
         compose.onNodeWithText("Recent").assertIsDisplayed()
     }
 
+    @Test
+    fun nutritionShowsWhereItCameFromAndWhatIsMissing() {
+        fun food(name: String, vararg more: Pair<Nutrient, Double>) =
+            EatenFood("usda:$name", name, Nutrients(300.0, 10.0, 40.0, 5.0, mapOf(*more)))
+        val loaded = LoadedNutrition(today, today, listOf(food("Dal", Nutrient.Iron to 6.0, Nutrient.Salt to 1.25), food("Whey")), 1)
+        var state by mutableStateOf(NutritionState(ShownDay(today), loaded = loaded))
+        compose.setContent {
+            SwasthlyTheme { NutritionContent(state, {}, { state = state.copy(isWeek = it, loaded = loaded.copy(foods = emptyList())) }, {}) }
+        }
+        compose.onNodeWithText("600 calories").assertIsDisplayed()
+        compose.onNodeWithText("6+ of 14 mg").performScrollTo().performClick()
+        compose.onNodeWithText("1 of 2 foods has no value for this.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Dal").assertExists()
+        compose.onNodeWithText("Iron").performScrollTo().performTouchInput { click(Offset(centerX, 12.dp.toPx())) }
+        compose.onNodeWithText("Dal").assertDoesNotExist()
+        compose.onNodeWithText("1.3+ of 6 g").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("7-day average").performScrollTo().performClick()
+        compose.onNodeWithText("No food was logged in these seven days.").assertIsDisplayed()
+    }
+
     private fun entry(id: String, day: LocalDate, meal: Meal, calories: Double) =
         FoodEntry(id, day, meal, "usda:1", "Dal $id", "1 cup", 1.5, 360.0, Nutrients(calories, 25.0, 30.0, 20.0), 1)
 
@@ -178,6 +203,7 @@ class FoodScreensTest {
             state = state.copy(days = state.days.copy(foods = state.days.foods + (day to foods)), deleted = deleted)
         }
         val asked = mutableListOf<String>()
+        var nutritionOpened = 0
         compose.setContent {
             SwasthlyTheme {
                 FoodDiaryContent(
@@ -194,10 +220,13 @@ class FoodScreensTest {
                     onUndoOver = {},
                     onSaveMeal = { asked += "save $it" },
                     onOpenMyFood = {},
+                    onOpenNutrition = { nutritionOpened++ },
                     onBack = {},
                 )
             }
         }
+        compose.onNodeWithText("All nutrients").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(1, nutritionOpened) }
         compose.onNodeWithText("522 calories, 22 over").assertIsDisplayed()
         compose.onNodeWithText("Target: 500 calories").assertIsDisplayed()
         compose.onNodeWithContentDescription("Next day").assertIsNotEnabled()

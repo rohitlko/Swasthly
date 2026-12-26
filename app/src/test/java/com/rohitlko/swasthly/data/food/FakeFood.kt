@@ -36,6 +36,9 @@ class FakeFoodRepository(private vararg val foods: Food) : FoodRepository {
         searchFoods(foods.map { SearchableFood(it.key, it.name, it.per100g?.calories ?: 0.0, "") }, query)
 
     override suspend fun find(key: String) = foods.find { it.key == key }
+
+    override suspend fun more(keys: Collection<String>) =
+        foods.filter { it.key in keys }.associate { it.key to it.per100g?.more.orEmpty() }
 }
 
 class FakeFoodLogRepository(vararg entries: FoodEntry) : FoodLogRepository {

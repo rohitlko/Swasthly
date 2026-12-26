@@ -101,16 +101,20 @@ internal fun NameField(
 }
 
 @Composable
+internal fun NumberField(value: String, onChange: (String) -> Unit, @StringRes label: Int, isError: Boolean = false) =
+    NumberField(value, onChange, stringResource(label), isError)
+
+@Composable
 internal fun NumberField(
     value: String,
     onChange: (String) -> Unit,
-    @StringRes label: Int,
+    label: String,
     isError: Boolean = false,
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = { onChange(it.take(7)) },
-        label = { Text(stringResource(label)) },
+        label = { Text(label) },
         isError = isError,
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),

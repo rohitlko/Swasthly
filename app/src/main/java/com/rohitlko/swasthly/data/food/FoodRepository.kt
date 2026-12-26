@@ -1,5 +1,6 @@
 package com.rohitlko.swasthly.data.food
 
+import com.rohitlko.swasthly.domain.Nutrient
 import com.rohitlko.swasthly.domain.Nutrients
 import com.rohitlko.swasthly.domain.SearchableFood
 import com.rohitlko.swasthly.domain.searchFoods
@@ -35,6 +36,9 @@ interface FoodRepository {
 
     /** Null if the food isn't in the built-in list. */
     suspend fun find(key: String): Food?
+
+    /** Fibre, vitamins and so on per 100 g, for those of the foods that are in the built-in list. */
+    suspend fun more(keys: Collection<String>): Map<String, Map<Nutrient, Double>>
 }
 
 /** The built-in USDA foods. Works without internet. */
@@ -55,10 +59,18 @@ class BuiltInFoodRepository @Inject constructor(private val dao: FoodDao) : Food
             .also { searchable = it }
     }
 
+    override suspend fun more(keys: Collection<String>): Map<String, Map<Nutrient, Double>> =
+        keys.mapNotNull { key -> key.takeIf { it.startsWith(USDA_PREFIX) }?.removePrefix(USDA_PREFIX)?.toIntOrNull() }
+            .distinct()
+            // SQLite takes at most 999 values at once.
+            .chunked(500)
+            .flatMap { dao.more(it) }
+            .associate { "$USDA_PREFIX${it.foodId}" to it.toMap() }
+
     override suspend fun find(key: String): Food? {
         val id = key.removePrefix(USDA_PREFIX).toIntOrNull() ?: return null
         val row = dao.food(id) ?: return null
-        val per100g = Nutrients(row.calories, row.protein, row.carbs, row.fat)
+        val per100g = Nutrients(row.calories, row.protein, row.carbs, row.fat, more(listOf(key))[key].orEmpty())
         return Food(
             key = key,
             name = row.name,

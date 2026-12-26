@@ -6,6 +6,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Query
 import com.rohitlko.swasthly.data.savedOrQueued
+import com.rohitlko.swasthly.domain.Nutrient
 import com.rohitlko.swasthly.domain.Nutrients
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -124,14 +125,25 @@ internal fun Map<String, Any?>.toFoodAmount(): FoodAmount? {
     )
 }
 
-internal fun Nutrients.toFields(): Map<String, Any> =
-    mapOf("calories" to calories, "protein" to protein, "carbs" to carbs, "fat" to fat)
+internal fun Nutrients.toFields(): Map<String, Any> = buildMap {
+    put("calories", calories)
+    put("protein", protein)
+    put("carbs", carbs)
+    put("fat", fat)
+    if (more.isNotEmpty()) put("more", more.mapKeys { it.key.key })
+}
 
 internal fun Map<String, Any?>.toNutrients(): Nutrients? = Nutrients(
     calories = number("calories") ?: return null,
     protein = number("protein") ?: return null,
     carbs = number("carbs") ?: return null,
     fat = number("fat") ?: return null,
+    more = buildMap {
+        val saved = this@toNutrients["more"] as? Map<*, *> ?: return@buildMap
+        Nutrient.entries.forEach { nutrient ->
+            (saved[nutrient.key] as? Number)?.toDouble()?.takeIf { it >= 0 && it.isFinite() }?.let { put(nutrient, it) }
+        }
+    },
 )
 
 internal fun Map<String, Any?>.number(key: String): Double? = (this[key] as? Number)?.toDouble()

@@ -51,6 +51,14 @@ fun ProductEditorContent(
                 NumberField(form.protein, { onChange(form.copy(protein = it)) }, R.string.product_protein, hasError)
                 NumberField(form.carbs, { onChange(form.copy(carbs = it)) }, R.string.product_carbs, hasError)
                 NumberField(form.fat, { onChange(form.copy(fat = it)) }, R.string.product_fat, hasError)
+                PACKET_NUTRIENTS.forEach { nutrient ->
+                    NumberField(
+                        value = form.more[nutrient].orEmpty(),
+                        onChange = { onChange(form.copy(more = form.more + (nutrient to it))) },
+                        label = stringResource(R.string.product_optional, stringResource(nutrient.text())),
+                        isError = hasError,
+                    )
+                }
                 FormError(state.numbersError)
             }
             val hasWeightError = state.weightError != null

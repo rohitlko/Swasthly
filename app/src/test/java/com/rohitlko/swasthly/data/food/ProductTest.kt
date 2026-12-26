@@ -1,5 +1,6 @@
 package com.rohitlko.swasthly.data.food
 
+import com.rohitlko.swasthly.domain.Nutrient
 import com.rohitlko.swasthly.domain.Nutrients
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -37,6 +38,16 @@ class ProductTest {
         ) as ProductLookup.Found
         assertEquals(Nutrients(100.0, 0.0, 25.0, 0.0), answer.product.per100g)
         assertNull(answer.product.servingGrams)
+    }
+
+    @Test
+    fun `vitamins are converted from grams, and impossible ones left out`() {
+        val more = """"fiber_100g":2.5,"salt_100g":"1.1","iron_100g":0.0021,"vitamin-b12_100g":0.0000025,"sugars_100g":250"""
+        val answer = read(""""product_name":"Noodles","nutriments":{$numbers,$more}""") as ProductLookup.Found
+        assertEquals(
+            mapOf(Nutrient.Fibre to 2.5, Nutrient.Iron to 2.1, Nutrient.VitaminB12 to 2.5, Nutrient.Salt to 1.1),
+            answer.product.per100g.more,
+        )
     }
 
     @Test

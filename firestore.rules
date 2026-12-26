@@ -88,7 +88,10 @@ service cloud.firestore {
 
     function hasNutrients(n, highestCalories, highestGrams) {
       return isAmount(n.calories, highestCalories) && isAmount(n.protein, highestGrams)
-        && isAmount(n.carbs, highestGrams) && isAmount(n.fat, highestGrams);
+        && isAmount(n.carbs, highestGrams) && isAmount(n.fat, highestGrams)
+        && (!('more' in n) || (n.more is map && n.more.keys().hasOnly(['fibre', 'potassium', 'calcium',
+            'iron', 'magnesium', 'zinc', 'vitaminA', 'vitaminC', 'vitaminD', 'vitaminB12', 'vitaminK',
+            'folate', 'sugar', 'saturatedFat', 'salt'])));
     }
 
     // Without a portion, the quantity is in grams. Without grams, the weight isn't known.
@@ -96,7 +99,7 @@ service cloud.firestore {
       return e.keys().hasAll(['day', 'meal', 'foodKey', 'name', 'quantity', 'calories',
             'protein', 'carbs', 'fat', 'createdAtMillis', 'updatedAt'])
         && e.keys().hasOnly(['day', 'meal', 'foodKey', 'name', 'portion', 'quantity', 'grams',
-            'calories', 'protein', 'carbs', 'fat', 'createdAtMillis', 'updatedAt'])
+            'calories', 'protein', 'carbs', 'fat', 'more', 'createdAtMillis', 'updatedAt'])
         && e.day is string && e.day.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$')
         && e.meal in ['breakfast', 'lunch', 'dinner', 'snack']
         && e.foodKey is string && e.foodKey.size() > 0 && e.foodKey.size() <= 100
@@ -118,7 +121,7 @@ service cloud.firestore {
       return d.keys().hasAll(['name', 'ingredients', 'servings', 'calories', 'protein', 'carbs',
             'fat', 'createdAtMillis', 'updatedAt'])
         && d.keys().hasOnly(['name', 'ingredients', 'servings', 'cookedGrams', 'calories', 'protein',
-            'carbs', 'fat', 'createdAtMillis', 'updatedAt', 'picture'])
+            'carbs', 'fat', 'more', 'createdAtMillis', 'updatedAt', 'picture'])
         && isMyFoodName(d.name)
         && (!('picture' in d) || (d.picture is string && d.picture.size() > 0 && d.picture.size() <= 10))
         && d.ingredients is list && d.ingredients.size() <= 50
@@ -141,7 +144,7 @@ service cloud.firestore {
     // Numbers per 100 g, typed from a packet. The document is named after the barcode.
     function isProduct(p) {
       return p.keys().hasAll(['name', 'calories', 'protein', 'carbs', 'fat', 'updatedAt'])
-        && p.keys().hasOnly(['name', 'calories', 'protein', 'carbs', 'fat', 'servingGrams',
+        && p.keys().hasOnly(['name', 'calories', 'protein', 'carbs', 'fat', 'more', 'servingGrams',
             'packGrams', 'updatedAt'])
         && p.name is string && p.name.size() > 0 && p.name.size() <= 100
         && hasNutrients(p, 950, 105)

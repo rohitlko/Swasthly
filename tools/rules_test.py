@@ -85,6 +85,8 @@ t('habit no server time',hab(time=False),False); t('habit delete',req('DELETE',B
 F='users/alice/foodLog/f1'; f=dict(day='2026-12-26',meal='lunch',foodKey='usda:41305050',name='Dal',portion='1 cup',quantity=1.5,grams=360.0,calories=522.0,protein=31.0,carbs=69.0,fat=15.5,createdAtMillis=1)
 fd=lambda who=a,time=True,**k:write('alice',{x:y for x,y in {**f,**k}.items() if y is not None},who,path=F,time=time)
 t('food create',fd(),True); t('food change',fd(quantity=2),True); t('food in grams',fd(portion=None,quantity=360),True)
+MORE={k:1.5 for k in 'fibre potassium calcium iron magnesium zinc vitaminA vitaminC vitaminD vitaminB12 vitaminK folate sugar saturatedFat salt'.split()}
+t('food with vitamins',fd(more=MORE),True); t('food with unknown vitamin',fd(more={'x':1.0}),False); t('food with text as vitamins',fd(more='iron'),False)
 t('food read',req('GET',B+'/'+F,a),True); t('food list',req('GET',B+'/users/alice/foodLog',a),True)
 t('food stranger list',req('GET',B+'/users/alice/foodLog',tok('bob')),False); t('food stranger write',fd(tok('bob')),False)
 t('food stranger delete',req('DELETE',B+'/'+F,tok('bob')),False); t('food unverified',fd(tok('alice',False)),False)
@@ -93,7 +95,7 @@ for n,k in {'bad day':dict(day='today'),'bad meal':dict(meal='brunch'),'empty na
  'zero grams':dict(grams=0),'negative calories':dict(calories=-1.0),'huge grams':dict(grams=3001),'text calories':dict(calories='500'),'extra field':dict(x=1)}.items(): t('food '+n,fd(**k),False)
 t('food no server time',fd(time=False),False); t('food delete',req('DELETE',B+'/'+F,a),True)
 t('food dish without weight',fd(grams=None,foodKey='dish:abc',portion='1 serving'),True); t('food no weight or portion',fd(grams=None,portion=None),False)
-item={k:v for k,v in f.items() if k not in('day','meal','createdAtMillis')}
+item={**{k:v for k,v in f.items() if k not in('day','meal','createdAtMillis')},'more':MORE}
 def owned(label,coll,doc,good,wrong):
     P='users/alice/'+coll+'/x1'; w=lambda who=a,time=True,**k:write('alice',{x:y for x,y in {**doc,**k}.items() if y is not None},who,path=P,time=time)
     t(label+' create',w(),True); t(label+' read',req('GET',B+'/'+P,a),True); t(label+' list',req('GET',B+'/users/alice/'+coll,a),True)
@@ -104,14 +106,14 @@ def owned(label,coll,doc,good,wrong):
     for n,k in {'created date changed':dict(createdAtMillis=2),'no name':dict(name=None),'empty name':dict(name=''),'long name':dict(name='a'*61),'extra field':dict(x=1),**wrong}.items(): t(label+' '+n,w(**k),False)
     t(label+' no server time',w(time=False),False); t(label+' delete',req('DELETE',B+'/'+P,a),True)
 owned('dish','dishes',dict(name='My dal',ingredients=[item,item],servings=4.0,cookedGrams=1200.0,calories=900.0,protein=50.0,carbs=120.0,fat=20.0,createdAtMillis=1),
- {'no weight':dict(cookedGrams=None),'typed numbers':dict(ingredients=[],servings=1),'picture':dict(picture='🍛')},
+ {'no weight':dict(cookedGrams=None),'typed numbers':dict(ingredients=[],servings=1),'picture':dict(picture='🍛'),'vitamins':dict(more=MORE)},
  {'zero servings':dict(servings=0),'too many servings':dict(servings=101),'zero weight':dict(cookedGrams=0),'51 ingredients':dict(ingredients=[item]*51),
   'text ingredients':dict(ingredients='rice'),'negative fat':dict(fat=-1.0),'no calories':dict(calories=None),'empty picture':dict(picture=''),'long picture':dict(picture='🍛'*11),'number as picture':dict(picture=1)})
 owned('meal','savedMeals',dict(name='Usual lunch',items=[item,item],createdAtMillis=1),{'rename':dict(name='Lunch'),'30 foods':dict(items=[item]*30)},
  {'no foods':dict(items=[]),'31 foods':dict(items=[item]*31),'text foods':dict(items='rice')})
 P='users/alice/products/8901058851298'; prod=dict(name='Noodles',calories=437.0,protein=10.4,carbs=44.5,fat=15.7,servingGrams=70.0,packGrams=280.0)
 pw=lambda who=a,path=P,time=True,**k:write('alice',{x:y for x,y in {**prod,**k}.items() if y is not None},who,path=path,time=time)
-t('product create',pw(),True); t('product change',pw(calories=430),True); t('product no weights',pw(servingGrams=None,packGrams=None),True); t('product short barcode',pw(path='users/alice/products/96385074'),True)
+t('product create',pw(),True); t('product with vitamins',pw(more=MORE),True); t('product with unknown vitamin',pw(more={'x':1.0}),False); t('product change',pw(calories=430),True); t('product no weights',pw(servingGrams=None,packGrams=None),True); t('product short barcode',pw(path='users/alice/products/96385074'),True)
 t('product read',req('GET',B+'/'+P,a),True); t('product stranger read',req('GET',B+'/'+P,tok('bob')),False); t('product stranger list',req('GET',B+'/users/alice/products',tok('bob')),False)
 t('product stranger write',pw(tok('bob')),False); t('product stranger delete',req('DELETE',B+'/'+P,tok('bob')),False); t('product unverified',pw(tok('alice',False)),False); t('product logged out',pw(None),False)
 t('product bad barcode',pw(path='users/alice/products/abc'),False)

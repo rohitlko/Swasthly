@@ -9,6 +9,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +20,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -70,7 +73,7 @@ import kotlin.math.roundToInt
 
 /** The day's calories in a ring, with protein, carbs and fat next to it. Below that, the last seven days. */
 @Composable
-internal fun DaySummary(state: FoodDayState, target: Int, onChoose: (LocalDate) -> Unit) = AppCard {
+internal fun DaySummary(state: FoodDayState, target: Int, onChoose: (LocalDate) -> Unit, onOpenNutrition: () -> Unit) = AppCard {
     val day = state.shown.day
     val calories = state.days.caloriesOn(day, target)
     val eaten = state.days.eatenOn(day)
@@ -90,10 +93,22 @@ internal fun DaySummary(state: FoodDayState, target: Int, onChoose: (LocalDate) 
                 )
                 // Large text needs the whole width.
                 if (LocalDensity.current.fontScale > 1.2f) {
-                    CalorieRing(shownCalories, 190.dp, alpha, Modifier.align(Alignment.CenterHorizontally))
+                    CalorieRing(
+                        shownCalories, 190.dp, alpha,
+                        Modifier
+                            .align(Alignment.CenterHorizontally)
+                            .clip(CircleShape)
+                            .clickable(onClick = onOpenNutrition),
+                    )
                     Macros(shownEaten, Modifier.alpha(alpha))
                 } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable(onClick = onOpenNutrition),
+                        horizontalArrangement = Arrangement.spacedBy(20.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         CalorieRing(shownCalories, 152.dp, alpha)
                         Macros(
                             shownEaten,
@@ -110,6 +125,7 @@ internal fun DaySummary(state: FoodDayState, target: Int, onChoose: (LocalDate) 
                         stringResource(R.string.food_target, shownCalories.target)
                     },
                 )
+                FilledTonalButton(onOpenNutrition, Modifier.fillMaxWidth()) { Text(stringResource(R.string.nutrition_all)) }
             }
             isLoading -> LinearProgressIndicator(Modifier.fillMaxWidth())
             // The food is there, but not what's needed to compare it with the target.

@@ -1,5 +1,6 @@
 package com.rohitlko.swasthly.data.food
 
+import com.rohitlko.swasthly.domain.Nutrient
 import com.rohitlko.swasthly.domain.Nutrients
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -71,6 +72,15 @@ class MyFoodTest {
         val entry = testDalEntry.copy(foodKey = "dish:d1", portion = "1 serving", grams = null)
         assertEquals(entry, entry.toFields().toFoodEntry("e1"))
         assertNull((entry.toFields() - "portion").toFoodEntry("e1"))
+    }
+
+    @Test
+    fun `vitamins survive being saved, and odd ones are skipped`() {
+        val entry = testDalEntry.copy(nutrients = testDalEntry.nutrients.copy(more = mapOf(Nutrient.Iron to 9.5, Nutrient.VitaminB12 to 0.0)))
+        assertEquals(entry, entry.toFields().toFoodEntry("e1"))
+        assertFalse(testDalEntry.toFields().containsKey("more"))
+        val odd = testDalEntry.toFields() + ("more" to mapOf("iron" to "9", "zinc" to -1, "newer" to 3, "salt" to 1))
+        assertEquals(mapOf(Nutrient.Salt to 1.0), odd.toFoodEntry("e1")!!.nutrients.more)
     }
 
     @Test

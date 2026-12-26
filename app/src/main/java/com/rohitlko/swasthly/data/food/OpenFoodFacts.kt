@@ -2,6 +2,7 @@ package com.rohitlko.swasthly.data.food
 
 import android.content.Context
 import android.util.Log
+import com.rohitlko.swasthly.domain.Nutrient
 import com.rohitlko.swasthly.domain.Nutrients
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -19,6 +20,14 @@ private const val FIELDS =
     "product_name,brands,serving_quantity,product_quantity,nutriments"
 private const val TIMEOUT_MILLIS = 10_000
 private const val KJ_PER_CALORIE = 4.184
+
+private val MORE_FIELDS = mapOf(
+    Nutrient.Fibre to "fiber", Nutrient.Potassium to "potassium", Nutrient.Calcium to "calcium", Nutrient.Iron to "iron",
+    Nutrient.Magnesium to "magnesium", Nutrient.Zinc to "zinc", Nutrient.VitaminA to "vitamin-a",
+    Nutrient.VitaminC to "vitamin-c", Nutrient.VitaminD to "vitamin-d", Nutrient.VitaminB12 to "vitamin-b12",
+    Nutrient.VitaminK to "vitamin-k", Nutrient.Folate to "vitamin-b9", Nutrient.Sugar to "sugars",
+    Nutrient.SaturatedFat to "saturated-fat", Nutrient.Salt to "salt",
+)
 
 fun openFoodFactsPage(barcode: String) = "https://world.openfoodfacts.org/product/$barcode"
 
@@ -106,6 +115,12 @@ private fun JSONObject.readNutrients(): Nutrients? = Nutrients(
     protein = number("proteins_100g") ?: return null,
     carbs = number("carbohydrates_100g") ?: return null,
     fat = number("fat_100g") ?: return null,
+    more = buildMap {
+        MORE_FIELDS.forEach { (nutrient, field) ->
+            // Open Food Facts always answers in grams. More than the whole food is a typing mistake.
+            number("${field}_100g")?.takeIf { it in 0.0..100.0 }?.let { put(nutrient, it * nutrient.unit.perGram) }
+        }
+    },
 ).takeIf { it.isPossiblePer100g() }
 
 private fun JSONObject.text(key: String): String? =

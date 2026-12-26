@@ -17,8 +17,10 @@ import com.rohitlko.swasthly.data.food.testDalEntry
 import com.rohitlko.swasthly.data.food.testNoodles
 import com.rohitlko.swasthly.data.gym.FakeGymRepository
 import com.rohitlko.swasthly.data.settings.FakeCalorieSettings
+import com.rohitlko.swasthly.domain.Nutrient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -60,6 +62,23 @@ class ProductViewModelsTest {
     private fun editor(database: FakeProductDatabase, own: FakeMyProductsRepository) = ProductEditorViewModel(
         SavedStateHandle(mapOf(ARG_BARCODE to testNoodles.barcode)), auth, own, database,
     )
+
+    @Test
+    fun `optional values can be typed, and known vitamins stay`() = runTest {
+        val known = testNoodles.copy(per100g = testNoodles.per100g.copy(more = mapOf(Nutrient.Iron to 2.0, Nutrient.Salt to 1.1)))
+        val own = FakeMyProductsRepository(known)
+        val viewModel = editor(FakeProductDatabase(found), own)
+        advanceUntilIdle()
+        assertEquals(mapOf(Nutrient.Salt to "1.1"), viewModel.state.form.more)
+        viewModel.onChange(viewModel.state.form.copy(more = mapOf(Nutrient.Salt to "", Nutrient.Fibre to "120")))
+        viewModel.save()
+        assertEquals(R.string.product_error_numbers, viewModel.state.numbersError)
+        viewModel.onChange(viewModel.state.form.copy(more = mapOf(Nutrient.Salt to "", Nutrient.Fibre to "2.5")))
+        viewModel.save()
+        advanceUntilIdle()
+        assertTrue(viewModel.state.isDone)
+        assertEquals(mapOf(Nutrient.Fibre to 2.5, Nutrient.Iron to 2.0), own.observe("me", testNoodles.barcode).first()!!.per100g.more)
+    }
 
     @Test
     fun `a scanned product shows its serving and the credit`() = runTest {

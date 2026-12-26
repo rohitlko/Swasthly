@@ -15,6 +15,7 @@ import com.rohitlko.swasthly.data.food.Product
 import com.rohitlko.swasthly.data.food.ProductDatabase
 import com.rohitlko.swasthly.data.food.ProductLookup
 import com.rohitlko.swasthly.data.food.isPossiblePer100g
+import com.rohitlko.swasthly.domain.Nutrient
 import com.rohitlko.swasthly.domain.Nutrients
 import com.rohitlko.swasthly.ui.profile.parseNumber
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -34,7 +35,12 @@ data class ProductForm(
     val fat: String = "",
     val servingGrams: String = "",
     val packGrams: String = "",
+    /** All optional. Empty means it isn't on the packet. */
+    val more: Map<Nutrient, String> = emptyMap(),
 )
+
+/** What European packets have to list, besides the main four. Fibre is optional there. */
+internal val PACKET_NUTRIENTS = listOf(Nutrient.SaturatedFat, Nutrient.Sugar, Nutrient.Fibre, Nutrient.Salt)
 
 data class ProductEditorState(
     val isLoading: Boolean = true,
@@ -62,6 +68,9 @@ class ProductEditorViewModel @Inject constructor(
     private val barcode: String = savedState.get<String>(ARG_BARCODE).orEmpty()
     private var originalForm = ProductForm()
 
+    /** Vitamins and minerals that were known already, and that the form doesn't show. */
+    private var hidden: Map<Nutrient, Double> = emptyMap()
+
     var state by mutableStateOf(ProductEditorState())
         private set
 
@@ -69,11 +78,10 @@ class ProductEditorViewModel @Inject constructor(
         viewModelScope.launch {
             val userId = authRepository.user.value?.id ?: return@launch
             val own = withTimeoutOrNull(OWN_PRODUCT_WAIT_MILLIS) { myProducts.observe(userId, barcode).first() }
-            originalForm = own?.toForm() ?: when (val known = productDatabase.remembered(barcode)) {
-                is ProductLookup.Found -> known.product.toForm()
-                is ProductLookup.Incomplete -> ProductForm(name = known.name.orEmpty())
-                else -> ProductForm()
-            }
+            val known = productDatabase.remembered(barcode)
+            val product = own ?: (known as? ProductLookup.Found)?.product
+            hidden = product?.per100g?.more.orEmpty() - PACKET_NUTRIENTS.toSet()
+            originalForm = product?.toForm() ?: ProductForm(name = (known as? ProductLookup.Incomplete)?.name.orEmpty())
             state = state.copy(isLoading = false, isOwn = own != null, form = originalForm)
         }
     }
@@ -90,7 +98,7 @@ class ProductEditorViewModel @Inject constructor(
 
     fun save() {
         val form = state.form
-        val nutrients = form.nutrients()
+        val nutrients = form.nutrients()?.let { it.copy(more = it.more + hidden) }
         val areWeightsFine = isWeight(form.servingGrams, MAX_FOOD_GRAMS) && isWeight(form.packGrams, MAX_FOOD_GRAMS)
         state = state.copy(
             nameError = R.string.my_food_error_name.takeIf { form.name.isBlank() },
@@ -132,6 +140,8 @@ private fun ProductForm.nutrients(): Nutrients? = Nutrients(
     protein = parseNumber(protein) ?: return null,
     carbs = parseNumber(carbs) ?: return null,
     fat = parseNumber(fat) ?: return null,
+    more = more.filterValues { it.isNotBlank() }
+        .mapValues { (_, text) -> parseNumber(text)?.takeIf { it in 0.0..100.0 } ?: return null },
 ).takeIf { it.isPossiblePer100g() }
 
 private fun Product.toForm() = ProductForm(
@@ -142,4 +152,5 @@ private fun Product.toForm() = ProductForm(
     fat = formatQuantity(per100g.fat),
     servingGrams = servingGrams?.let(::formatQuantity).orEmpty(),
     packGrams = packGrams?.let(::formatQuantity).orEmpty(),
+    more = per100g.more.filterKeys { it in PACKET_NUTRIENTS }.mapValues { formatQuantity(it.value) },
 )

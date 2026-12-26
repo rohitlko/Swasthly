@@ -1,9 +1,10 @@
 package com.rohitlko.swasthly.data.food
 
 import com.rohitlko.swasthly.domain.Nutrients
-import com.rohitlko.swasthly.domain.total
 import com.rohitlko.swasthly.domain.roundTo2Decimals
+import com.rohitlko.swasthly.domain.total
 import java.time.LocalDate
+import kotlin.math.roundToLong
 
 // The security rules use the same limits.
 const val MAX_FOOD_CALORIES = 30_000.0
@@ -119,4 +120,6 @@ internal fun Nutrients.rounded() = Nutrients(
     protein = roundTo2Decimals(protein),
     carbs = roundTo2Decimals(carbs),
     fat = roundTo2Decimals(fat),
+    // Some vitamins come in tiny amounts.
+    more = more.mapValues { (it.value * 1_000).roundToLong() / 1_000.0 },
 )

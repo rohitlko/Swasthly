@@ -8,13 +8,20 @@ https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_survey_food_csv_2024-10-3
 https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip
 then run: python3 tools/build_foods.py <survey folder> <standard folder>
 
-The tables must match FoodRow and PortionRow in the app, or Room refuses to open the file.
+The tables must match FoodRow, MoreRow and PortionRow in the app, or Room refuses to open the file.
 """
 import csv, os, re, sqlite3, sys
 
 SURVEY, STANDARD = sys.argv[1], sys.argv[2]
 OUT = os.path.join(os.path.dirname(__file__), '../app/src/main/assets/foods.db')
 NUTRIENTS = {'1008': 0, '208': 0, '1003': 1, '203': 1, '1005': 2, '205': 2, '1004': 3, '204': 3}
+# Column: USDA's two codes for it. The same order as MoreRow in the app.
+MORE = {'fibre': ('1079', '291'), 'potassium': ('1092', '306'), 'calcium': ('1087', '301'), 'iron': ('1089', '303'),
+        'magnesium': ('1090', '304'), 'zinc': ('1095', '309'), 'vitaminA': ('1106', '320'), 'vitaminC': ('1162', '401'),
+        'vitaminD': ('1114', '328'), 'vitaminB12': ('1178', '418'), 'vitaminK': ('1185', '430'), 'folate': ('1190', '435'),
+        'sugar': ('2000', '269'), 'saturatedFat': ('1258', '606'), 'salt': ('1093', '307')}
+MORE_INDEX = {code: i for i, codes in enumerate(MORE.values()) for code in codes}
+SALT = list(MORE).index('salt')
 SKIP_FOOD = re.compile(r'^(Baby Toddler|Infant formula|Milk, human)', re.I)
 SKIP_PORTION = re.compile(r'not specified|cubic inch|surface inch|yields|guideline', re.I)
 # If the name contains the first part, the other words find it too.
@@ -61,10 +68,19 @@ def tidy(name):
     kept = [p for i, p in enumerate(parts) if i == 0 or not re.match(r'(NFS$|NS as to)', p)]
     return re.sub(r'\s+(NFS|NS as to.*)$', '', ', '.join(kept)).strip()
 
+more = {}
+def add_more(key, r):
+    i = MORE_INDEX.get(r['nutrient_id'])
+    if i is None or not r['amount']: return
+    # USDA has milligrams of sodium. European packets show grams of salt, which is 2.5 times as much.
+    amount = float(r['amount']) * 2.5 / 1000 if i == SALT else float(r['amount'])
+    more.setdefault(key, [None] * len(MORE))[i] = round(amount, 4)
+
 codes = {r['fdc_id']: int(r['food_code']) for r in read('survey_fndds_food')}
 names = {r['fdc_id']: r['description'].strip() for r in read('food') if r['fdc_id'] in codes}
 values = {}
 for r in read('food_nutrient'):
+    add_more(codes.get(r['fdc_id']), r)
     i = NUTRIENTS.get(r['nutrient_id'])
     if i is not None and r['amount']:
         values.setdefault(r['fdc_id'], [None] * 4)[i] = float(r['amount'])
@@ -90,6 +106,7 @@ for r in sorted(read('food_portion'), key=lambda r: (codes.get(r['fdc_id'], 0), 
 
 staple_values, cups = {}, {}
 for r in read('food_nutrient', STANDARD):
+    if int(r['fdc_id']) in STAPLES: add_more(int(r['fdc_id']), r)
     i = NUTRIENTS.get(r['nutrient_id'])
     if i is not None and r['amount'] and int(r['fdc_id']) in STAPLES:
         staple_values.setdefault(int(r['fdc_id']), [None] * 4)[i] = float(r['amount'])
@@ -105,13 +122,16 @@ for code, (name, aliases) in STAPLES.items():
 
 if os.path.exists(OUT): os.remove(OUT)
 db = sqlite3.connect(OUT)
-db.executescript('''
+columns = ', '.join(f'`{name}` REAL' for name in MORE)
+db.executescript(f'''
 CREATE TABLE `food` (`id` INTEGER NOT NULL, `name` TEXT NOT NULL, `aliases` TEXT NOT NULL, `calories` REAL NOT NULL, `protein` REAL NOT NULL, `carbs` REAL NOT NULL, `fat` REAL NOT NULL, PRIMARY KEY(`id`));
+CREATE TABLE `more` (`foodId` INTEGER NOT NULL, {columns}, PRIMARY KEY(`foodId`));
 CREATE TABLE `portion` (`id` INTEGER NOT NULL, `foodId` INTEGER NOT NULL, `label` TEXT NOT NULL, `grams` REAL NOT NULL, PRIMARY KEY(`id`));
 CREATE INDEX `index_portion_foodId` ON `portion` (`foodId`);
-PRAGMA user_version = 3;
+PRAGMA user_version = 4;
 ''')
 db.executemany('INSERT INTO food VALUES (?,?,?,?,?,?,?)', [f for _, f in foods])
+db.executemany(f'INSERT INTO more VALUES (?{",?" * len(MORE)})', [(f[0], *more[f[0]]) for _, f in foods])
 db.executemany('INSERT INTO portion VALUES (?,?,?,?)', portions)
 db.commit(); db.execute('VACUUM'); db.close()
 print(len(foods), 'foods,', len(portions), 'portions,', os.path.getsize(OUT) // 1024, 'KB')

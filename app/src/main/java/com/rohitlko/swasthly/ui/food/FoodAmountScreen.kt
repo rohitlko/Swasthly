@@ -2,6 +2,7 @@ package com.rohitlko.swasthly.ui.food
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -26,6 +27,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
@@ -46,8 +51,11 @@ import com.rohitlko.swasthly.data.food.FoodAmount
 import com.rohitlko.swasthly.data.food.Meal
 import com.rohitlko.swasthly.data.food.Portion
 import com.rohitlko.swasthly.data.food.openFoodFactsPage
+import com.rohitlko.swasthly.domain.EatenFood
+import com.rohitlko.swasthly.domain.Nutrient
 import com.rohitlko.swasthly.domain.Nutrients
 import com.rohitlko.swasthly.domain.current
+import com.rohitlko.swasthly.domain.intakeOf
 import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.auth.SubmitButton
 import com.rohitlko.swasthly.ui.components.AppCard
@@ -161,6 +169,23 @@ private fun AmountSummary(state: FoodAmountState, target: Int?) = AppCard {
         if (left != null) {
             val text = stringResource(if (left < 0) R.string.food_over else R.string.food_left, left.absoluteValue)
             Muted(stringResource(R.string.food_after_this, text))
+        }
+        AllNutrients(state.food?.key.orEmpty(), nutrients)
+    }
+}
+
+/** Everything else in this amount. Folded, because most of the time only the calories matter. */
+@Composable
+private fun AllNutrients(key: String, nutrients: Nutrients) {
+    var isOpen by rememberSaveable { mutableStateOf(false) }
+    TextButton({ isOpen = !isOpen }) {
+        Text(stringResource(if (isOpen) R.string.nutrition_less else R.string.nutrition_all))
+    }
+    AnimatedVisibility(isOpen) {
+        val food = listOf(EatenFood(key, "", nutrients))
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Nutrient.entries.forEach { NutrientLine(intakeOf(it, food)) }
+            Muted(stringResource(R.string.nutrition_daily_help))
         }
     }
 }

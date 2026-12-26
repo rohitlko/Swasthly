@@ -2,6 +2,7 @@ package com.rohitlko.swasthly.data.food
 
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
+import com.rohitlko.swasthly.domain.Nutrient
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -22,6 +23,16 @@ class BuiltInFoodsTest {
     fun tearDown() {
         database.close()
         context.deleteDatabase("foods-test.db")
+    }
+
+    @Test
+    fun foodsKnowTheirVitamins() = runBlocking {
+        val spinach = foods.search("spinach raw").first()
+        val more = foods.find(spinach.key)!!.per100g!!.more
+        assertEquals(Nutrient.entries.toSet(), more.keys)
+        assertEquals(482.9, more.getValue(Nutrient.VitaminK), 0.001)
+        assertEquals(0.2775, more.getValue(Nutrient.Salt), 0.001)
+        assertEquals(mapOf(spinach.key to more), foods.more(listOf(spinach.key, "dish:1", "usda:1")))
     }
 
     @Test

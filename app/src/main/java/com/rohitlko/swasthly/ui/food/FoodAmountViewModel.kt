@@ -26,7 +26,9 @@ import com.rohitlko.swasthly.data.food.amount
 import com.rohitlko.swasthly.data.food.barcodeOf
 import com.rohitlko.swasthly.data.food.isDishKey
 import com.rohitlko.swasthly.data.food.pictures
+import com.rohitlko.swasthly.data.food.toAmount
 import com.rohitlko.swasthly.data.food.toEntry
+import com.rohitlko.swasthly.data.food.withMore
 import com.rohitlko.swasthly.domain.Nutrients
 import com.rohitlko.swasthly.domain.next
 import com.rohitlko.swasthly.domain.roundTo2Decimals
@@ -153,7 +155,8 @@ class FoodAmountViewModel @Inject constructor(
         val food = when {
             foodKey == null || userId == null -> null
             isDishKey(foodKey) ->
-                myFoodRepository.observeDishes(userId).first()?.find { it.key == foodKey }?.toFood()
+                myFoodRepository.observeDishes(userId).first()?.find { it.key == foodKey }
+                    ?.let { foodRepository.withMore(it) }?.toFood()
             else -> foodRepository.find(foodKey)
                 ?: foodLogRepository.recent(userId).find { it.foodKey == foodKey }?.toFood()
         }
@@ -257,8 +260,10 @@ class FoodAmountViewModel @Inject constructor(
             quantity = formatQuantity(if (portion == null) entry.grams ?: entry.quantity else entry.quantity),
         )
         if (isDishKey(entry.foodKey)) {
-            val picture = myFoodRepository.observeDishes(userId).first().pictures()[entry.foodKey]
-            state = state.copy(food = food.copy(picture = picture))
+            val dishes = myFoodRepository.observeDishes(userId).first().orEmpty()
+            val filled = foodRepository.withMore(listOf(entry.toAmount()), dishes).single()
+            val dish = entry.copy(nutrients = filled.nutrients).toFood().copy(picture = dishes.pictures()[entry.foodKey])
+            state = state.copy(food = dish, portion = dish.portions.find { it.label == state.portion?.label })
         }
     }
 

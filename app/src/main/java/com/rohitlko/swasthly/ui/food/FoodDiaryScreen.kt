@@ -58,6 +58,7 @@ fun FoodDiaryScreen(
     onEdit: (FoodEntry) -> Unit,
     onSaveMeal: (LocalDate, Meal) -> Unit,
     onOpenMyFood: () -> Unit,
+    onOpenNutrition: (LocalDate) -> Unit,
     onBack: () -> Unit,
     viewModel: FoodDayViewModel = hiltViewModel(),
 ) {
@@ -81,6 +82,7 @@ fun FoodDiaryScreen(
         onUndoOver = viewModel::forgetDeleted,
         onSaveMeal = { meal -> onSaveMeal(state.shown.day, meal) },
         onOpenMyFood = onOpenMyFood,
+        onOpenNutrition = { onOpenNutrition(state.shown.day) },
         onBack = onBack,
     )
 }
@@ -101,6 +103,7 @@ fun FoodDiaryContent(
     onUndoOver: (FoodEntry) -> Unit,
     onSaveMeal: (Meal) -> Unit,
     onOpenMyFood: () -> Unit,
+    onOpenNutrition: () -> Unit,
     onBack: () -> Unit,
 ) {
     val days = state.days
@@ -144,7 +147,7 @@ fun FoodDiaryContent(
                         onChoose = onChoose,
                         onMoveMonth = onMoveMonth,
                     ) { MonthAverage(state) }
-                    DaySummary(state, target, onChoose)
+                    DaySummary(state, target, onChoose, onOpenNutrition)
                     FormError(state.error)
                     AnimatedContent(
                         targetState = state.shown.day,

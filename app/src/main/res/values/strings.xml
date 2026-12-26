@@ -121,6 +121,39 @@
     <string name="calories_limit_slower_lb">We don\'t suggest less than %1$,d calories a day, so expect to lose about %2$s lb a week.</string>
     <string name="calories_limit_no_loss">We don\'t suggest less than %1$,d calories a day. You may not lose weight at this level, so talk to a doctor about what\'s right for you.</string>
 
+    <string name="habits_title">Habits</string>
+    <string name="habits_today_title">Today\'s habits</string>
+    <string name="habits_empty">Small habits add up. Add your first one.</string>
+    <string name="habits_none_today">Nothing planned for today.</string>
+    <string name="habits_open">All habits</string>
+    <string name="habits_add">Add a habit</string>
+    <string name="habits_edit">Edit habit</string>
+    <string name="habits_name">What do you want to do?</string>
+    <string name="habits_days">Which days?</string>
+    <string name="habits_every_day">Every day</string>
+    <string name="habits_today">Today</string>
+    <string name="habits_yesterday">Yesterday</string>
+    <string name="habits_edit_button">Edit</string>
+    <string name="habits_delete_button">Delete</string>
+    <string name="habits_delete_title">Delete this habit?</string>
+    <string name="habits_delete_text">\"%1$s\" and its history will be removed. You can\'t undo this.</string>
+    <string name="habits_limit">You can have up to %1$d habits.</string>
+    <plurals name="habits_streak">
+        <item quantity="one">🔥 %1$d day · Best %2$d</item>
+        <item quantity="other">🔥 %1$d days · Best %2$d</item>
+    </plurals>
+    <string name="habits_no_streak">Best %1$d</string>
+    <string name="habits_new">No streak yet</string>
+    <string name="habits_error_name">Enter a name</string>
+    <string name="habits_error_days">Choose at least one day</string>
+    <string name="habits_error_load">Couldn\'t load your habits. Please try again later.</string>
+    <string-array name="habits_suggestions">
+        <item>Walk 30 minutes</item>
+        <item>Meditate</item>
+        <item>Sleep by 11</item>
+        <item>No sugary drinks</item>
+    </string-array>
+
     <string name="water_title">Water today</string>
     <string name="water_progress_ml">%1$,d of %2$,d ml</string>
     <string name="water_progress_oz">%1$,d of %2$,d fl oz</string>
@@ -140,7 +173,7 @@
     <string name="water_goal_note">The suggested goal is based on your weight and is only a guide. If you have heart or kidney problems, follow your doctor\'s advice.</string>
     <string name="water_goal_suggested">Use suggested: %1$s</string>
     <string name="water_error_range">Enter an amount between %1$s and %2$s</string>
-    <string name="water_error_save">Couldn\'t save that. Please try again.</string>
+    <string name="error_save">Couldn\'t save that. Please try again.</string>
     <string name="water_error_too_much">That\'s more than you can log in one day.</string>
     <string name="water_error_load">Couldn\'t load your water. Please try again later.</string>
 

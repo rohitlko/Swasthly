@@ -41,7 +41,8 @@ fun HomeScreen(
     profile: Profile,
     onEditProfile: () -> Unit,
     onLogOut: () -> Unit,
-    water: @Composable () -> Unit = {},
+    /** Shown below the calorie target. */
+    cards: @Composable () -> Unit = {},
 ) {
     // Checked again whenever the app is opened, so a birthday updates the target.
     var today by remember { mutableStateOf(LocalDate.now()) }
@@ -68,7 +69,7 @@ fun HomeScreen(
                 textAlign = TextAlign.Center,
             )
             CalorieTargetCard(plan, profile.goal, profile.units)
-            water()
+            cards()
             Text(
                 text = stringResource(R.string.home_goal, stringResource(profile.goal.text())),
                 style = MaterialTheme.typography.titleMedium,

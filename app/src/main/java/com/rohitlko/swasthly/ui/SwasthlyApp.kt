@@ -13,6 +13,8 @@ import com.rohitlko.swasthly.ui.auth.LoginScreen
 import com.rohitlko.swasthly.ui.auth.ResetPasswordScreen
 import com.rohitlko.swasthly.ui.auth.SignUpScreen
 import com.rohitlko.swasthly.ui.auth.VerifyEmailScreen
+import com.rohitlko.swasthly.ui.habits.HabitsScreen
+import com.rohitlko.swasthly.ui.habits.HabitsSection
 import com.rohitlko.swasthly.ui.home.HomeScreen
 import com.rohitlko.swasthly.ui.profile.ProfileFormScreen
 import com.rohitlko.swasthly.ui.profile.ProfileFormViewModel
@@ -21,6 +23,7 @@ import com.rohitlko.swasthly.ui.water.WaterSection
 private const val LOGIN = "login"
 private const val SIGN_UP = "signup"
 private const val HOME = "home"
+private const val HABITS = "habits"
 private const val EDIT_PROFILE = "edit_profile"
 private const val RESET_PASSWORD = "reset_password"
 
@@ -59,8 +62,16 @@ private fun LoggedInNavigation(session: SessionState.Ready, onLogOut: () -> Unit
                 profile = session.profile,
                 onEditProfile = { navController.navigate(EDIT_PROFILE) { launchSingleTop = true } },
                 onLogOut = onLogOut,
-                water = { WaterSection(session.profile) },
+                cards = {
+                    HabitsSection(
+                        onOpenHabits = { navController.navigate(HABITS) { launchSingleTop = true } },
+                    )
+                    WaterSection(session.profile)
+                },
             )
+        }
+        composable(HABITS) {
+            HabitsScreen(onBack = { navController.popBackStack(HOME, inclusive = false) })
         }
         composable(EDIT_PROFILE) {
             val newViewModel: ProfileFormViewModel = hiltViewModel()

@@ -12,7 +12,7 @@ def req(m,u,t,b=None):
     if t: h['Authorization']='Bearer '+t
     try: urllib.request.urlopen(urllib.request.Request(u,method=m,headers=h,data=json.dumps(b).encode() if b else None),timeout=15); return 200
     except urllib.error.HTTPError as e: return e.code
-def val(v): return {"stringValue":v} if isinstance(v,str) else {"doubleValue":v} if isinstance(v,float) else {"integerValue":str(v)}
+def val(v): return {"arrayValue":{"values":[val(x) for x in v]}} if isinstance(v,list) else {"stringValue":v} if isinstance(v,str) else {"doubleValue":v} if isinstance(v,float) else {"integerValue":str(v)}
 def write(uid,p,t,time=True,path=None,add=None):
     w={"update":{"name":f"projects/demo-swasthly/databases/(default)/documents/{path or 'users/'+uid}","fields":{k:val(v) for k,v in p.items()}}}
     if time: w["updateTransforms"]=[{"fieldPath":"updatedAt","setToServerValue":"REQUEST_TIME"}]
@@ -66,4 +66,14 @@ t('goal set',water({'goalMl':2500},O),True); t('goal back to suggested',water({}
 t('goal stranger read',req('GET',B+'/'+O,tok('bob')),False); t('goal stranger write',water({'goalMl':2500},O,tok('bob')),False)
 t('goal too low',water({'goalMl':499},O),False); t('goal too high',water({'goalMl':5001},O),False)
 t('other settings',water({'goalMl':2500},'users/alice/settings/other'),False)
+H='users/alice/habits/h1'; h=dict(name='Walk',weekdays=[1,3,5],doneDates=[],createdAtMillis=1)
+hab=lambda who=a,path=H,time=True,**k:write('alice',{x:y for x,y in {**h,**k}.items() if y is not None},who,path=path,time=time)
+t('habit create',hab(),True); t('habit tick',hab(doneDates=['2026-12-25']),True); t('habit rename',hab(name='Run'),True)
+t('habit read',req('GET',B+'/'+H,a),True); t('habit list',req('GET',B+'/users/alice/habits',a),True)
+t('habit stranger list',req('GET',B+'/users/alice/habits',tok('bob')),False); t('habit stranger write',hab(tok('bob')),False)
+t('habit unverified',hab(tok('alice',False)),False); t('habit stranger delete',req('DELETE',B+'/'+H,tok('bob')),False)
+t('habit created date changed',hab(createdAtMillis=2),False)
+for n,k in {'empty name':dict(name=''),'long name':dict(name='a'*61),'no weekdays':dict(weekdays=[]),'weekday 8':dict(weekdays=[8]),
+ 'weekday text':dict(weekdays=['Mon']),'missing dates':dict(doneDates=None),'too many dates':dict(doneDates=['2026-12-25']*4001),'extra field':dict(x=1)}.items(): t('habit '+n,hab(**k),False)
+t('habit no server time',hab(time=False),False); t('habit delete',req('DELETE',B+'/'+H,a),True)
 print('problems:',bad); sys.exit(bad>0)

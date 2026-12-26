@@ -61,6 +61,18 @@ service cloud.firestore {
         && s.updatedAt == request.time;
     }
 
+    // Weekdays: 1 is Monday, 7 is Sunday. 4000 dates is more than ten years of daily ticks.
+    function isHabit(h) {
+      return h.keys().hasAll(['name', 'weekdays', 'doneDates', 'createdAtMillis', 'updatedAt'])
+        && h.keys().hasOnly(['name', 'weekdays', 'doneDates', 'createdAtMillis', 'updatedAt'])
+        && h.name is string && h.name.size() > 0 && h.name.size() <= 60
+        && h.weekdays is list && h.weekdays.size() > 0 && h.weekdays.size() <= 7
+        && h.weekdays.hasOnly([1, 2, 3, 4, 5, 6, 7])
+        && h.doneDates is list && h.doneDates.size() <= 4000
+        && h.createdAtMillis is int
+        && h.updatedAt == request.time;
+    }
+
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow create, update: if isOwner(userId) && isValidProfile(request.resource.data);
@@ -71,6 +83,13 @@ service cloud.firestore {
         allow create, update: if isOwner(userId)
           && day.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$')
           && isWaterDay(request.resource.data);
+      }
+
+      match /habits/{habitId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && isHabit(request.resource.data);
+        allow update: if isOwner(userId) && isHabit(request.resource.data)
+          && request.resource.data.createdAtMillis == resource.data.createdAtMillis;
       }
 
       match /settings/water {

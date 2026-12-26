@@ -100,7 +100,7 @@ class WaterViewModel @Inject constructor(
         val userId = authRepository.user.value?.id ?: return
         error.value = null
         viewModelScope.launch {
-            if (!waterRepository.setGoal(userId, ml)) error.value = R.string.water_error_save
+            if (!waterRepository.setGoal(userId, ml)) error.value = R.string.error_save
         }
     }
 
@@ -112,7 +112,7 @@ class WaterViewModel @Inject constructor(
             // Refused, so the total didn't change. Put the undo list back in step with it.
             val drinks = drinksOf(day)
             added.value = Added(day, if (ml > 0) drinks - ml else drinks + -ml)
-            error.value = R.string.water_error_save
+            error.value = R.string.error_save
         }
     }
 

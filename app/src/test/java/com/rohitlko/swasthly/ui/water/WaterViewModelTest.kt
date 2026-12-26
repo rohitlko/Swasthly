@@ -1,6 +1,7 @@
 package com.rohitlko.swasthly.ui.water
 
 import com.rohitlko.swasthly.R
+import com.rohitlko.swasthly.TestClock
 import com.rohitlko.swasthly.data.auth.AuthUser
 import com.rohitlko.swasthly.data.auth.FakeAuthRepository
 import com.rohitlko.swasthly.data.water.FakeWaterRepository
@@ -20,19 +21,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.time.Clock
 import java.time.Instant
-import java.time.ZoneId
-import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WaterViewModelTest {
-
-    private class TestClock(var now: Instant) : Clock() {
-        override fun instant() = now
-        override fun getZone(): ZoneId = ZoneOffset.UTC
-        override fun withZone(zone: ZoneId): Clock = this
-    }
 
     private val clock = TestClock(Instant.parse("2026-12-25T23:00:00Z"))
     private val auth = FakeAuthRepository(AuthUser("me", "me@example.com", isEmailVerified = true))
@@ -81,7 +73,7 @@ class WaterViewModelTest {
         repository.acceptsSaves = false
         val state = act { add(250) }
 
-        assertEquals(R.string.water_error_save, state.error)
+        assertEquals(R.string.error_save, state.error)
         assertEquals(0, state.totalMl)
         assertFalse(state.canUndo)
     }

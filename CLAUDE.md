@@ -15,7 +15,7 @@ Kotlin, Jetpack Compose, Material 3, MVVM, Hilt, Firebase Auth, Firestore (EU re
 - Target the API level Play currently requires.
 
 ## Steps (strictly one at a time)
-Current: step 4 done. Next: step 5 (show a plan and wait for the OK first).
+Current: step 5 done. Next: step 6 (show a plan and wait for the OK first).
 
 1. Email login: sign up, log in, log out (include only the setup this needs: Git, Hilt, Firebase, basic theme)
 2. Password reset and email verification
@@ -49,3 +49,4 @@ Health Connect, home screen widget, Claude meal logging through a server, Home A
 - Firestore: one document per user at `users/{userId}`. After changing `firestore.rules`, test it, then the user has to publish it by hand in the Firebase console.
 - Rules test server: `https://storage.googleapis.com/firebase-preview-drop/emulator/cloud-firestore-emulator-v1.21.0.jar`. Run it with `java -jar <jar> --host 127.0.0.1 --port 8099 --rules firestore.rules --project_id demo-swasthly`.
 - Device tests (`app/src/androidTest`): run on a spare emulator started with `-read-only`, because the main one holds the user's own login.
+- The calorie target is worked out in `domain/CaloriePlan.kt` and never stored. Its activity level already includes usual exercise, so in step 13 the "add burnt calories back" setting is off by default and explained.

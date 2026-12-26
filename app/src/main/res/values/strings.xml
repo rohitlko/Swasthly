@@ -104,6 +104,23 @@
     <string name="profile_unavailable_offline">Connect to the internet to load it on this phone.</string>
     <string name="profile_unavailable_error">Something went wrong. Please try again.</string>
 
+    <string name="calories_title">Your daily target</string>
+    <string name="calories_number">%1$,d</string>
+    <string name="calories_signed_number">%1$+,d</string>
+    <string name="calories_unit">calories a day</string>
+    <string name="calories_how">How is this worked out?</string>
+    <string name="calories_resting">Your body at rest</string>
+    <string name="calories_maintenance">With your activity (keeps your weight steady)</string>
+    <string name="calories_for_losing">To lose weight</string>
+    <string name="calories_for_gaining">To gain weight</string>
+    <string name="calories_your_target">Your target</string>
+    <string name="calories_formula">We use your weight, height, age and sex in the Mifflin-St Jeor formula, then add your activity level. Numbers are rounded.</string>
+    <string name="calories_disclaimer">This is an estimate, not medical advice. If you\'re pregnant or breastfeeding, or have a health condition, talk to a doctor before following it.</string>
+    <string name="calories_limit">We don\'t suggest less than %1$,d calories a day.</string>
+    <string name="calories_limit_slower_kg">We don\'t suggest less than %1$,d calories a day, so expect to lose about %2$s kg a week.</string>
+    <string name="calories_limit_slower_lb">We don\'t suggest less than %1$,d calories a day, so expect to lose about %2$s lb a week.</string>
+    <string name="calories_limit_no_loss">We don\'t suggest less than %1$,d calories a day. You may not lose weight at this level, so talk to a doctor about what\'s right for you.</string>
+
     <string name="home_hello">Hello!</string>
     <string name="home_hello_name">Hello, %1$s!</string>
     <string name="home_goal">Goal: %1$s</string>

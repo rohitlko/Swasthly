@@ -4,24 +4,32 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.profile.ActivityLevel
 import com.rohitlko.swasthly.data.profile.Goal
 import com.rohitlko.swasthly.data.profile.Profile
 import com.rohitlko.swasthly.data.profile.Sex
 import com.rohitlko.swasthly.data.profile.Units
+import com.rohitlko.swasthly.domain.calculateCaloriePlan
 import com.rohitlko.swasthly.ui.profile.showWeight
 import com.rohitlko.swasthly.ui.profile.text
 import com.rohitlko.swasthly.ui.theme.SwasthlyTheme
@@ -29,11 +37,20 @@ import java.time.LocalDate
 
 @Composable
 fun HomeScreen(email: String, profile: Profile, onEditProfile: () -> Unit, onLogOut: () -> Unit) {
+    // Checked again whenever the app is opened, so a birthday updates the target.
+    var today by remember { mutableStateOf(LocalDate.now()) }
+    LifecycleResumeEffect(Unit) {
+        today = LocalDate.now()
+        onPauseOrDispose { }
+    }
+    val plan = remember(profile, today) { calculateCaloriePlan(profile, today) }
+
     Scaffold { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -44,6 +61,7 @@ fun HomeScreen(email: String, profile: Profile, onEditProfile: () -> Unit, onLog
                 style = MaterialTheme.typography.headlineMedium,
                 textAlign = TextAlign.Center,
             )
+            CalorieTargetCard(plan, profile.goal, profile.units)
             Text(
                 text = stringResource(R.string.home_goal, stringResource(profile.goal.text())),
                 style = MaterialTheme.typography.titleMedium,

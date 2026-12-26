@@ -157,7 +157,7 @@ internal fun DeleteButton(name: String, enabled: Boolean, onDelete: () -> Unit, 
 }
 
 @Composable
-private fun ConfirmDialog(
+internal fun ConfirmDialog(
     @StringRes title: Int,
     text: String,
     @StringRes confirm: Int,

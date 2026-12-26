@@ -20,3 +20,7 @@ local.properties
 
 # Firebase config: each developer downloads their own from the Firebase console
 /app/google-services.json
+
+
+# RepDB exercise set: its licence forbids republishing. Run tools/get_exercises.py to download it.
+/app/src/main/assets/exercises/

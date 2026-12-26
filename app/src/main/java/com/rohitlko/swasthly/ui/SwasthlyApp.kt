@@ -17,6 +17,9 @@ import com.rohitlko.swasthly.ui.food.FOOD_DIARY
 import com.rohitlko.swasthly.ui.food.FoodSection
 import com.rohitlko.swasthly.ui.food.foodScreens
 import com.rohitlko.swasthly.ui.food.openFoodSearch
+import com.rohitlko.swasthly.ui.gym.GYM
+import com.rohitlko.swasthly.ui.gym.GymSection
+import com.rohitlko.swasthly.ui.gym.gymScreens
 import com.rohitlko.swasthly.ui.habits.HabitsScreen
 import com.rohitlko.swasthly.ui.habits.HabitsSection
 import com.rohitlko.swasthly.ui.home.HomeScreen
@@ -71,6 +74,7 @@ private fun LoggedInNavigation(session: SessionState.Ready, onLogOut: () -> Unit
                         onAddFood = { day, meal -> navController.openFoodSearch(day, meal) },
                         onOpenDiary = { navController.navigate(FOOD_DIARY) { launchSingleTop = true } },
                     )
+                    GymSection(onOpen = { navController.navigate(GYM) { launchSingleTop = true } })
                     HabitsSection(
                         onOpenHabits = { navController.navigate(HABITS) { launchSingleTop = true } },
                     )
@@ -82,6 +86,7 @@ private fun LoggedInNavigation(session: SessionState.Ready, onLogOut: () -> Unit
             HabitsScreen(onBack = { navController.popBackStack(HOME, inclusive = false) })
         }
         foodScreens(navController)
+        gymScreens(navController, session.profile.units)
         composable(EDIT_PROFILE) {
             val newViewModel: ProfileFormViewModel = hiltViewModel()
             val formViewModel = remember(newViewModel) { newViewModel.apply { load(session.profile) } }

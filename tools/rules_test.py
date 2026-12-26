@@ -12,7 +12,7 @@ def req(m,u,t,b=None):
     if t: h['Authorization']='Bearer '+t
     try: urllib.request.urlopen(urllib.request.Request(u,method=m,headers=h,data=json.dumps(b).encode() if b else None),timeout=15); return 200
     except urllib.error.HTTPError as e: return e.code
-def val(v): return {"mapValue":{"fields":{k:val(x) for k,x in v.items()}}} if isinstance(v,dict) else {"arrayValue":{"values":[val(x) for x in v]}} if isinstance(v,list) else {"stringValue":v} if isinstance(v,str) else {"doubleValue":v} if isinstance(v,float) else {"integerValue":str(v)}
+def val(v): return {"mapValue":{"fields":{k:val(x) for k,x in v.items()}}} if isinstance(v,dict) else {"arrayValue":{"values":[val(x) for x in v]}} if isinstance(v,list) else {"booleanValue":v} if isinstance(v,bool) else {"stringValue":v} if isinstance(v,str) else {"doubleValue":v} if isinstance(v,float) else {"integerValue":str(v)}
 def write(uid,p,t,time=True,path=None,add=None):
     w={"update":{"name":f"projects/demo-swasthly/databases/(default)/documents/{path or 'users/'+uid}","fields":{k:val(v) for k,v in p.items()}}}
     if time: w["updateTransforms"]=[{"fieldPath":"updatedAt","setToServerValue":"REQUEST_TIME"}]
@@ -112,4 +112,22 @@ t('product bad barcode',pw(path='users/alice/products/abc'),False)
 for n,k in {'no name':dict(name=None),'empty name':dict(name=''),'long name':dict(name='a'*101),'no fat':dict(fat=None),'kJ as calories':dict(calories=1545),'negative carbs':dict(carbs=-1),
  '200 g protein':dict(protein=200),'zero serving':dict(servingGrams=0),'huge pack':dict(packGrams=3001),'extra field':dict(x=1)}.items(): t('product '+n,pw(**k),False)
 t('product no server time',pw(time=False),False); t('product delete',req('DELETE',B+'/'+P,a),True)
+ex=dict(exercise='repdb:squat',name='Squat',bodyPart='legs',sets=3,repsFrom=8,repsTo=12,weightKg=40.0)
+owned('workout','workouts',dict(name='Legs',exercises=[ex,ex],createdAtMillis=1),{'rename':dict(name='Leg day')},
+ {'no exercises':dict(exercises=[]),'31 exercises':dict(exercises=[ex]*31),'text exercises':dict(exercises='squat')})
+owned('own exercise','exercises',dict(name='Sled push',bodyPart='legs',isTimed=False,createdAtMillis=1),{'timed':dict(isTimed=True)},
+ {'bad body part':dict(bodyPart='hair'),'timed text':dict(isTimed='yes')})
+def doc(label,P,good_doc,good,wrong,canDelete):
+    w=lambda who=a,path=P,time=True,**k:write('alice',{x:y for x,y in {**good_doc,**k}.items() if y is not None},who,path=path,time=time)
+    t(label+' create',w(),True); t(label+' read',req('GET',B+'/'+P,a),True); t(label+' stranger read',req('GET',B+'/'+P,tok('bob')),False)
+    t(label+' stranger write',w(tok('bob')),False); t(label+' unverified',w(tok('alice',False)),False); t(label+' logged out',w(None),False)
+    for n,k in good.items(): t(label+' '+n,w(**k),True)
+    for n,k in {'extra field':dict(x=1),**wrong}.items(): t(label+' '+n,w(**k),False)
+    t(label+' no server time',w(time=False),False); t(label+' stranger delete',req('DELETE',B+'/'+P,tok('bob')),False)
+    t(label+' delete',req('DELETE',B+'/'+P,a),canDelete)
+doc('gym day','users/alice/gymDays/2026-12-26',dict(day='2026-12-26',workoutId='w1',name='Legs',exercises=[{**ex,'isDone':True}]),
+ {'rest':dict(workoutId=None,name='',exercises=[])},{'other date':dict(day='2026-12-27'),'31 exercises':dict(exercises=[ex]*31),'long name':dict(name='a'*61),'no exercises field':dict(exercises=None)},True)
+t('gym day bad id',write('alice',dict(day='today',name='',exercises=[]),a,path='users/alice/gymDays/today'),False)
+t('gym days list',req('GET',B+'/users/alice/gymDays',a),True); t('gym days stranger list',req('GET',B+'/users/alice/gymDays',tok('bob')),False)
+doc('gym plan','users/alice/settings/gym',dict(plans=[{'from':'2026-12-26','days':{'1':'w1'}}]),{'empty':dict(plans=[])},{'101 plans':dict(plans=[{'from':'2026-12-26'}]*101),'text plans':dict(plans='x')},False)
 print('problems:',bad); sys.exit(bad>0)

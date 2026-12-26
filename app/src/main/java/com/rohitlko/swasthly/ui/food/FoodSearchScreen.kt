@@ -78,7 +78,6 @@ import com.rohitlko.swasthly.data.food.SavedMeal
 import com.rohitlko.swasthly.data.food.barcodeKey
 import com.rohitlko.swasthly.domain.FoodPicture
 import com.rohitlko.swasthly.domain.PACKET
-import com.rohitlko.swasthly.domain.current
 import com.rohitlko.swasthly.domain.matchingParts
 import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.components.AppCard

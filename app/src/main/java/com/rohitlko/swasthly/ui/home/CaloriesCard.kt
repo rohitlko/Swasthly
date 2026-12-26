@@ -75,7 +75,6 @@ import com.rohitlko.swasthly.domain.CaloriePlan
 import com.rohitlko.swasthly.domain.CaloriesLeft
 import com.rohitlko.swasthly.domain.Nutrients
 import com.rohitlko.swasthly.domain.calculateCaloriePlan
-import com.rohitlko.swasthly.domain.current
 import com.rohitlko.swasthly.domain.macroShares
 import com.rohitlko.swasthly.domain.total
 import com.rohitlko.swasthly.ui.auth.FormError

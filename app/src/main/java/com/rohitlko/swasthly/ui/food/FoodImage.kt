@@ -48,7 +48,6 @@ import com.rohitlko.swasthly.domain.FOOD_PICTURES
 import com.rohitlko.swasthly.domain.FoodPicture
 import com.rohitlko.swasthly.domain.PACKET
 import com.rohitlko.swasthly.domain.PLATE
-import com.rohitlko.swasthly.domain.current
 import com.rohitlko.swasthly.domain.foodPicture
 import com.rohitlko.swasthly.domain.next
 import com.rohitlko.swasthly.domain.savedPicture

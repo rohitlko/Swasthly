@@ -42,7 +42,6 @@ import com.rohitlko.swasthly.data.food.FoodEntry
 import com.rohitlko.swasthly.data.food.Meal
 import com.rohitlko.swasthly.data.food.pictures
 import com.rohitlko.swasthly.domain.Nutrients
-import com.rohitlko.swasthly.domain.current
 import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.components.AppCard
 import com.rohitlko.swasthly.ui.components.CardShape

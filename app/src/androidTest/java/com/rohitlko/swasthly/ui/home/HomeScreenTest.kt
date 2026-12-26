@@ -100,7 +100,7 @@ class HomeScreenTest {
     @Test
     fun showsWhatIsLeftAndExplainsTheTarget() {
         show()
-        listOf("Good afternoon, Asha 👋", "Saturday, 26 December", "860", "Eaten", "500", "calories left", "1,360", "41 g", "102 g", "33 g").forEach {
+        listOf("Good afternoon 👋", "Asha", "Saturday, 26 December", "860", "Eaten", "500", "calories left", "1,360", "41 g", "102 g", "33 g").forEach {
             compose.onNodeWithText(it).assertIsDisplayed()
         }
         compose.onNodeWithText("Target").performClick()

@@ -42,7 +42,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.profile.Profile
-import com.rohitlko.swasthly.domain.current
 import com.rohitlko.swasthly.domain.hasReachedTarget
 import com.rohitlko.swasthly.domain.suggestedWaterGoalMl
 import com.rohitlko.swasthly.domain.total

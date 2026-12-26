@@ -54,7 +54,6 @@ import com.rohitlko.swasthly.data.food.openFoodFactsPage
 import com.rohitlko.swasthly.domain.EatenFood
 import com.rohitlko.swasthly.domain.Nutrient
 import com.rohitlko.swasthly.domain.Nutrients
-import com.rohitlko.swasthly.domain.current
 import com.rohitlko.swasthly.domain.intakeOf
 import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.auth.SubmitButton

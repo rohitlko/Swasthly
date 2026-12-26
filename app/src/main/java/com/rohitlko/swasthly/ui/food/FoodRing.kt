@@ -55,7 +55,6 @@ import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.domain.CaloriesLeft
 import com.rohitlko.swasthly.domain.HabitDay
 import com.rohitlko.swasthly.domain.Nutrients
-import com.rohitlko.swasthly.domain.current
 import com.rohitlko.swasthly.domain.macroShares
 import com.rohitlko.swasthly.domain.next
 import com.rohitlko.swasthly.domain.statusOf

@@ -31,7 +31,6 @@ import com.rohitlko.swasthly.data.food.barcodeKey
 import com.rohitlko.swasthly.data.profile.Profile
 import com.rohitlko.swasthly.domain.ReminderKind
 import com.rohitlko.swasthly.domain.Workout
-import com.rohitlko.swasthly.domain.current
 import com.rohitlko.swasthly.ui.account.ConsentScreen
 import com.rohitlko.swasthly.ui.account.DeleteAccountScreen
 import com.rohitlko.swasthly.ui.account.PrivacyScreen

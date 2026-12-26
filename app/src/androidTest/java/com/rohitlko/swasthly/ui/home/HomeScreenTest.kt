@@ -49,6 +49,7 @@ import org.junit.Rule
 import org.junit.Test
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 /** Needs the device set to US English. */
 class HomeScreenTest {
@@ -78,6 +79,7 @@ class HomeScreenTest {
             HomeScreen(
                 firstName = profile.firstName,
                 onOpenProfile = { opened = "profile" },
+                clock = { LocalDateTime.of(2026, 12, 26, 14, 30) },
                 cards = listOf {
                     CaloriesCard(
                         today = TodayCalories(
@@ -98,7 +100,7 @@ class HomeScreenTest {
     @Test
     fun showsWhatIsLeftAndExplainsTheTarget() {
         show()
-        listOf("Hello, Asha 👋", "860", "Eaten", "500", "calories left", "1,360", "41 g", "102 g", "33 g").forEach {
+        listOf("Good afternoon, Asha 👋", "Saturday, 26 December", "860", "Eaten", "500", "calories left", "1,360", "41 g", "102 g", "33 g").forEach {
             compose.onNodeWithText(it).assertIsDisplayed()
         }
         compose.onNodeWithText("Target").performClick()

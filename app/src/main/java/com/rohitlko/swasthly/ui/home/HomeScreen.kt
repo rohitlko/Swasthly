@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,8 +39,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.rohitlko.swasthly.R
+import com.rohitlko.swasthly.domain.PartOfDay
 import com.rohitlko.swasthly.domain.current
 import com.rohitlko.swasthly.ui.components.Entering
 import com.rohitlko.swasthly.ui.components.RoundIcon
@@ -48,18 +51,23 @@ import com.rohitlko.swasthly.ui.theme.DarkHero
 import com.rohitlko.swasthly.ui.theme.LightHero
 import com.rohitlko.swasthly.ui.theme.isDarkTheme
 import kotlinx.coroutines.flow.first
-import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 
 /** Everything about today. The round button with the user's initial opens the profile. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(firstName: String?, onOpenProfile: () -> Unit, cards: List<@Composable () -> Unit>) {
+fun HomeScreen(
+    firstName: String?,
+    onOpenProfile: () -> Unit,
+    cards: List<@Composable () -> Unit>,
+    clock: () -> LocalDateTime = LocalDateTime::now,
+) {
     // Checked again whenever the app is opened.
-    var today by remember { mutableStateOf(LocalDate.now()) }
+    var now by remember { mutableStateOf(clock()) }
     LifecycleResumeEffect(Unit) {
-        today = LocalDate.now()
+        now = clock()
         onPauseOrDispose { }
     }
     Scaffold(
@@ -68,14 +76,15 @@ fun HomeScreen(firstName: String?, onOpenProfile: () -> Unit, cards: List<@Compo
                 title = {
                     Column {
                         Text(
-                            text = firstName?.let { stringResource(R.string.home_hello_name, it) }
-                                ?: stringResource(R.string.home_hello),
+                            text = greeting(PartOfDay.at(now.toLocalTime()), firstName),
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            // "Good afternoon" is long, also with large text or a long name.
+                            autoSize = TextAutoSize.StepBased(14.sp, MaterialTheme.typography.titleLarge.fontSize),
                         )
                         Text(
-                            text = today.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", locale())),
+                            text = now.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", locale())),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -112,6 +121,19 @@ fun HomeScreen(firstName: String?, onOpenProfile: () -> Unit, cards: List<@Compo
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) { cards.forEachIndexed { order, card -> Entering(order, card) } }
     }
+}
+
+@Composable
+private fun greeting(part: PartOfDay, firstName: String?): String {
+    val greeting = stringResource(
+        when (part) {
+            PartOfDay.Morning -> R.string.home_morning
+            PartOfDay.Afternoon -> R.string.home_afternoon
+            PartOfDay.Evening -> R.string.home_evening
+        },
+    )
+    return if (firstName == null) stringResource(R.string.home_greeting, greeting)
+    else stringResource(R.string.home_greeting_name, greeting, firstName)
 }
 
 /** The first letter of the user's name, or a person without one. */

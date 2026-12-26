@@ -73,6 +73,29 @@ service cloud.firestore {
         && h.updatedAt == request.time;
     }
 
+    function isAmount(n, highest) {
+      return n is number && n >= 0 && n <= highest;
+    }
+
+    // Without a portion, the quantity is in grams.
+    function isFoodEntry(e) {
+      return e.keys().hasAll(['day', 'meal', 'foodKey', 'name', 'quantity', 'grams', 'calories',
+            'protein', 'carbs', 'fat', 'createdAtMillis', 'updatedAt'])
+        && e.keys().hasOnly(['day', 'meal', 'foodKey', 'name', 'portion', 'quantity', 'grams',
+            'calories', 'protein', 'carbs', 'fat', 'createdAtMillis', 'updatedAt'])
+        && e.day is string && e.day.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$')
+        && e.meal in ['breakfast', 'lunch', 'dinner', 'snack']
+        && e.foodKey is string && e.foodKey.size() > 0 && e.foodKey.size() <= 100
+        && e.name is string && e.name.size() > 0 && e.name.size() <= 200
+        && (!('portion' in e) || (e.portion is string && e.portion.size() > 0 && e.portion.size() <= 200))
+        && isAmount(e.quantity, 3000) && e.quantity > 0
+        && isAmount(e.grams, 3000) && e.grams > 0
+        && isAmount(e.calories, 30000)
+        && isAmount(e.protein, 3000) && isAmount(e.carbs, 3000) && isAmount(e.fat, 3000)
+        && e.createdAtMillis is int
+        && e.updatedAt == request.time;
+    }
+
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow create, update: if isOwner(userId) && isValidProfile(request.resource.data);
@@ -89,6 +112,13 @@ service cloud.firestore {
         allow read, delete: if isOwner(userId);
         allow create: if isOwner(userId) && isHabit(request.resource.data);
         allow update: if isOwner(userId) && isHabit(request.resource.data)
+          && request.resource.data.createdAtMillis == resource.data.createdAtMillis;
+      }
+
+      match /foodLog/{entryId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && isFoodEntry(request.resource.data);
+        allow update: if isOwner(userId) && isFoodEntry(request.resource.data)
           && request.resource.data.createdAtMillis == resource.data.createdAtMillis;
       }
 

@@ -15,7 +15,7 @@ Kotlin, Jetpack Compose, Material 3, MVVM, Hilt, Firebase Auth, Firestore (EU re
 - Target the API level Play currently requires.
 
 ## Steps (strictly one at a time)
-Current: step 7 done. Next: step 8 (show a plan and wait for the OK first).
+Current: step 8 done. Next: step 9 (show a plan and wait for the OK first).
 
 1. Email login: sign up, log in, log out (include only the setup this needs: Git, Hilt, Firebase, basic theme)
 2. Password reset and email verification
@@ -52,5 +52,7 @@ Health Connect, home screen widget, Claude meal logging through a server, Home A
 - The calorie target is worked out in `domain/CaloriePlan.kt` and never stored. Its activity level already includes usual exercise, so in step 13 the "add burnt calories back" setting is off by default and explained.
 - Water: one document per day at `users/{userId}/water/{yyyy-MM-dd}`, always in ml, changed with `FieldValue.increment`. A custom goal is in `users/{userId}/settings/water`. The rules allow reading one day at a time; step 15 (charts) will need `list`.
 - Habits: `users/{userId}/habits/{id}`, with the done dates in a list inside the habit. Streaks are worked out in `domain/HabitStreaks.kt` and never stored.
+- Built-in foods: `app/src/main/assets/foods.db`, made by `tools/build_foods.py` from USDA's survey list (FNDDS 2021-2023). To change the list, rebuild it, raise the version in `FoodDatabase` and set the same `user_version` in the script. Other names, such as "aloo", are in the script.
+- Food log: `users/{userId}/foodLog/{id}`, one document per food eaten, with its nutrients stored for the whole amount. `foodKey` says where a food comes from (`usda:<code>`); steps 9 and 10 add their own prefixes.
 - When a step changes `firestore.rules`, ask the user to publish them BEFORE they test the app.
 - Start the spare emulator with `-no-window -gpu host`: device tests run several times faster than with software graphics.

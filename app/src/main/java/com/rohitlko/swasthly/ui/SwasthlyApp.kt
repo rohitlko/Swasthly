@@ -13,6 +13,10 @@ import com.rohitlko.swasthly.ui.auth.LoginScreen
 import com.rohitlko.swasthly.ui.auth.ResetPasswordScreen
 import com.rohitlko.swasthly.ui.auth.SignUpScreen
 import com.rohitlko.swasthly.ui.auth.VerifyEmailScreen
+import com.rohitlko.swasthly.ui.food.FOOD_DIARY
+import com.rohitlko.swasthly.ui.food.FoodSection
+import com.rohitlko.swasthly.ui.food.foodScreens
+import com.rohitlko.swasthly.ui.food.openFoodSearch
 import com.rohitlko.swasthly.ui.habits.HabitsScreen
 import com.rohitlko.swasthly.ui.habits.HabitsSection
 import com.rohitlko.swasthly.ui.home.HomeScreen
@@ -63,6 +67,10 @@ private fun LoggedInNavigation(session: SessionState.Ready, onLogOut: () -> Unit
                 onEditProfile = { navController.navigate(EDIT_PROFILE) { launchSingleTop = true } },
                 onLogOut = onLogOut,
                 cards = {
+                    FoodSection(
+                        onAddFood = { day, meal -> navController.openFoodSearch(day, meal) },
+                        onOpenDiary = { navController.navigate(FOOD_DIARY) { launchSingleTop = true } },
+                    )
                     HabitsSection(
                         onOpenHabits = { navController.navigate(HABITS) { launchSingleTop = true } },
                     )
@@ -73,6 +81,7 @@ private fun LoggedInNavigation(session: SessionState.Ready, onLogOut: () -> Unit
         composable(HABITS) {
             HabitsScreen(onBack = { navController.popBackStack(HOME, inclusive = false) })
         }
+        foodScreens(navController)
         composable(EDIT_PROFILE) {
             val newViewModel: ProfileFormViewModel = hiltViewModel()
             val formViewModel = remember(newViewModel) { newViewModel.apply { load(session.profile) } }

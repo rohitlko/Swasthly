@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -47,24 +48,26 @@ class ProfileFormScreenTest {
             }
         }
 
-        click("Next")
+        press("Next")
         compose.onNodeWithText("Choose one").performScrollTo().assertIsDisplayed()
         type("First name (optional)", "Asha")
         click("Choose your date of birth", first = true)
         compose.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).performTextInput("05311990")
         compose.onNodeWithText("OK").performClick()
         click("Female")
-        click("Next")
+        press("Next")
 
         type("Height (cm)", "165")
         type("Weight (kg)", "70")
-        click("Next")
+        press("Next")
 
-        click("Lightly active")
         click("Lose weight")
-        type("Target weight (kg)", "62")
+        type("Target (kg)", "62")
         click("0.25 kg")
-        click("Save")
+        compose.onNodeWithText("calories a day").assertDoesNotExist()
+        click("Lightly active")
+        compose.onNodeWithText("calories a day").assertIsDisplayed()
+        press("Save")
         compose.waitUntil(5_000) { saved.isNotEmpty() }
 
         with(saved.single()) {
@@ -76,6 +79,27 @@ class ProfileFormScreenTest {
             assertEquals(0.25, weeklyPaceKg!!, 0.0)
         }
     }
+
+    @Test
+    fun oneTapStartsAtAUsualHeight() {
+        val viewModel = ProfileFormViewModel(repository, Clock.systemDefaultZone())
+        viewModel.onUnitsChange(Units.Metric)
+        compose.setContent { SwasthlyTheme { ProfileFormScreen("1", viewModel, exitText = R.string.cancel, onExit = {}) } }
+        type("First name (optional)", "Asha")
+        compose.runOnIdle {
+            viewModel.onBirthDateChange(LocalDate.of(1990, 5, 31))
+            viewModel.onSexChange(com.rohitlko.swasthly.data.profile.Sex.Female)
+        }
+        press("Next")
+        val more = compose.onNodeWithContentDescription("More: Height (cm)")
+        more.performClick()
+        assertEquals("170", viewModel.state.heightCm)
+        more.performClick()
+        assertEquals("171", viewModel.state.heightCm)
+    }
+
+    /** The button at the bottom, which doesn't scroll. */
+    private fun press(text: String) = compose.onNodeWithText(text).performClick()
 
     private fun click(text: String, first: Boolean = false) {
         val node = if (first) {

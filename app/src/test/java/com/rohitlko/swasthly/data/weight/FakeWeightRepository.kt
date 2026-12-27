@@ -1,5 +1,6 @@
 package com.rohitlko.swasthly.data.weight
 
+import com.rohitlko.swasthly.domain.WeightEnds
 import com.rohitlko.swasthly.domain.WeightEntry
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -11,6 +12,10 @@ class FakeWeightRepository : WeightRepository {
     var accepts = true
 
     override fun observeRecent(userId: String) = entries
+
+    override fun observeEnds(userId: String) = entries.map { all ->
+        all?.sortedBy { it.day }?.takeIf { it.isNotEmpty() }?.let { WeightEnds(it.first(), it.last()) }
+    }
 
     override fun observeDays(userId: String, from: LocalDate, to: LocalDate) =
         entries.map { all -> all?.filter { it.day in from..to }?.sortedBy { it.day } }

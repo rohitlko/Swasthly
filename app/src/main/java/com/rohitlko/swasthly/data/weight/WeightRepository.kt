@@ -5,10 +5,12 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.rohitlko.swasthly.data.savedOrQueued
+import com.rohitlko.swasthly.domain.WeightEnds
 import com.rohitlko.swasthly.domain.WeightEntry
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import javax.inject.Inject
@@ -17,6 +19,9 @@ import javax.inject.Inject
 interface WeightRepository {
     /** The latest weigh-ins, newest first. Null if they couldn't be loaded. */
     fun observeRecent(userId: String): Flow<List<WeightEntry>?>
+
+    /** Reads only these two. Null without any weigh-in, or if they couldn't be loaded. */
+    fun observeEnds(userId: String): Flow<WeightEnds?>
 
     /** Both days included, oldest first. Null if they couldn't be loaded. */
     fun observeDays(userId: String, from: LocalDate, to: LocalDate): Flow<List<WeightEntry>?>
@@ -38,6 +43,13 @@ class FirestoreWeightRepository @Inject constructor(
 
     override fun observeRecent(userId: String): Flow<List<WeightEntry>?> =
         weights(userId).orderBy("day", Query.Direction.DESCENDING).limit(RECENT_COUNT).observe()
+
+    override fun observeEnds(userId: String): Flow<WeightEnds?> {
+        val byDay = { direction: Query.Direction -> weights(userId).orderBy("day", direction).limit(1).observe() }
+        return combine(byDay(Query.Direction.ASCENDING), byDay(Query.Direction.DESCENDING)) { first, latest ->
+            WeightEnds(first?.firstOrNull() ?: return@combine null, latest?.firstOrNull() ?: return@combine null)
+        }
+    }
 
     override fun observeDays(userId: String, from: LocalDate, to: LocalDate): Flow<List<WeightEntry>?> =
         weights(userId)

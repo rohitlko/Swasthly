@@ -62,6 +62,8 @@ import com.rohitlko.swasthly.ui.home.MenuTab
 import com.rohitlko.swasthly.ui.home.TilesSection
 import com.rohitlko.swasthly.ui.profile.ProfileFormScreen
 import com.rohitlko.swasthly.ui.profile.ProfileFormViewModel
+import com.rohitlko.swasthly.ui.profile.ProfileLinks
+import com.rohitlko.swasthly.ui.profile.ProfilePage
 import com.rohitlko.swasthly.ui.profile.ProfileScreen
 import com.rohitlko.swasthly.ui.progress.ProgressLinks
 import com.rohitlko.swasthly.ui.progress.ProgressScreen
@@ -88,6 +90,7 @@ private const val PHOTO_CREDITS = "photo_credits"
 private const val WEIGHT_CALENDAR = "weight_calendar"
 private const val PROFILE = "profile"
 private const val EDIT_PROFILE = "edit_profile"
+private const val EDIT_PROFILE_PAGE = "$EDIT_PROFILE/{page}"
 private const val RESET_PASSWORD = "reset_password"
 
 /** The pages of the bottom menu. Everything else opens on top, without the menu. */
@@ -152,7 +155,7 @@ private fun LoggedInNavigation(
     val navController = rememberNavController()
     val openReminders = { navController.navigate(REMINDERS) { launchSingleTop = true } }
     val openCalendar = { navController.navigate(WEIGHT_CALENDAR) { launchSingleTop = true } }
-    val editProfile = { navController.navigate(EDIT_PROFILE) { launchSingleTop = true } }
+    val editProfile = { page: ProfilePage -> navController.navigate("$EDIT_PROFILE/$page") { launchSingleTop = true } }
     var isWeighingIn by rememberSaveable { mutableStateOf(false) }
     var isAdding by rememberSaveable { mutableStateOf(false) }
     val page by navController.currentBackStackEntryAsState()
@@ -219,7 +222,7 @@ private fun Pages(
     onLogOut: () -> Unit,
     openReminders: () -> Unit,
     openCalendar: () -> Unit,
-    editProfile: () -> Unit,
+    editProfile: (ProfilePage) -> Unit,
 ) {
     NavHost(navController = navController, startDestination = HOME) {
         composable(REMINDERS) {
@@ -236,13 +239,16 @@ private fun Pages(
             ProfileScreen(
                 email = session.user.email,
                 profile = session.profile,
-                onEdit = editProfile,
-                onOpenReminders = openReminders,
-                onOpenPrivacy = { navController.navigate(PRIVACY) { launchSingleTop = true } },
-                onOpenPhotoCredits = { navController.navigate(PHOTO_CREDITS) { launchSingleTop = true } },
-                onDeleteAccount = { navController.navigate(DELETE_ACCOUNT) { launchSingleTop = true } },
-                onLogOut = onLogOut,
-                onBack = { navController.popBackStack(PROFILE, inclusive = true) },
+                links = ProfileLinks(
+                    onEdit = editProfile,
+                    onWater = { navController.navigate(WATER) { launchSingleTop = true } },
+                    onReminders = openReminders,
+                    onPrivacy = { navController.navigate(PRIVACY) { launchSingleTop = true } },
+                    onPhotoCredits = { navController.navigate(PHOTO_CREDITS) { launchSingleTop = true } },
+                    onDeleteAccount = { navController.navigate(DELETE_ACCOUNT) { launchSingleTop = true } },
+                    onLogOut = onLogOut,
+                    onBack = { navController.popBackStack(PROFILE, inclusive = true) },
+                ),
             )
         }
         composable(HABITS) {
@@ -305,16 +311,18 @@ private fun Pages(
             WeightCalendarScreen(
                 profile = session.profile,
                 onOpenReminders = openReminders,
-                onEditProfile = editProfile,
+                // Reaching the target asks for a new goal.
+                onEditProfile = { editProfile(ProfilePage.Goal) },
                 onBack = { navController.popBackStack(WEIGHT_CALENDAR, inclusive = true) },
             )
         }
         foodScreens(navController, session.profile)
         gymScreens(navController, session.profile.units)
-        composable(EDIT_PROFILE) {
+        composable(EDIT_PROFILE_PAGE) { entry ->
+            val page = ProfilePage.entries.find { it.name == entry.arguments?.getString("page") }
             val newViewModel: ProfileFormViewModel = hiltViewModel()
-            val formViewModel = remember(newViewModel) { newViewModel.apply { load(session.profile) } }
-            val close: () -> Unit = { navController.popBackStack(EDIT_PROFILE, inclusive = true) }
+            val formViewModel = remember(newViewModel) { newViewModel.apply { load(session.profile, page) } }
+            val close: () -> Unit = { navController.popBackStack(EDIT_PROFILE_PAGE, inclusive = true) }
             ProfileFormScreen(
                 userId = session.user.id,
                 viewModel = formViewModel,

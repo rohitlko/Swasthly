@@ -205,6 +205,52 @@ class ProfileFormViewModelTest {
     }
 
     @Test
+    fun `only one page can be edited`() = runTest {
+        viewModel.load(testProfile, ProfilePage.AboutYou)
+        viewModel.onFirstNameChange("Ash")
+        viewModel.next("1")
+        advanceUntilIdle()
+        assertEquals(testProfile.copy(firstName = "Ash"), repository.saved.single().second)
+        assertFalse(viewModel.back())
+    }
+
+    @Test
+    fun `a weight that makes the target impossible leads to the goal`() = runTest {
+        viewModel.load(testProfile, ProfilePage.Body)
+        viewModel.onWeightChange("60")
+        viewModel.next("1")
+        advanceUntilIdle()
+        assertTrue(repository.saved.isEmpty())
+        assertEquals(ProfilePage.Goal, viewModel.state.page)
+        assertEquals(R.string.profile_error_target_not_lower, viewModel.state.errors[ProfileField.TargetWeight])
+        // Back goes to the page that was opened, and only then leaves.
+        assertTrue(viewModel.back())
+        assertEquals(ProfilePage.Body, viewModel.state.page)
+        assertFalse(viewModel.back())
+        viewModel.next("1")
+        viewModel.onTargetWeightChange("55")
+        viewModel.next("1")
+        advanceUntilIdle()
+        assertEquals(55.0, repository.saved.single().second.targetWeightKg!!, 0.0)
+    }
+
+    @Test
+    fun `the calorie target follows the choices`() {
+        assertNull(viewModel.calorieTarget())
+        fillAboutYou()
+        fillBody()
+        assertNull(viewModel.calorieTarget())
+        viewModel.onActivityLevelChange(ActivityLevel.Light)
+        viewModel.onGoalChange(Goal.Maintain)
+        val steady = viewModel.calorieTarget()!!
+        // Known before a target weight is entered.
+        viewModel.onGoalChange(Goal.Lose)
+        assertTrue(viewModel.calorieTarget()!! < steady)
+        viewModel.onHeightCmChange("17")
+        assertNull(viewModel.calorieTarget())
+    }
+
+    @Test
     fun `back goes one page back, and leaves on the first page`() {
         fillAboutYou()
         assertTrue(viewModel.back())

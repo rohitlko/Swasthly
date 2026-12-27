@@ -1,6 +1,5 @@
 package com.rohitlko.swasthly.ui.profile
 
-import com.rohitlko.swasthly.domain.roundTo2Decimals
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,6 +14,8 @@ import com.rohitlko.swasthly.data.profile.ProfileRepository
 import com.rohitlko.swasthly.data.profile.Sex
 import com.rohitlko.swasthly.data.profile.Units
 import com.rohitlko.swasthly.domain.WEIGHT_RANGE_KG
+import com.rohitlko.swasthly.domain.calculateCaloriePlan
+import com.rohitlko.swasthly.domain.roundTo2Decimals
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import java.time.Clock
@@ -33,6 +34,8 @@ enum class ProfileField { BirthDate, Sex, Height, Weight, Activity, Goal, Target
 
 data class ProfileFormState(
     val page: ProfilePage = ProfilePage.AboutYou,
+    /** When only this page is edited. Null goes through all of them. */
+    val onlyPage: ProfilePage? = null,
     val firstName: String = "",
     val birthDate: LocalDate? = null,
     val sex: Sex? = null,
@@ -52,6 +55,11 @@ data class ProfileFormState(
     val isSaving: Boolean = false,
     val isSaved: Boolean = false,
 ) {
+    val canGoBack: Boolean get() = page != (onlyPage ?: ProfilePage.AboutYou)
+
+    /** Whether the button saves instead of going on. */
+    val isLast: Boolean get() = onlyPage != null || page == ProfilePage.entries.last()
+
     val paceOptionsKg: List<Double>
         get() = when (goal) {
             Goal.Lose -> listOf(0.25, 0.5, 0.75)
@@ -72,10 +80,12 @@ class ProfileFormViewModel @Inject constructor(
     private var hasLoaded = false
 
     /** Fills the form with a saved profile. Only the first call counts, so typing is never lost. */
-    fun load(profile: Profile) {
+    fun load(profile: Profile, onlyPage: ProfilePage? = null) {
         if (hasLoaded) return
         hasLoaded = true
         state = ProfileFormState(
+            page = onlyPage ?: ProfilePage.AboutYou,
+            onlyPage = onlyPage,
             firstName = profile.firstName.orEmpty(),
             birthDate = profile.birthDate,
             sex = profile.sex,
@@ -156,7 +166,8 @@ class ProfileFormViewModel @Inject constructor(
     /** Returns false on the first page, where there is nothing to go back to. */
     fun back(): Boolean {
         if (state.isSaving) return true
-        val previous = ProfilePage.entries.getOrNull(state.page.ordinal - 1) ?: return false
+        if (!state.canGoBack) return false
+        val previous = state.onlyPage ?: ProfilePage.entries[state.page.ordinal - 1]
         state = state.copy(page = previous, errors = emptyMap(), saveError = null)
         return true
     }
@@ -164,16 +175,32 @@ class ProfileFormViewModel @Inject constructor(
     /** Checks this page, then moves on, or saves if it was the last one. */
     fun next(userId: String) {
         if (state.isSaving) return
-        val errors = when (state.page) {
-            ProfilePage.AboutYou -> aboutYouErrors(state)
-            ProfilePage.Body -> bodyErrors(state)
-            ProfilePage.Goal -> goalErrors(state)
-        }
+        val errors = errorsOn(state.page)
         state = state.copy(errors = errors, saveError = null)
         if (errors.isNotEmpty()) return
 
+        if (state.onlyPage != null) {
+            // A new weight can make the target impossible, for example. Then that page is next.
+            val wrong = ProfilePage.entries.find { errorsOn(it).isNotEmpty() }
+            if (wrong == null) save(userId) else state = state.copy(page = wrong, errors = errorsOn(wrong))
+            return
+        }
         val nextPage = ProfilePage.entries.getOrNull(state.page.ordinal + 1)
         if (nextPage != null) state = state.copy(page = nextPage) else save(userId)
+    }
+
+    private fun errorsOn(page: ProfilePage) = when (page) {
+        ProfilePage.AboutYou -> aboutYouErrors(state)
+        ProfilePage.Body -> bodyErrors(state)
+        ProfilePage.Goal -> goalErrors(state)
+    }
+
+    /** The calorie target for what is chosen so far. Null while something it needs is missing. */
+    fun calorieTarget(): Int? {
+        if (aboutYouErrors(state).isNotEmpty() || bodyErrors(state).isNotEmpty()) return null
+        // The target weight itself makes no difference, so it may still be missing.
+        val profile = state.copy(targetWeight = state.weight).toProfile() ?: return null
+        return calculateCaloriePlan(profile, LocalDate.now(clock)).target
     }
 
     private fun save(userId: String) {

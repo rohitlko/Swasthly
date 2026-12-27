@@ -1,61 +1,89 @@
 package com.rohitlko.swasthly.ui.profile
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DisplayMode
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.profile.ActivityLevel
 import com.rohitlko.swasthly.data.profile.Goal
 import com.rohitlko.swasthly.data.profile.Sex
 import com.rohitlko.swasthly.data.profile.Units
+import com.rohitlko.swasthly.domain.HabitDay
+import com.rohitlko.swasthly.domain.next
 import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.auth.SubmitButton
+import com.rohitlko.swasthly.ui.components.AppPage
 import com.rohitlko.swasthly.ui.components.CardShape
+import com.rohitlko.swasthly.ui.components.Stepper
+import com.rohitlko.swasthly.ui.components.TickMark
+import com.rohitlko.swasthly.ui.components.countingTo
+import com.rohitlko.swasthly.ui.components.shrinkWhenPressed
+import com.rohitlko.swasthly.ui.components.slideInTime
+import com.rohitlko.swasthly.ui.progress.format
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -78,69 +106,139 @@ fun ProfileFormScreen(
     val state = viewModel.state
 
     LaunchedEffect(state.isSaved) { if (state.isSaved) onSaved() }
-    BackHandler(enabled = state.page != ProfilePage.AboutYou) { viewModel.back() }
+    BackHandler(enabled = state.canGoBack) { viewModel.back() }
 
-    Scaffold { innerPadding ->
-        Box(
-            modifier = Modifier
+    AppPage(
+        title = stringResource(if (state.onlyPage == null) R.string.profile_form_title else R.string.home_edit_profile),
+        onBack = when {
+            state.canGoBack -> { { viewModel.back(); Unit } }
+            state.onlyPage != null -> onExit
+            else -> null
+        },
+        actions = {
+            // When editing, the arrow already leaves.
+            if (state.onlyPage == null) TextButton(onExit, enabled = !state.isSaving) { Text(stringResource(exitText)) }
+        },
+    ) { innerPadding ->
+        Column(
+            Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
                 .imePadding(),
-            contentAlignment = Alignment.TopCenter,
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // A new page starts scrolled to the top.
-            key(state.page) {
+            if (state.onlyPage == null) Steps(state.page)
+            AnimatedContent(
+                state.page,
+                Modifier
+                    .weight(1f)
+                    .widthIn(max = 480.dp),
+                transitionSpec = { slideInTime(isLater = targetState > initialState) },
+                label = "page",
+            ) { page ->
+                // A new page starts scrolled to the top.
                 Column(
                     modifier = Modifier
+                        .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .widthIn(max = 480.dp)
-                        .fillMaxWidth()
-                        .padding(24.dp),
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    val step = state.page.ordinal + 1
-                    val steps = ProfilePage.entries.size
-                    LinearProgressIndicator(
-                        progress = { step / steps.toFloat() },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Text(
-                        text = stringResource(R.string.profile_step, step, steps),
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                    when (state.page) {
+                    when (page) {
                         ProfilePage.AboutYou -> AboutYouPage(state, viewModel)
                         ProfilePage.Body -> BodyPage(state, viewModel)
                         ProfilePage.Goal -> GoalPage(state, viewModel)
                     }
-                    FormError(state.saveError)
-                    SubmitButton(
-                        text = if (step == steps) R.string.profile_save else R.string.profile_next,
-                        isLoading = state.isSaving,
-                        onClick = { viewModel.next(userId) },
-                    )
-                    TextButton(
-                        onClick = { if (!viewModel.back()) onExit() },
-                        enabled = !state.isSaving,
-                        modifier = Modifier.align(Alignment.CenterHorizontally),
-                    ) {
-                        Text(stringResource(if (step == 1) exitText else R.string.profile_back))
-                    }
-                    if (onDelete != null && step == 1) {
+                    if (onDelete != null && page == ProfilePage.AboutYou) {
                         TextButton(onDelete, Modifier.align(Alignment.CenterHorizontally), enabled = !state.isSaving) {
                             Text(stringResource(R.string.delete_title))
                         }
                     }
                 }
             }
+            BottomBar(state, viewModel.calorieTarget()) { viewModel.next(userId) }
         }
+    }
+}
+
+/** How far along a new user is. */
+@Composable
+private fun Steps(page: ProfilePage) {
+    val spoken = stringResource(R.string.profile_step, page.ordinal + 1, ProfilePage.entries.size)
+    Row(
+        Modifier
+            .widthIn(max = 480.dp)
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .clearAndSetSemantics { contentDescription = spoken },
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        ProfilePage.entries.forEach {
+            val color by animateColorAsState(
+                MaterialTheme.colorScheme.run { if (it <= page) primary else secondaryContainer }, tween(350), label = "step",
+            )
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(6.dp)
+                    .clip(CircleShape)
+                    .background(color),
+            )
+        }
+    }
+}
+
+/** Always in view, with the calorie target following every choice. */
+@Composable
+private fun BottomBar(state: ProfileFormState, calories: Int?, onNext: () -> Unit) = Surface(
+    color = MaterialTheme.colorScheme.surfaceContainer,
+    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+) {
+    Column(
+        Modifier
+            .widthIn(max = 480.dp)
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        AnimatedVisibility(calories != null) {
+            // Stays while it folds away.
+            val last = remember { intArrayOf(0) }
+            val shown = calories?.also { last[0] = it } ?: last[0]
+            FlowRow(
+                // Read out as one item.
+                Modifier.semantics(mergeDescendants = true) {},
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    stringResource(R.string.calories_number, countingTo(shown)),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.alignByBaseline(),
+                )
+                Text(
+                    stringResource(R.string.profile_calories_a_day),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.alignByBaseline(),
+                )
+            }
+        }
+        FormError(state.saveError)
+        SubmitButton(
+            text = if (state.isLast) R.string.profile_save else R.string.profile_next,
+            isLoading = state.isSaving,
+            onClick = onNext,
+        )
     }
 }
 
 @Composable
 private fun AboutYouPage(state: ProfileFormState, viewModel: ProfileFormViewModel) {
     Title(R.string.profile_about_title)
-    Text(stringResource(R.string.profile_about_explanation))
+    Text(stringResource(R.string.profile_about_explanation), color = MaterialTheme.colorScheme.onSurfaceVariant)
     OutlinedTextField(
         value = state.firstName,
         onValueChange = viewModel::onFirstNameChange,
@@ -156,16 +254,52 @@ private fun AboutYouPage(state: ProfileFormState, viewModel: ProfileFormViewMode
     FormError(state.errors[ProfileField.BirthDate])
 
     Label(R.string.profile_sex)
-    Chips(
-        options = Sex.entries,
-        selected = state.sex,
-        onSelect = viewModel::onSexChange,
-        text = {
-            stringResource(if (it == Sex.Female) R.string.profile_female else R.string.profile_male)
-        },
-    )
-    Text(stringResource(R.string.profile_sex_explanation), style = MaterialTheme.typography.bodySmall)
+    // Drawn as text, not as a colourful emoji.
+    Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        BigChoice("\u2640\uFE0E", R.string.profile_female, state.sex == Sex.Female, Modifier.weight(1f)) {
+            viewModel.onSexChange(Sex.Female)
+        }
+        BigChoice("\u2642\uFE0E", R.string.profile_male, state.sex == Sex.Male, Modifier.weight(1f)) {
+            viewModel.onSexChange(Sex.Male)
+        }
+    }
     FormError(state.errors[ProfileField.Sex])
+    Text(
+        stringResource(R.string.profile_sex_explanation),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun BigChoice(sign: String, @StringRes name: Int, isSelected: Boolean, modifier: Modifier, onSelect: () -> Unit) = Column(
+    modifier.choice(isSelected, onSelect),
+    verticalArrangement = Arrangement.spacedBy(2.dp),
+    horizontalAlignment = Alignment.CenterHorizontally,
+) {
+    Text(
+        sign,
+        Modifier.clearAndSetSemantics { },
+        style = MaterialTheme.typography.displaySmall,
+        color = MaterialTheme.colorScheme.primary,
+    )
+    Text(stringResource(name), fontWeight = FontWeight.SemiBold)
+}
+
+/** A card to choose, with a teal border once it's chosen. */
+@Composable
+private fun Modifier.choice(isSelected: Boolean, onSelect: () -> Unit): Modifier {
+    val scheme = MaterialTheme.colorScheme
+    val touches = remember { MutableInteractionSource() }
+    val background by animateColorAsState(if (isSelected) scheme.primaryContainer else scheme.surfaceContainer, label = "background")
+    val border by animateColorAsState(if (isSelected) scheme.primary else Color.Transparent, label = "border")
+    return shrinkWhenPressed(touches, 0.97f)
+        .fillMaxWidth()
+        .clip(CardShape)
+        .background(background)
+        .border(2.dp, border, CardShape)
+        .selectable(isSelected, touches, ripple(), role = Role.RadioButton, onClick = onSelect)
+        .padding(16.dp)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -173,7 +307,17 @@ private fun AboutYouPage(state: ProfileFormState, viewModel: ProfileFormViewMode
 private fun BirthDateField(value: LocalDate?, onChange: (LocalDate) -> Unit) {
     var isOpen by remember { mutableStateOf(false) }
 
-    OutlinedButton(onClick = { isOpen = true }, modifier = Modifier.fillMaxWidth()) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(CardShape)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .clickable(role = Role.Button) { isOpen = true }
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(R.drawable.ic_calendar), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         Text(
             if (value == null) {
                 stringResource(R.string.profile_birth_date)
@@ -183,6 +327,12 @@ private fun BirthDateField(value: LocalDate?, onChange: (LocalDate) -> Unit) {
                     value.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)),
                 )
             },
+            Modifier.weight(1f),
+        )
+        Icon(
+            painterResource(R.drawable.ic_chevron_right),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 
@@ -226,29 +376,17 @@ private fun BodyPage(state: ProfileFormState, viewModel: ProfileFormViewModel) {
             stringResource(if (it == Units.Metric) R.string.profile_metric else R.string.profile_imperial)
         },
     )
-    if (state.units == Units.Metric) {
-        NumberField(state.heightCm, viewModel::onHeightCmChange, R.string.profile_height_cm)
+    val isMetric = state.units == Units.Metric
+    if (isMetric) {
+        Stepper(stringResource(R.string.profile_height_cm), state.heightCm, 1.0, 0.0, 170.0, viewModel::onHeightCmChange)
     } else {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            NumberField(
-                state.heightFeet,
-                viewModel::onHeightFeetChange,
-                R.string.profile_height_ft,
-                Modifier.weight(1f),
-            )
-            NumberField(
-                state.heightInches,
-                viewModel::onHeightInchesChange,
-                R.string.profile_height_in,
-                Modifier.weight(1f),
-            )
-        }
+        Stepper(stringResource(R.string.profile_height_ft), state.heightFeet, 1.0, 0.0, 5.0, viewModel::onHeightFeetChange)
+        Stepper(stringResource(R.string.profile_height_in), state.heightInches, 1.0, 0.0, null, viewModel::onHeightInchesChange)
     }
     FormError(state.errors[ProfileField.Height])
-    NumberField(
-        state.weight,
-        viewModel::onWeightChange,
-        if (state.units == Units.Metric) R.string.profile_weight_kg else R.string.profile_weight_lb,
+    Stepper(
+        stringResource(if (isMetric) R.string.profile_weight_kg else R.string.profile_weight_lb),
+        state.weight, if (isMetric) 0.5 else 1.0, 0.0, if (isMetric) 70.0 else 155.0, viewModel::onWeightChange,
     )
     FormError(state.errors[ProfileField.Weight])
 }
@@ -256,52 +394,55 @@ private fun BodyPage(state: ProfileFormState, viewModel: ProfileFormViewModel) {
 @Composable
 private fun GoalPage(state: ProfileFormState, viewModel: ProfileFormViewModel) {
     Title(R.string.profile_goal_title)
+    Label(R.string.profile_goal)
+    Column(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp)) {
+        Goal.entries.forEach { goal ->
+            ChoiceRow(goal.icon(), goal.text(), null, state.goal == goal) { viewModel.onGoalChange(goal) }
+        }
+    }
+    FormError(state.errors[ProfileField.Goal])
+
+    if (state.paceOptionsKg.isNotEmpty()) {
+        val isMetric = state.units == Units.Metric
+        Stepper(
+            stringResource(if (isMetric) R.string.profile_target_kg else R.string.profile_target_lb),
+            state.targetWeight, if (isMetric) 0.5 else 1.0, 0.0, parseNumber(state.weight), viewModel::onTargetWeightChange,
+        )
+        FormError(state.errors[ProfileField.TargetWeight])
+        Label(R.string.profile_pace)
+        Chips(
+            options = state.paceOptionsKg,
+            selected = state.weeklyPaceKg,
+            onSelect = viewModel::onWeeklyPaceChange,
+            text = { paceText(it, state.units) },
+        )
+    }
+
     Label(R.string.profile_activity)
     Column(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp)) {
         ActivityLevel.entries.forEach { level ->
             val (name, description) = level.texts()
-            ChoiceRow(name, description, state.activityLevel == level) {
+            ChoiceRow(level.icon(), name, description, state.activityLevel == level) {
                 viewModel.onActivityLevelChange(level)
             }
         }
     }
     FormError(state.errors[ProfileField.Activity])
-
-    Label(R.string.profile_goal)
-    Column(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp)) {
-        Goal.entries.forEach { goal ->
-            ChoiceRow(goal.text(), null, state.goal == goal) { viewModel.onGoalChange(goal) }
-        }
-    }
-    FormError(state.errors[ProfileField.Goal])
-
-    if (state.paceOptionsKg.isEmpty()) return
-    val isMetric = state.units == Units.Metric
-    NumberField(
-        state.targetWeight,
-        viewModel::onTargetWeightChange,
-        if (isMetric) R.string.profile_target_kg else R.string.profile_target_lb,
-    )
-    FormError(state.errors[ProfileField.TargetWeight])
-    Label(R.string.profile_pace)
-    Chips(
-        options = state.paceOptionsKg,
-        selected = state.weeklyPaceKg,
-        onSelect = viewModel::onWeeklyPaceChange,
-        // 0.25 kg is close to half a pound, so pounds are shown as 0.5, 1 and 1.5.
-        text = {
-            if (isMetric) {
-                stringResource(R.string.profile_pace_kg, it.toString())
-            } else {
-                stringResource(R.string.profile_pace_lb, formatNumber(it * 2))
-            }
-        },
-    )
 }
 
+/** 0.25 kg is close to half a pound, so pounds are shown as 0.5, 1 and 1.5. */
 @Composable
-private fun Title(@StringRes text: Int) =
-    Text(stringResource(text), style = MaterialTheme.typography.headlineSmall)
+internal fun paceText(kg: Double, units: Units): String =
+    if (units == Units.Metric) stringResource(R.string.profile_pace_kg, kg.toString())
+    else stringResource(R.string.profile_pace_lb, formatNumber(kg * 2))
+
+@Composable
+private fun Title(@StringRes text: Int) = Text(
+    stringResource(text),
+    style = MaterialTheme.typography.headlineSmall,
+    fontWeight = FontWeight.Bold,
+    modifier = Modifier.semantics { heading() },
+)
 
 @Composable
 private fun Label(@StringRes text: Int) =
@@ -310,23 +451,6 @@ private fun Label(@StringRes text: Int) =
         style = MaterialTheme.typography.titleMedium,
         modifier = Modifier.padding(top = 8.dp),
     )
-
-@Composable
-private fun NumberField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    @StringRes label: Int,
-    modifier: Modifier = Modifier,
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = { onValueChange(it.take(6)) },
-        label = { Text(stringResource(label)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-        modifier = modifier.fillMaxWidth(),
-    )
-}
 
 @Composable
 private fun <T> Chips(
@@ -348,30 +472,53 @@ private fun <T> Chips(
 
 @Composable
 private fun ChoiceRow(
+    @DrawableRes icon: Int,
     @StringRes name: Int,
     @StringRes description: Int?,
     isSelected: Boolean,
     onSelect: () -> Unit,
+) = Row(
+    Modifier.choice(isSelected, onSelect),
+    horizontalArrangement = Arrangement.spacedBy(14.dp),
+    verticalAlignment = Alignment.CenterVertically,
 ) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(CardShape)
-            .background(if (isSelected) colors.primaryContainer else colors.surfaceContainer)
-            .selectable(selected = isSelected, role = Role.RadioButton, onClick = onSelect)
-            .padding(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(if (isSelected) scheme.primary else scheme.secondaryContainer),
+        contentAlignment = Alignment.Center,
     ) {
-        RadioButton(selected = isSelected, onClick = null)
-        Column {
-            Text(stringResource(name))
-            if (description != null) {
-                Text(stringResource(description), style = MaterialTheme.typography.bodySmall)
-            }
+        Icon(
+            painterResource(icon),
+            contentDescription = null,
+            tint = if (isSelected) scheme.onPrimary else scheme.onSecondaryContainer,
+            modifier = Modifier.size(24.dp),
+        )
+    }
+    Column(Modifier.weight(1f)) {
+        Text(stringResource(name), fontWeight = FontWeight.SemiBold)
+        if (description != null) {
+            Text(stringResource(description), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
         }
     }
+    TickMark(if (isSelected) HabitDay.Done else HabitDay.Missed, Modifier.size(26.dp))
+}
+
+@DrawableRes
+private fun ActivityLevel.icon(): Int = when (this) {
+    ActivityLevel.Sitting -> R.drawable.ic_sitting
+    ActivityLevel.Light -> R.drawable.ic_habit_walk
+    ActivityLevel.Active -> R.drawable.ic_habit_run
+    ActivityLevel.VeryActive -> R.drawable.ic_gym
+}
+
+@DrawableRes
+private fun Goal.icon(): Int = when (this) {
+    Goal.Lose -> R.drawable.ic_arrow_down
+    Goal.Maintain -> R.drawable.ic_remove
+    Goal.Gain -> R.drawable.ic_arrow_up
 }
 
 internal fun ActivityLevel.texts(): Pair<Int, Int> = when (this) {

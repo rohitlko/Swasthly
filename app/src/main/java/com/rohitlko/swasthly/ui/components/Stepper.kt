@@ -35,9 +35,18 @@ import kotlinx.coroutines.delay
 
 /** A number with big buttons, for use in the middle of a workout. */
 @Composable
-internal fun Stepper(label: String, value: String, step: Double, lowest: Double, onChange: (String) -> Unit) {
+internal fun Stepper(
+    label: String,
+    value: String,
+    step: Double,
+    lowest: Double,
+    /** Where the first tap goes while nothing is entered, so nobody counts up from zero. */
+    start: Double? = null,
+    onChange: (String) -> Unit,
+) {
     fun change(by: Double) {
-        val next = ((parseNumber(value) ?: 0.0) + by).coerceIn(lowest, 9_999.0)
+        val next = if (start != null && value.isBlank()) start
+        else ((parseNumber(value) ?: 0.0) + by).coerceIn(lowest, 9_999.0)
         onChange(if (next == 0.0) "" else formatNumber(next))
     }
     Row(

@@ -1,20 +1,21 @@
 package com.rohitlko.swasthly.ui.auth
 
+import android.content.res.Configuration
 import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -35,8 +36,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.heading
@@ -49,6 +54,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.rohitlko.swasthly.R
+import com.rohitlko.swasthly.ui.theme.isDarkTheme
 
 /** Shared layout for the login and sign-up screens: app name, title, then the form. */
 @Composable
@@ -71,7 +77,7 @@ fun AuthFormLayout(@StringRes title: Int, content: @Composable ColumnScope.() ->
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 // The picture has free space around it, so it may look bigger than it is.
-                Image(painterResource(R.drawable.ic_logo), contentDescription = null, Modifier.size(120.dp))
+                Image(logo(), contentDescription = null, Modifier.size(120.dp))
                 Text(
                     text = stringResource(R.string.app_name),
                     style = MaterialTheme.typography.displaySmall,
@@ -219,5 +225,20 @@ fun GoogleButton(isLoading: Boolean, enabled: Boolean, onClick: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
+    }
+}
+
+/** Its colours come from the phone's resources, which don't know about the appearance chosen in the app. */
+@Composable
+private fun logo(): ImageVector {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val isDark = isDarkTheme()
+    return remember(context, configuration, isDark) {
+        val night = if (isDark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+        val themed = Configuration(configuration).apply {
+            uiMode = uiMode and Configuration.UI_MODE_NIGHT_MASK.inv() or night
+        }
+        ImageVector.vectorResource(null, context.createConfigurationContext(themed).resources, R.drawable.ic_logo)
     }
 }

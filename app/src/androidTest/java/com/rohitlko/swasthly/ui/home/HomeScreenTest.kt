@@ -11,6 +11,9 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -24,6 +27,7 @@ import com.rohitlko.swasthly.data.profile.Goal
 import com.rohitlko.swasthly.data.profile.Profile
 import com.rohitlko.swasthly.data.profile.Sex
 import com.rohitlko.swasthly.data.profile.Units
+import com.rohitlko.swasthly.data.settings.Appearance
 import com.rohitlko.swasthly.domain.BodyPart
 import com.rohitlko.swasthly.domain.CaloriesLeft
 import com.rohitlko.swasthly.domain.DayExercise
@@ -32,6 +36,7 @@ import com.rohitlko.swasthly.domain.HabitStreaks
 import com.rohitlko.swasthly.domain.Nutrients
 import com.rohitlko.swasthly.domain.PlannedExercise
 import com.rohitlko.swasthly.domain.ShownDay
+import com.rohitlko.swasthly.domain.WeightEnds
 import com.rohitlko.swasthly.domain.WeightEntry
 import com.rohitlko.swasthly.domain.calculateCaloriePlan
 import com.rohitlko.swasthly.ui.food.DiaryState
@@ -39,7 +44,9 @@ import com.rohitlko.swasthly.ui.food.TodaysMeals
 import com.rohitlko.swasthly.ui.gym.GymState
 import com.rohitlko.swasthly.ui.habits.HabitItem
 import com.rohitlko.swasthly.ui.habits.HabitsState
-import com.rohitlko.swasthly.ui.profile.ProfileScreen
+import com.rohitlko.swasthly.ui.profile.ProfileContent
+import com.rohitlko.swasthly.ui.profile.ProfileLinks
+import com.rohitlko.swasthly.ui.profile.ProfileState
 import com.rohitlko.swasthly.ui.profile.texts
 import com.rohitlko.swasthly.ui.theme.SwasthlyTheme
 import com.rohitlko.swasthly.ui.water.WaterState
@@ -223,21 +230,42 @@ class HomeScreenTest {
 
     @Test
     fun theProfilePageHasTheAccount() {
+        val today = LocalDate.of(2026, 12, 27)
+        var appearance by mutableStateOf(Appearance.System)
+        var units = profile.units
+        val links = ProfileLinks(
+            { opened = it.name }, { opened = "water" }, { opened = "reminders" }, { opened = "privacy" },
+            { opened = "photos" }, { opened = "delete" }, { opened = "log out" }, { opened = "back" },
+        )
+        val weights = WeightEnds(WeightEntry(today.minusDays(20), 72.0), WeightEntry(today, 70.0))
         compose.setContent {
             SwasthlyTheme {
-                ProfileScreen(
-                    "asha@example.com", profile, { opened = "edit" }, { opened = "reminders" }, { opened = "privacy" },
-                    { opened = "photos" }, { opened = "delete" }, { opened = "log out" }, { opened = "back" },
-                )
+                ProfileContent(ProfileState(today, weights, appearance), "asha@example.com", profile, links, { appearance = it }, { units = it })
             }
         }
-        listOf("Asha", "asha@example.com", "70 kg", "62 kg").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        listOf("Asha", "asha@example.com", "8 kg to go", "72 kg", "62 kg").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
         for ((text, page) in listOf(
-            "Edit profile" to "edit", "Reminders" to "reminders", "Privacy and data" to "privacy", "Photo credits" to "photos", "Log out" to "log out",
-            "Delete account" to "delete",
+            "Height" to "Body", "Age" to "AboutYou", "Activity" to "Goal", "Name, birthday and sex" to "AboutYou",
+            "Height and weight" to "Body", "Goal and activity" to "Goal", "Water goal" to "water", "Reminders" to "reminders",
+            "Privacy and data" to "privacy", "Photo credits" to "photos", "Delete account" to "delete",
         )) {
             compose.onNodeWithText(text).performScrollTo().performClick()
             assertEquals(page, opened)
         }
+        compose.onNodeWithText("Appearance").performScrollTo().performClick()
+        compose.onNodeWithText("Dark").performClick()
+        assertEquals(Appearance.Dark, appearance)
+        compose.onNodeWithText("Units").performScrollTo().performClick()
+        compose.onNodeWithText("ft and lb").performClick()
+        assertEquals(Units.Imperial, units)
+        compose.onNodeWithText("Calorie target").performScrollTo().performClick()
+        compose.onNodeWithText("OK").performClick()
+        // One wrong tap doesn't log out.
+        compose.onNodeWithText("Log out").performScrollTo().performClick()
+        compose.onNodeWithText("Cancel").performClick()
+        assertEquals("delete", opened)
+        compose.onNodeWithText("Log out").performClick()
+        compose.onNode(hasText("Log out") and hasAnyAncestor(isDialog())).performClick()
+        assertEquals("log out", opened)
     }
 }

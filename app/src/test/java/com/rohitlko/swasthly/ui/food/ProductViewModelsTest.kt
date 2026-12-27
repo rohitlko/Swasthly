@@ -72,7 +72,7 @@ class ProductViewModelsTest {
         assertEquals(mapOf(Nutrient.Salt to "1.1"), viewModel.state.form.more)
         viewModel.onChange(viewModel.state.form.copy(more = mapOf(Nutrient.Salt to "", Nutrient.Fibre to "120")))
         viewModel.save()
-        assertEquals(R.string.product_error_numbers, viewModel.state.numbersError)
+        assertEquals(R.string.product_error_more, viewModel.state.moreError)
         viewModel.onChange(viewModel.state.form.copy(more = mapOf(Nutrient.Salt to "", Nutrient.Fibre to "2.5")))
         viewModel.save()
         advanceUntilIdle()
@@ -188,6 +188,11 @@ class ProductViewModelsTest {
             viewModel.save()
             assertEquals("$it", R.string.product_error_numbers, viewModel.state.numbersError)
         }
+        // An optional number has its own message, so the user looks in the right place.
+        viewModel.onChange(good.copy(more = mapOf(Nutrient.Sugar to "150", Nutrient.Salt to "")))
+        viewModel.save()
+        assertEquals(R.string.product_error_more, viewModel.state.moreError)
+        assertNull(viewModel.state.numbersError)
         viewModel.onChange(good.copy(servingGrams = "0"))
         viewModel.save()
         assertEquals(R.string.dish_error_serving_weight, viewModel.state.weightError)

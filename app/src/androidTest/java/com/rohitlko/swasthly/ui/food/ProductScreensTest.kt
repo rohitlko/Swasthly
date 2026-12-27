@@ -77,13 +77,25 @@ class ProductScreensTest {
 
     @Test
     fun packetNumbersCanBeTyped() {
-        var state by mutableStateOf(ProductEditorState(isLoading = false))
+        var state by mutableStateOf(ProductEditorState("8901058851298", isLoading = false))
         compose.setContent {
-            SwasthlyTheme { ProductEditorContent(state, { state = state.copy(form = it) }, {}, {}, {}) }
+            SwasthlyTheme {
+                ProductEditorContent(
+                    state, { state = state.copy(form = it, moreError = null) }, { state = state.copy(moreError = R.string.product_error_more) }, {}, {},
+                )
+            }
         }
         compose.onNodeWithText("Name").performTextInput("Khakhra")
         compose.onNodeWithText("Calories (kcal)").performScrollTo().performTextInput("430")
-        compose.onNodeWithText("Weight of the whole pack (g), optional").performScrollTo().performTextInput("200")
+        compose.onNodeWithText("430 calories").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Barcode 8901058851298").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Weights, optional").performScrollTo().performClick()
+        compose.onNodeWithText("Whole pack (g)").performScrollTo().performTextInput("200")
         assertEquals(ProductForm(name = "Khakhra", calories = "430", packGrams = "200"), state.form)
+        // A mistake in a folded part opens it.
+        compose.onNodeWithText("Sugar (g)").assertDoesNotExist()
+        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithText("Sugar (g)").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Enter up to 100 g for each, or leave it empty").performScrollTo().assertIsDisplayed()
     }
 }

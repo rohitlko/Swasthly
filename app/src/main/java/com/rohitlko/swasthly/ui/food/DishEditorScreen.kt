@@ -1,21 +1,15 @@
 package com.rohitlko.swasthly.ui.food
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,23 +17,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.food.FoodAmount
 import com.rohitlko.swasthly.data.food.MAX_INGREDIENTS
 import com.rohitlko.swasthly.ui.auth.FormError
-import com.rohitlko.swasthly.ui.components.AppCard
 import com.rohitlko.swasthly.ui.components.CardTitle
 import com.rohitlko.swasthly.ui.components.Entering
 import com.rohitlko.swasthly.ui.components.SlidingSwitch
@@ -198,38 +186,16 @@ private fun Servings(form: DishForm, errors: DishErrors, tries: Int, onChange: (
 /** Folded, because most people don't weigh the pot. */
 @Composable
 private fun CookedWeight(form: DishForm, errors: DishErrors, tries: Int, onChange: (DishForm) -> Unit) {
-    var isOpen by rememberSaveable { mutableStateOf(form.cookedGrams.isNotBlank()) }
-    LaunchedEffect(errors.weight) { if (errors.weight != null) isOpen = true }
-    val isFirst = errors.weight != null && errors.name == null && errors.ingredients == null && errors.servings == null
-    val state = stringResource(if (isOpen) R.string.food_unfolded else R.string.food_folded)
-    AppCard(Modifier.pointsOut(errors.weight != null, isFirst, tries)) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clickable(role = Role.Button) { isOpen = !isOpen }
-                .semantics { stateDescription = state }
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(painterResource(R.drawable.ic_scale), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            CardTitle(R.string.dish_cooked_title, Modifier.weight(1f))
-            if (!isOpen && form.cookedGrams.isNotBlank()) Muted(stringResource(R.string.food_grams_amount, form.cookedGrams))
-            val turn by animateFloatAsState(if (isOpen) 180f else 0f, label = "turn")
-            Icon(painterResource(R.drawable.ic_arrow_down), contentDescription = null, Modifier.rotate(turn))
-        }
-        AnimatedVisibility(isOpen) {
-            Column(
-                Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Muted(stringResource(R.string.dish_cooked_weight_help))
-                NumberField(
-                    form.cookedGrams, { onChange(form.copy(cookedGrams = it)) }, R.string.dish_cooked_weight, isError = errors.weight != null,
-                )
-                FormError(errors.weight)
-            }
-        }
+    val hasMistake = errors.weight != null
+    val isFirst = hasMistake && errors.name == null && errors.ingredients == null && errors.servings == null
+    FoldingCard(
+        R.drawable.ic_scale, R.string.dish_cooked_title, startsOpen = form.cookedGrams.isNotBlank(), hasMistake,
+        Modifier.pointsOut(hasMistake, isFirst, tries),
+        summary = form.cookedGrams.takeIf { it.isNotBlank() }?.let { stringResource(R.string.food_grams_amount, it) },
+    ) {
+        Muted(stringResource(R.string.dish_cooked_weight_help))
+        NumberField(form.cookedGrams, { onChange(form.copy(cookedGrams = it)) }, R.string.dish_cooked_weight, isError = hasMistake)
+        FormError(errors.weight)
     }
 }
 

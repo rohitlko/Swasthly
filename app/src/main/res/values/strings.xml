@@ -244,7 +244,8 @@
         <item quantity="one">%1$d of %2$d foods has no value for this.</item>
         <item quantity="other">%1$d of %2$d foods have no value for this.</item>
     </plurals>
-    <string name="product_optional">%1$s (g), optional</string>
+    <string name="product_grams">%1$s (g)</string>
+    <string name="product_serving_weight">One serving (g)</string>
     <string name="nutrient_fibre">Fibre</string>
     <string name="nutrient_potassium">Potassium</string>
     <string name="nutrient_calcium">Calcium</string>
@@ -312,14 +313,18 @@
     <string name="product_type_numbers">Type the numbers</string>
     <string name="product_source">Data from Open Food Facts (openfoodfacts.org)</string>
     <string name="product_correct">Numbers wrong? Correct them</string>
-    <string name="product_title">Numbers from the packet</string>
+    <string name="product_title">Packet numbers</string>
     <string name="product_per_100">In 100 g or 100 ml</string>
     <string name="product_help">Use the \"per 100 g\" column, not \"per serving\". Calories are the kcal number, not kJ.</string>
+    <string name="product_main">The four main numbers</string>
+    <string name="product_more">More from the packet, optional</string>
+    <string name="product_weights">Weights, optional</string>
+    <string name="product_error_more">Enter up to 100 g for each, or leave it empty</string>
     <string name="product_calories">Calories (kcal)</string>
     <string name="product_protein">Protein (g)</string>
     <string name="product_carbs">Carbs (g)</string>
     <string name="product_fat">Fat (g)</string>
-    <string name="product_pack_weight">Weight of the whole pack (g), optional</string>
+    <string name="product_pack_weight">Whole pack (g)</string>
     <string name="product_error_numbers">Enter all four numbers. Calories can be up to 950, and the rest up to 100 g together.</string>
 
     <string name="day_previous">Previous day</string>

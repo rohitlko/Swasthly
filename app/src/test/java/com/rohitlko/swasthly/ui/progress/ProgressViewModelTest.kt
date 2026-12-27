@@ -130,6 +130,31 @@ class ProgressViewModelTest {
     }
 
     @Test
+    fun `the weight page has the newest weights, the chart and any month`() = runTest {
+        weights.entries.value = listOf(0L, 5, 60, 80, 200).map { WeightEntry(today.minusDays(it), 70 + it / 10.0) }
+        val calendar = calendar()
+        with(calendar.state.value) {
+            assertEquals(70.0, newest.latest!!.weightKg, 0.0)
+            assertEquals(today.minusDays(200), first!!.day)
+            assertEquals(2, history.entries!!.size)
+            assertEquals(2, weights!!.size)
+        }
+        calendar.setRange(ProgressRange.ThreeMonths)
+        runCurrent()
+        assertEquals(ProgressRange.ThreeMonths, calendar.state.value.history.range)
+        assertEquals(4, calendar.state.value.history.entries!!.size)
+        // October, further back than the shorter chart goes.
+        calendar.setRange(ProgressRange.Month)
+        calendar.moveMonth(-2)
+        runCurrent()
+        assertEquals(setOf(today.minusDays(60), today.minusDays(80)), calendar.state.value.weights!!.keys)
+        weights.entries.value = null
+        runCurrent()
+        assertEquals(null, calendar.state.value.weights)
+        assertEquals(false, calendar.state.value.isLoading)
+    }
+
+    @Test
     fun `a first weight for an old day leaves the profile alone`() = runTest {
         calendar().save(today.minusDays(20), 80.0, profile)
         runCurrent()

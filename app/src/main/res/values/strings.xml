@@ -768,7 +768,6 @@
     <string name="home_edit_profile">Edit profile</string>
     <string name="logout_button">Log out</string>
 
-    <string name="weight_title">Your weight</string>
     <string name="weight_empty">Weigh yourself at the same time each day, for example in the morning.</string>
     <string name="weight_last">Last weighed on %1$s</string>
     <string name="weight_less">%1$s less than on %2$s</string>
@@ -826,10 +825,21 @@
     <string name="weight_calendar_title">Weight</string>
     <string name="weight_calendar_empty">No weights this month.</string>
     <string name="weight_calendar_hint">Tap a day to add or change its weight.</string>
-    <plurals name="weight_calendar_average">
-        <item quantity="one">Average %1$s from %2$d weigh-in</item>
-        <item quantity="other">Average %1$s from %2$d weigh-ins</item>
+    <plurals name="weight_month_count">
+        <item quantity="one">%1$d weigh-in this month</item>
+        <item quantity="other">%1$d weigh-ins this month</item>
     </plurals>
+    <string name="weight_month_average">Average</string>
+    <string name="weight_month_change">First to last</string>
+    <string name="weight_month_lowest">Lowest</string>
+    <string name="weight_month_highest">Highest</string>
+    <string name="weight_trend">Your trend</string>
+    <string name="weight_first">Your first weigh-in</string>
+    <string name="weight_new_goal">Choose a new goal</string>
+    <string name="weight_number">Weight in %1$s</string>
+    <string name="weight_ruler">Ruler</string>
+    <string name="weight_day_less">%1$s: %2$s, less than before</string>
+    <string name="weight_day_more">%1$s: %2$s, more than before</string>
     <string name="weight_dialog_day">Weight on %1$s</string>
     <string name="weight_day">%1$s: %2$s</string>
     <string name="weight_day_empty">%1$s: no weight</string>

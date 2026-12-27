@@ -1,221 +1,170 @@
 package com.rohitlko.swasthly.ui.weight
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.profile.Profile
 import com.rohitlko.swasthly.data.profile.Units
-import com.rohitlko.swasthly.domain.WEIGHT_RANGE_KG
+import com.rohitlko.swasthly.domain.WeightEnds
 import com.rohitlko.swasthly.domain.WeightEntry
 import com.rohitlko.swasthly.domain.hasReachedTarget
-import com.rohitlko.swasthly.ui.auth.FormError
-import com.rohitlko.swasthly.ui.components.AppCard
-import com.rohitlko.swasthly.ui.components.CardTitle
-import com.rohitlko.swasthly.ui.components.Stepper
+import com.rohitlko.swasthly.domain.wayToGoal
+import com.rohitlko.swasthly.ui.components.CardShape
+import com.rohitlko.swasthly.ui.components.countingTo
+import com.rohitlko.swasthly.ui.components.heroBrush
+import com.rohitlko.swasthly.ui.components.pulseWhenGrowing
 import com.rohitlko.swasthly.ui.profile.formatNumber
 import com.rohitlko.swasthly.ui.profile.parseNumber
 import com.rohitlko.swasthly.ui.profile.showWeight
-import com.rohitlko.swasthly.ui.profile.weightInKg
-import com.rohitlko.swasthly.ui.profile.weightRangeError
+import com.rohitlko.swasthly.ui.progress.format
+import com.rohitlko.swasthly.ui.theme.LightHero
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlin.math.absoluteValue
-
-/** The newest weigh-in, at the top of the weight page. */
-@Composable
-fun WeightSection(
-    profile: Profile,
-    onOpenReminders: () -> Unit,
-    onEditProfile: () -> Unit,
-    viewModel: WeightViewModel = hiltViewModel(),
-) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    LifecycleResumeEffect(viewModel) {
-        viewModel.refreshDay()
-        onPauseOrDispose { }
-    }
-    var showsDialog by rememberSaveable { mutableStateOf(false) }
-    WeightCard(
-        state = state,
-        profile = profile,
-        showsDialog = showsDialog,
-        onShowDialog = { showsDialog = it },
-        onSave = { viewModel.save(it, profile) },
-        onRemove = viewModel::removeToday,
-        onOpenReminders = onOpenReminders,
-        onEditProfile = onEditProfile,
-    )
-}
+import kotlin.math.roundToInt
 
 /** Asks for today's weight on top of any page: from the reminder and the + button. */
 @Composable
 fun WeighIn(profile: Profile, onClose: () -> Unit, viewModel: WeightViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.refreshDay() }
-    // Waits for the earlier weights, so the dialog starts from the right number.
+    // Waits for the earlier weights, so the ruler starts from the right number.
     if (state.isLoading) return
     if (state.entries == null) {
         LaunchedEffect(Unit) { onClose() }
         return
     }
-    TodayWeightDialog(state, profile, { viewModel.save(it, profile) }, viewModel::removeToday, onClose)
+    WeightSheet(
+        title = stringResource(R.string.weight_dialog_title),
+        startKg = state.latest?.weightKg ?: profile.weightKg,
+        units = profile.units,
+        onSave = { viewModel.save(it, profile) },
+        onRemove = viewModel::removeToday.takeIf { state.isDoneToday },
+        onClose = onClose,
+    )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** The newest weigh-in and the way to the target, at the top of the weight page. */
 @Composable
-fun WeightCard(
-    state: WeightState,
-    profile: Profile,
-    showsDialog: Boolean,
-    onShowDialog: (Boolean) -> Unit,
-    onSave: (weightKg: Double) -> Unit,
-    onRemove: () -> Unit,
-    onOpenReminders: () -> Unit,
-    onEditProfile: () -> Unit,
-) {
+fun WeightCard(state: WeightState, first: WeightEntry?, profile: Profile, onAdd: () -> Unit, onEditProfile: () -> Unit) {
     val units = profile.units
-    AppCard {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            CardTitle(R.string.weight_title)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(heroBrush())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        CompositionLocalProvider(LocalContentColor provides Color.White) {
             if (state.entries == null) {
-                if (state.isLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
-                else FormError(R.string.weight_error_load)
-                return@Column
+                if (state.isLoading) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(160.dp),
+                        Alignment.Center,
+                    ) { CircularProgressIndicator(color = Color.White) }
+                } else {
+                    Text(stringResource(R.string.weight_error_load))
+                }
+                return@CompositionLocalProvider
             }
             val latest = state.latest
             if (latest == null) {
-                Text(stringResource(R.string.weight_empty), textAlign = TextAlign.Center)
+                Text(stringResource(R.string.weight_first), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.weight_empty))
             } else {
-                Text(
-                    text = weightText(showWeight(latest.weightKg, units), units),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                if (!state.isDoneToday) Text(stringResource(R.string.weight_last, dayText(latest.day)))
-                state.entries.getOrNull(1)?.let { Text(changeText(latest, it, units)) }
+                Newest(state, latest, units)
+                // From the weight above, so the numbers on this card always add up.
+                val now = profile.copy(weightKg = latest.weightKg)
+                val way = first?.let { wayToGoal(now, WeightEnds(it, latest), state.today) }
+                if (way != null) {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(CardShape)
+                            .background(Color.White.copy(alpha = 0.12f))
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) { WayToTarget(way, units, showsNow = false) }
+                }
                 if (profile.hasReachedTarget(latest.weightKg)) {
-                    Text(stringResource(R.string.weight_target_reached), textAlign = TextAlign.Center)
-                    TextButton(onEditProfile) { Text(stringResource(R.string.home_edit_profile)) }
+                    Text(stringResource(R.string.weight_target_reached))
+                    OutlinedButton(
+                        onEditProfile,
+                        Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.6f)),
+                    ) { Text(stringResource(R.string.weight_new_goal)) }
                 }
             }
-            FormError(state.error)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                FilledTonalButton({ onShowDialog(true) }) {
-                    Text(stringResource(if (state.isDoneToday) R.string.weight_change else R.string.weight_add))
-                }
-                TextButton(onOpenReminders) { Text(stringResource(R.string.weight_reminder)) }
-            }
+            Button(
+                onAdd,
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp),
+                colors = ButtonDefaults.buttonColors(Color.White, LightHero.bottom),
+            ) { Text(stringResource(if (state.isDoneToday) R.string.weight_change else R.string.weight_add)) }
         }
     }
-    if (showsDialog) TodayWeightDialog(state, profile, onSave, onRemove) { onShowDialog(false) }
 }
 
 @Composable
-private fun TodayWeightDialog(
-    state: WeightState,
-    profile: Profile,
-    onSave: (Double) -> Unit,
-    onRemove: () -> Unit,
-    onClose: () -> Unit,
-) = WeightDialog(
-    title = stringResource(R.string.weight_dialog_title),
-    startKg = state.latest?.weightKg ?: profile.weightKg,
-    units = profile.units,
-    onSave = onSave,
-    onRemove = onRemove.takeIf { state.isDoneToday },
-    onClose = onClose,
-)
-
-@Composable
-internal fun WeightDialog(
-    title: String,
-    startKg: Double,
-    units: Units,
-    onSave: (Double) -> Unit,
-    onRemove: (() -> Unit)?,
-    onClose: () -> Unit,
-) {
-    var text by rememberSaveable { mutableStateOf(showWeight(startKg, units)) }
-    var showsError by rememberSaveable { mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text(title) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Stepper(stringResource(unitName(units)), text, step = 0.1, lowest = 0.0) {
-                    text = it
-                    showsError = false
-                }
-                if (showsError) FormError(weightRangeError(units))
-                Text(stringResource(R.string.weight_note), style = MaterialTheme.typography.bodySmall)
-                if (onRemove != null) {
-                    TextButton(
-                        onClick = {
-                            onRemove()
-                            onClose()
-                        },
-                    ) { Text(stringResource(R.string.weight_remove)) }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val kg = weightInKg(text, units)
-                    if (kg != null && kg in WEIGHT_RANGE_KG) {
-                        onSave(kg)
-                        onClose()
-                    } else {
-                        showsError = true
-                    }
-                },
-            ) { Text(stringResource(R.string.profile_save)) }
-        },
-        dismissButton = { TextButton(onClose) { Text(stringResource(R.string.cancel)) } },
+private fun Newest(state: WeightState, latest: WeightEntry, units: Units) = Column {
+    Text(
+        if (state.isDoneToday) stringResource(R.string.day_today) else stringResource(R.string.weight_last, dayText(latest.day)),
+        style = MaterialTheme.typography.titleSmall,
     )
+    // Tenths, so it can count to a weight such as 69.4.
+    val tenths = (shownWeight(latest.weightKg, units) * 10).roundToInt()
+    val shown = weightText(formatNumber(countingTo(tenths) / 10.0), units)
+    Text(
+        shown,
+        Modifier.pulseWhenGrowing(if (state.isDoneToday) 1 else 0, 1.08f, TransformOrigin(0f, 0.5f)),
+        style = MaterialTheme.typography.displayMedium,
+        fontWeight = FontWeight.Bold,
+    )
+    state.entries?.getOrNull(1)?.let { Text(changeText(latest, it, units), style = MaterialTheme.typography.bodyMedium) }
 }
+
+/** The number on the screen, rounded in the same way. */
+internal fun shownWeight(kg: Double, units: Units): Double = parseNumber(showWeight(kg, units)) ?: 0.0
 
 /** Compares the numbers as shown, so the difference always adds up on screen. */
 @Composable
 private fun changeText(latest: WeightEntry, earlier: WeightEntry, units: Units): String {
-    fun shown(entry: WeightEntry) = parseNumber(showWeight(entry.weightKg, units)) ?: 0.0
-    val amount = formatNumber((shown(latest) - shown(earlier)).absoluteValue)
+    val amount = formatNumber((shownWeight(latest.weightKg, units) - shownWeight(earlier.weightKg, units)).absoluteValue)
     val day = dayText(earlier.day)
     return when {
         amount == "0" -> stringResource(R.string.weight_same, day)

@@ -25,3 +25,12 @@ fun Profile.hasReachedTarget(weightKg: Double): Boolean {
  */
 fun Profile.follows(entry: WeightEntry, others: List<WeightEntry>): Boolean =
     others.none { it.day > entry.day } && !hasReachedTarget(entry.weightKg)
+
+/** A few numbers about some weigh-ins, for example those of a month. */
+data class WeightSummary(val count: Int, val average: Double, val lowest: Double, val highest: Double, val first: Double, val last: Double)
+
+/** Null without any weigh-in. */
+fun Map<LocalDate, Double>.weightSummary(): WeightSummary? {
+    if (isEmpty()) return null
+    return WeightSummary(size, values.average(), values.min(), values.max(), getValue(keys.min()), getValue(keys.max()))
+}

@@ -2,10 +2,6 @@ package com.rohitlko.swasthly.ui.profile
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -41,7 +37,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,10 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -70,7 +62,6 @@ import com.rohitlko.swasthly.data.profile.Goal
 import com.rohitlko.swasthly.data.profile.Profile
 import com.rohitlko.swasthly.data.profile.Units
 import com.rohitlko.swasthly.data.settings.Appearance
-import com.rohitlko.swasthly.domain.WayToGoal
 import com.rohitlko.swasthly.domain.calculateCaloriePlan
 import com.rohitlko.swasthly.domain.wayToGoal
 import com.rohitlko.swasthly.ui.auth.FormError
@@ -82,16 +73,13 @@ import com.rohitlko.swasthly.ui.components.Entering
 import com.rohitlko.swasthly.ui.components.heroBrush
 import com.rohitlko.swasthly.ui.components.shrinkWhenPressed
 import com.rohitlko.swasthly.ui.food.ConfirmDialog
-import com.rohitlko.swasthly.ui.gym.locale
 import com.rohitlko.swasthly.ui.home.TargetDialog
-import com.rohitlko.swasthly.ui.progress.format
 import com.rohitlko.swasthly.ui.theme.DarkTiles
-import com.rohitlko.swasthly.ui.theme.HeroMint
 import com.rohitlko.swasthly.ui.theme.LightTiles
 import com.rohitlko.swasthly.ui.theme.TileColors
 import com.rohitlko.swasthly.ui.theme.isDarkTheme
+import com.rohitlko.swasthly.ui.weight.WayToTarget
 import com.rohitlko.swasthly.ui.weight.weightText
-import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 
 /** The pages that open from the profile. */
@@ -268,7 +256,7 @@ private fun HeroCard(state: ProfileState, email: String, profile: Profile) = Col
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             val way = state.weights?.let { wayToGoal(profile, it, state.today) }
-            if (way == null) PlainGoal(profile) else Way(way, profile)
+            if (way == null) PlainGoal(profile) else WayToTarget(way, profile.units)
         }
     }
 }
@@ -284,71 +272,6 @@ private fun PlainGoal(profile: Profile) {
         else stringResource(R.string.profile_weight_now_target, now, target),
         style = MaterialTheme.typography.bodyMedium,
     )
-}
-
-@Composable
-private fun Way(way: WayToGoal, profile: Profile) {
-    val units = profile.units
-    @Composable
-    fun text(kg: Double) = weightText(showWeight(kg, units), units)
-    val isReached = way.leftKg == 0.0
-    FlowRow(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            if (isReached) stringResource(R.string.home_target_reached) else stringResource(R.string.profile_to_go, text(way.leftKg)),
-            Modifier.padding(end = 12.dp),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-        )
-        Text(stringResource(R.string.profile_weight_now, text(way.nowKg)), style = MaterialTheme.typography.labelLarge)
-    }
-    WayBar(way.progress)
-    Row {
-        End(R.string.profile_start, text(way.startKg), Alignment.Start)
-        End(R.string.profile_fact_target, text(way.targetKg), Alignment.End)
-    }
-    way.reachedOn?.let { date ->
-        val month = date.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale()))
-        Text(stringResource(R.string.profile_reached_around, month), style = MaterialTheme.typography.bodySmall)
-    }
-}
-
-@Composable
-private fun RowScope.End(@StringRes name: Int, value: String, side: Alignment.Horizontal) = Column(
-    Modifier
-        .weight(1f)
-        // Read out as one item.
-        .semantics(mergeDescendants = true) {},
-    horizontalAlignment = side,
-) {
-    Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-    Text(stringResource(name), style = MaterialTheme.typography.labelMedium)
-}
-
-/** Only a picture: the numbers are written around it. */
-@Composable
-private fun WayBar(progress: Float) {
-    val length = remember { Animatable(0f) }
-    LaunchedEffect(progress) { length.animateTo(progress, tween(1_100, easing = FastOutSlowInEasing)) }
-    Canvas(
-        Modifier
-            .fillMaxWidth()
-            .height(16.dp),
-    ) {
-        val line = 10.dp.toPx()
-        val radius = size.height / 2
-        val end = Offset(radius + (size.width - 2 * radius) * length.value, center.y)
-        drawLine(Color.White.copy(alpha = 0.22f), Offset(radius, center.y), Offset(size.width - radius, center.y), line, StrokeCap.Round)
-        drawLine(
-            Brush.horizontalGradient(listOf(HeroMint, Color.White), 0f, end.x.coerceAtLeast(1f)),
-            Offset(radius, center.y), end, line, StrokeCap.Round,
-        )
-        // Where the user is now.
-        drawCircle(Color.White, radius, end)
-    }
 }
 
 @Composable

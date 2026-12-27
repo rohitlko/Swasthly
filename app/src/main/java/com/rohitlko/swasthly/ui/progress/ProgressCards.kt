@@ -101,67 +101,80 @@ private const val NEAR_TARGET_KG = 4.0
 
 @Composable
 internal fun WeightProgress(all: List<WeightEntry>, period: ProgressPeriod, profile: Profile, onOpenCalendar: () -> Unit) {
-    val units = profile.units
     val dates = period.dates
+    val latest = all.filter { it.day in dates }.maxByOrNull { it.day }
+    if (latest != null) {
+        val units = profile.units
+        // Tenths, so it can count up to a weight such as 69.4.
+        val tenths = ((if (units == Units.Metric) latest.weightKg else kgToPounds(latest.weightKg)) * 10).roundToInt()
+        val shown = formatNumber(countingTo(tenths, startsAtZero = true) / 10.0)
+        BigNumber("$shown ${stringResource(units.weightUnit())}", datesText(Dates(latest.day, latest.day)), null)
+    }
+    WeightTrend(all, dates, slotLabels(dates.days.map { Dates(it, it) }, period.range), profile)
+    FilledTonalButton(onOpenCalendar) { Text(stringResource(R.string.weight_calendar)) }
+}
+
+/**
+ * Every weigh-in as a dot, with the trend as a line and the target if it isn't too far away.
+ * @param all also a few days before and after [dates], for the trend
+ */
+@Composable
+internal fun WeightTrend(all: List<WeightEntry>, dates: Dates, labels: List<String?>, profile: Profile) {
+    val units = profile.units
     val entries = all.filter { it.day in dates }.sortedBy { it.day }
     val trend = all.trend().filter { it.day in dates }
     if (entries.isEmpty()) {
         EmptyNote(R.drawable.ic_chart, stringResource(R.string.progress_empty))
-    } else {
-        fun shown(kg: Double) = if (units == Units.Metric) kg else kgToPounds(kg)
-        fun slot(entry: WeightEntry) = ChronoUnit.DAYS.between(dates.from, entry.day).toInt()
-        val unit = stringResource(units.weightUnit())
-        val change = trend.trendChangeKg()
-        val amount = change?.let { "${formatNumber(shown(it.absoluteValue))} $unit" }
-        val summary = when {
-            change == null -> stringResource(R.string.progress_weight_short)
-            formatNumber(shown(change.absoluteValue)) == "0" -> stringResource(R.string.progress_weight_same)
-            change < 0 -> stringResource(R.string.progress_weight_less, amount.orEmpty())
-            else -> stringResource(R.string.progress_weight_more, amount.orEmpty())
-        }
-        val target = profile.targetWeightKg
-        val isNear = target != null &&
-            entries.minOf { (it.weightKg - target).absoluteValue } <= NEAR_TARGET_KG
-        var selected by remember(period) { mutableStateOf<Int?>(null) }
-        val chosen = entries.find { slot(it) == selected }
-        val latest = entries.last()
-        // Tenths, so it can count up to a weight such as 69.4.
-        val tenths = (shown(latest.weightKg) * 10).roundToInt()
-        BigNumber("${formatNumber(countingTo(tenths, startsAtZero = true) / 10.0)} $unit", datesText(Dates(latest.day, latest.day)), null)
-        if (change == null) Muted(summary) else Summary(summary)
-        WeightChart(
-            dots = entries.map { slot(it) to shown(it.weightKg) },
-            trend = trend.map { slot(it) to shown(it.weightKg) },
-            labels = slotLabels(dates.days.map { Dates(it, it) }, period.range),
-            target = target?.takeIf { isNear }?.let(::shown),
-            selected = chosen?.let(::slot),
-            selectedText = chosen?.let {
-                bubble("${showWeight(it.weightKg, units)} $unit", datesText(Dates(it.day, it.day)))
-            },
-            // A dot is small, so the nearest one counts.
-            onSelect = { tapped ->
-                selected = tapped?.let { entries.map(::slot).minBy { slot -> (slot - it).absoluteValue } }
-            },
-            tickText = ::formatNumber,
-            description = summary,
-            height = 250.dp,
-        )
-        Muted(stringResource(R.string.progress_tap_dot))
-        val outline = MaterialTheme.colorScheme.outline
-        val primary = MaterialTheme.colorScheme.primary
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Legend(R.string.progress_legend_weight) { drawCircle(outline, 4.dp.toPx()) }
-            Legend(R.string.progress_legend_trend) {
-                drawLine(primary, Offset(0f, center.y), Offset(size.width, center.y), 2.5.dp.toPx(), StrokeCap.Round)
-            }
-        }
-        if (target != null) {
-            val text = "${showWeight(target, units)} $unit"
-            if (isNear) GoalLegend(stringResource(R.string.progress_goal_weight, text))
-            else Muted(stringResource(R.string.progress_goal_weight_far, text))
+        return
+    }
+    fun shown(kg: Double) = if (units == Units.Metric) kg else kgToPounds(kg)
+    fun slot(entry: WeightEntry) = ChronoUnit.DAYS.between(dates.from, entry.day).toInt()
+    val unit = stringResource(units.weightUnit())
+    val change = trend.trendChangeKg()
+    val amount = change?.let { "${formatNumber(shown(it.absoluteValue))} $unit" }
+    val summary = when {
+        change == null -> stringResource(R.string.progress_weight_short)
+        formatNumber(shown(change.absoluteValue)) == "0" -> stringResource(R.string.progress_weight_same)
+        change < 0 -> stringResource(R.string.progress_weight_less, amount.orEmpty())
+        else -> stringResource(R.string.progress_weight_more, amount.orEmpty())
+    }
+    val target = profile.targetWeightKg
+    val isNear = target != null &&
+        entries.minOf { (it.weightKg - target).absoluteValue } <= NEAR_TARGET_KG
+    var selected by remember(dates) { mutableStateOf<Int?>(null) }
+    val chosen = entries.find { slot(it) == selected }
+    if (change == null) Muted(summary) else Summary(summary)
+    WeightChart(
+        dots = entries.map { slot(it) to shown(it.weightKg) },
+        trend = trend.map { slot(it) to shown(it.weightKg) },
+        labels = labels,
+        target = target?.takeIf { isNear }?.let(::shown),
+        selected = chosen?.let(::slot),
+        selectedText = chosen?.let {
+            bubble("${showWeight(it.weightKg, units)} $unit", datesText(Dates(it.day, it.day)))
+        },
+        // A dot is small, so the nearest one counts.
+        onSelect = { tapped ->
+            selected = tapped?.let { entries.map(::slot).minBy { slot -> (slot - it).absoluteValue } }
+        },
+        tickText = ::formatNumber,
+        description = summary,
+        height = 250.dp,
+    )
+    Muted(stringResource(R.string.progress_tap_dot))
+    val outline = MaterialTheme.colorScheme.outline
+    val primary = MaterialTheme.colorScheme.primary
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Legend(R.string.progress_legend_weight) { drawCircle(outline, 4.dp.toPx()) }
+        Legend(R.string.progress_legend_trend) {
+            drawLine(primary, Offset(0f, center.y), Offset(size.width, center.y), 2.5.dp.toPx(), StrokeCap.Round)
         }
     }
-    FilledTonalButton(onOpenCalendar) { Text(stringResource(R.string.weight_calendar)) }
+    if (target != null) {
+        val text = "${showWeight(target, units)} $unit"
+        if (isNear) GoalLegend(stringResource(R.string.progress_goal_weight, text))
+        else Muted(stringResource(R.string.progress_goal_weight_far, text))
+    }
 }
 
 @Composable

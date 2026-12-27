@@ -130,6 +130,8 @@ class ProgressScreenTest {
     @Test
     fun theCalendarShowsAndCorrectsEachDay() {
         var saved: Pair<LocalDate, Double>? = null
+        var range: ProgressRange? = null
+        var opened = ""
         compose.setContent {
             SwasthlyTheme {
                 WeightCalendarContent(
@@ -137,13 +139,19 @@ class ProgressScreenTest {
                         today, YearMonth.from(today), false,
                         mapOf(today.minusDays(1) to 69.4, today.minusDays(5) to 70.0),
                     ),
-                    profile, {}, {}, { day, kg -> saved = day to kg }, {}, {},
+                    profile, {}, {}, { range = it }, { day, kg -> saved = day to kg }, {}, { opened = "reminders" }, {}, {},
                 )
             }
         }
-        compose.onNodeWithContentDescription("Saturday, 26 December: 69.4 kg").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Saturday, 26 December: 69.4 kg, less than before").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Monday, 28 December: no weight").assertIsNotEnabled()
-        compose.onNodeWithText("Average 69.7 kg from 2 weigh-ins").performScrollTo().assertIsDisplayed()
+        for (text in listOf("2 weigh-ins this month", "69.7 kg", "−0.6 kg", "69.4 kg", "70 kg")) {
+            compose.onNodeWithText(text).performScrollTo().assertIsDisplayed()
+        }
+        compose.onNodeWithText("3 months").performScrollTo().performClick()
+        assertEquals(ProgressRange.ThreeMonths, range)
+        compose.onNodeWithContentDescription("Daily reminder").performClick()
+        assertEquals("reminders", opened)
         compose.onNodeWithContentDescription("Friday, 25 December: no weight").performScrollTo().performClick()
         compose.onNodeWithText("Weight on Fri, 25 Dec").assertIsDisplayed()
         compose.onNodeWithText("70").performTextReplacement("69.6")

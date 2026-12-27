@@ -27,6 +27,14 @@ class WeightTest {
     }
 
     @Test
+    fun `sums up a month, whatever the order`() {
+        assertNull(emptyMap<LocalDate, Double>().weightSummary())
+        val summary = mapOf(today to 69.0, today.minusDays(9) to 70.0, today.minusDays(4) to 70.4).weightSummary()!!
+        assertEquals(WeightSummary(3, summary.average, 69.0, 70.4, first = 70.0, last = 69.0), summary)
+        assertEquals(69.8, summary.average, 0.001)
+    }
+
+    @Test
     fun `the profile follows the newest weight, unless the server would refuse it`() {
         val entry = WeightEntry(today, 69.0)
         assertTrue(losing.follows(entry, listOf(WeightEntry(today, 69.5), WeightEntry(today.minusDays(1), 70.0))))

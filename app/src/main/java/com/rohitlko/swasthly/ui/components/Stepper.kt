@@ -74,7 +74,7 @@ private const val FASTEST_STEP_MILLIS = 45L
 
 /** Holding it down keeps counting, faster and faster. */
 @Composable
-private fun StepButton(@DrawableRes icon: Int, description: String, onStep: () -> Unit) {
+internal fun StepButton(@DrawableRes icon: Int, description: String, onStep: () -> Unit) {
     val touches = remember { MutableInteractionSource() }
     val isPressed by touches.collectIsPressedAsState()
     val step by rememberUpdatedState(onStep)

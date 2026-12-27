@@ -121,7 +121,7 @@ fun ProgressContent(
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            RangePicker(period.range, onRange)
+            RangePicker(period.range, onChange = onRange)
             PeriodHeader(
                 title = periodTitle(period),
                 onPrevious = onPrevious,
@@ -170,18 +170,22 @@ fun ProgressContent(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RangePicker(range: ProgressRange, onChange: (ProgressRange) -> Unit) {
+internal fun RangePicker(
+    range: ProgressRange,
+    options: List<ProgressRange> = ProgressRange.entries,
+    onChange: (ProgressRange) -> Unit,
+) {
     // With large text, one name may need two lines. The others then grow with it.
     SingleChoiceSegmentedButtonRow(
         Modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min),
     ) {
-        ProgressRange.entries.forEachIndexed { index, option ->
+        options.forEachIndexed { index, option ->
             SegmentedButton(
                 selected = option == range,
                 onClick = { onChange(option) },
-                shape = SegmentedButtonDefaults.itemShape(index, ProgressRange.entries.size),
+                shape = SegmentedButtonDefaults.itemShape(index, options.size),
                 modifier = Modifier.fillMaxHeight(),
                 icon = {},
             ) {

@@ -1,33 +1,26 @@
 package com.rohitlko.swasthly.ui.auth
 
-import android.content.res.Configuration
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,17 +29,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.contentType
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -54,48 +48,9 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.rohitlko.swasthly.R
-import com.rohitlko.swasthly.ui.theme.isDarkTheme
-
-/** Shared layout for the login and sign-up screens: app name, title, then the form. */
-@Composable
-fun AuthFormLayout(@StringRes title: Int, content: @Composable ColumnScope.() -> Unit) {
-    Scaffold { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .imePadding(),
-            contentAlignment = Alignment.Center,
-        ) {
-            Column(
-                modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .widthIn(max = 480.dp)
-                    .fillMaxWidth()
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                // The picture has free space around it, so it may look bigger than it is.
-                Image(logo(), contentDescription = null, Modifier.size(120.dp))
-                Text(
-                    text = stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.displaySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    text = stringResource(title),
-                    style = MaterialTheme.typography.titleLarge,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .padding(bottom = 12.dp)
-                        .semantics { heading() },
-                )
-                content()
-            }
-        }
-    }
-}
+import com.rohitlko.swasthly.domain.HabitDay
+import com.rohitlko.swasthly.ui.components.TickMark
+import com.rohitlko.swasthly.ui.components.shakeWhen
 
 @Composable
 fun EmailField(
@@ -110,6 +65,7 @@ fun EmailField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(stringResource(R.string.email_label)) },
+        leadingIcon = { Icon(painterResource(R.drawable.ic_mail), contentDescription = null) },
         supportingText = error?.let { { Text(stringResource(it)) } },
         isError = error != null,
         enabled = enabled,
@@ -120,6 +76,7 @@ fun EmailField(
         ),
         keyboardActions = if (imeAction == ImeAction.Done) KeyboardActions(onDone = { onDone() }) else KeyboardActions.Default,
         modifier = Modifier
+            .shakeWhen(error != null)
             .fillMaxWidth()
             .semantics { contentType = ContentType.EmailAddress },
     )
@@ -135,34 +92,41 @@ fun PasswordField(
     contentType: ContentType,
     imeAction: ImeAction,
     @StringRes hint: Int? = null,
+    /** A rule for a new password, and whether it is met. */
+    @StringRes rule: Int? = null,
+    isRuleMet: Boolean = false,
     onDone: () -> Unit = {},
 ) {
     var visible by remember { mutableStateOf(false) }
-    val supporting = error ?: hint
     val fieldType = contentType
 
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(stringResource(label)) },
-        supportingText = supporting?.let { { Text(stringResource(it)) } },
+        leadingIcon = { Icon(painterResource(R.drawable.ic_lock), contentDescription = null) },
+        supportingText = when {
+            error != null -> { { Text(stringResource(error)) } }
+            rule != null -> { { Rule(rule, isRuleMet) } }
+            hint != null -> { { Text(stringResource(hint)) } }
+            else -> null
+        },
         isError = error != null,
         enabled = enabled,
         singleLine = true,
         visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
         trailingIcon = {
-            TextButton(onClick = { visible = !visible }) {
-                Text(
-                    stringResource(
-                        if (visible) R.string.hide_password
-                        else R.string.show_password,
-                    ),
+            IconButton({ visible = !visible }) {
+                Icon(
+                    painterResource(if (visible) R.drawable.ic_eye_off else R.drawable.ic_eye),
+                    stringResource(if (visible) R.string.hide_password else R.string.show_password),
                 )
             }
         },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = imeAction),
         keyboardActions = KeyboardActions(onDone = { onDone() }),
         modifier = Modifier
+            .shakeWhen(error != null)
             .fillMaxWidth()
             .semantics { this.contentType = fieldType },
     )
@@ -201,7 +165,7 @@ fun SubmitButton(text: String, isLoading: Boolean, enabled: Boolean = !isLoading
         if (isLoading) {
             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
         } else {
-            Text(text)
+            Text(text, textAlign = TextAlign.Center)
         }
     }
 }
@@ -228,17 +192,38 @@ fun GoogleButton(isLoading: Boolean, enabled: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Its colours come from the phone's resources, which don't know about the appearance chosen in the app. */
+/** Between logging in with email and with Google. */
 @Composable
-private fun logo(): ImageVector {
-    val context = LocalContext.current
-    val configuration = LocalConfiguration.current
-    val isDark = isDarkTheme()
-    return remember(context, configuration, isDark) {
-        val night = if (isDark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
-        val themed = Configuration(configuration).apply {
-            uiMode = uiMode and Configuration.UI_MODE_NIGHT_MASK.inv() or night
-        }
-        ImageVector.vectorResource(null, context.createConfigurationContext(themed).resources, R.drawable.ic_logo)
+fun OrLine() = Row(
+    Modifier.padding(vertical = 2.dp),
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    HorizontalDivider(Modifier.weight(1f))
+    Text(stringResource(R.string.auth_or), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    HorizontalDivider(Modifier.weight(1f))
+}
+
+/** A rule for the password, with a tick as soon as it's met. */
+@Composable
+private fun Rule(@StringRes text: Int, isMet: Boolean) {
+    val name = stringResource(text)
+    val spoken = if (isMet) stringResource(R.string.auth_rule_met, name) else name
+    Row(
+        Modifier
+            .padding(top = 2.dp)
+            .clearAndSetSemantics { contentDescription = spoken },
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TickMark(if (isMet) HabitDay.Done else HabitDay.Missed, Modifier.size(16.dp))
+        Text(name)
     }
+}
+
+/** [part] of the text stands out, for example the email address. */
+internal fun boldPart(text: String, part: String): AnnotatedString = buildAnnotatedString {
+    append(text)
+    val start = text.indexOf(part)
+    if (start >= 0 && part.isNotEmpty()) addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, start + part.length)
 }

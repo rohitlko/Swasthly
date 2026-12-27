@@ -113,6 +113,17 @@ internal fun Modifier.shrinkWhenPressed(touches: InteractionSource, pressed: Flo
     }
 }
 
+/** Shakes briefly from side to side whenever something turns out to be wrong. */
+@Composable
+internal fun Modifier.shakeWhen(isWrong: Boolean): Modifier {
+    val shift = remember { Animatable(0f) }
+    LaunchedEffect(isWrong) {
+        if (isWrong) for (to in listOf(-8f, 7f, -5f, 3f, 0f)) shift.animateTo(to, tween(55))
+        else shift.snapTo(0f)
+    }
+    return graphicsLayer { translationX = shift.value * density }
+}
+
 /** Rises into place when the page is first opened, a moment after the one before it. */
 @Composable
 internal fun Entering(order: Int, content: @Composable () -> Unit) {

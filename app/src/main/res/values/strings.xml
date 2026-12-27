@@ -1,6 +1,9 @@
 <resources>
     <string name="app_name">Swasthly</string>
 
+    <string name="auth_line">Food, water, habits and workouts in one place</string>
+    <string name="auth_or">or</string>
+    <string name="auth_rule_met">%1$s: done</string>
     <string name="login_title">Welcome back</string>
     <string name="login_button">Log in</string>
     <string name="login_go_to_signup">New here? Create an account</string>
@@ -21,6 +24,7 @@
     <string name="verify_resend">Resend email</string>
     <string name="verify_resend_wait">Resend email in %1$d s</string>
     <string name="verify_resent">Email sent again.</string>
+    <string name="verify_confirmed">Email confirmed</string>
     <string name="verify_not_yet">Not verified yet. Open the link in the email, then try again.</string>
 
     <string name="google_button">Continue with Google</string>
@@ -28,8 +32,9 @@
     <string name="password_label">Password</string>
     <string name="confirm_password_label">Confirm password</string>
     <string name="password_hint">At least 8 characters</string>
-    <string name="show_password">Show</string>
-    <string name="hide_password">Hide</string>
+    <string name="password_match">Both passwords match</string>
+    <string name="show_password">Show password</string>
+    <string name="hide_password">Hide password</string>
 
     <string name="error_email_invalid">Enter a valid email address</string>
     <string name="error_password_empty">Enter your password</string>

@@ -1,5 +1,8 @@
 package com.rohitlko.swasthly.ui
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -35,6 +38,7 @@ import com.rohitlko.swasthly.ui.account.ConsentScreen
 import com.rohitlko.swasthly.ui.account.DeleteAccountScreen
 import com.rohitlko.swasthly.ui.account.PrivacyScreen
 import com.rohitlko.swasthly.ui.account.WithAccountDeletion
+import com.rohitlko.swasthly.ui.auth.EmailConfirmedScreen
 import com.rohitlko.swasthly.ui.auth.LoginScreen
 import com.rohitlko.swasthly.ui.auth.ResetPasswordScreen
 import com.rohitlko.swasthly.ui.auth.SignUpScreen
@@ -115,6 +119,17 @@ fun SwasthlyApp(
         DeletionResultDialog(isDone = deletion == DeletionState.Done, onClose = viewModel::dismissDeletion)
     }
 
+    // Set while the email waits to be confirmed, and until the tick for it was shown.
+    var showsConfirmed by remember { mutableStateOf(false) }
+    LaunchedEffect(state) {
+        if (state is SessionState.VerifyEmail) showsConfirmed = true
+        if (state is SessionState.LoggedOut) showsConfirmed = false
+    }
+    val isInside = state !is SessionState.VerifyEmail && state !is SessionState.LoggedOut && state !is SessionState.DeletingAccount
+    if (showsConfirmed && isInside) {
+        EmailConfirmedScreen { showsConfirmed = false }
+        return
+    }
     when (val current = state) {
         SessionState.LoggedOut -> LoggedOutNavigation()
         is SessionState.VerifyEmail -> WithAccountDeletion(current.user.id) { onDelete ->
@@ -381,7 +396,15 @@ private fun homeCards(
 @Composable
 private fun LoggedOutNavigation() {
     val navController = rememberNavController()
-    NavHost(navController = navController, startDestination = LOGIN) {
+    // Later pages come from the right, and coming back goes the other way.
+    NavHost(
+        navController = navController,
+        startDestination = LOGIN,
+        enterTransition = { slideInHorizontally(tween(350)) { it } },
+        exitTransition = { slideOutHorizontally(tween(350)) { -it } },
+        popEnterTransition = { slideInHorizontally(tween(350)) { -it } },
+        popExitTransition = { slideOutHorizontally(tween(350)) { it } },
+    ) {
         composable(LOGIN) {
             LoginScreen(
                 onGoToSignUp = { navController.navigate(SIGN_UP) { launchSingleTop = true } },

@@ -199,9 +199,13 @@ internal fun BarChart(
     description: String,
     /** Where the axis ends. Without it, the highest value decides. */
     top: Double? = null,
+    /** Every bar has a pale one behind it up to the goal, and a dot on top once it's reached. */
+    isGlass: Boolean = false,
 ) {
     val color = MaterialTheme.colorScheme.primary
     val goalColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val glassColor = MaterialTheme.colorScheme.secondaryContainer
+    val reachedColor = MaterialTheme.colorScheme.tertiary
     // Whole numbers only: there is no half workout.
     val highest = top ?: maxOf(values.maxOf { it ?: 0.0 }, goal ?: 0.0, 3.0)
     val ticks = axisTicks(0.0, highest)
@@ -210,6 +214,10 @@ internal fun BarChart(
         val width = minOf(plot.slotWidth - 2.dp.toPx(), plot.slotWidth * 0.7f, WIDEST_BAR.toPx())
         val corner = CornerRadius(minOf(6.dp.toPx(), width / 2))
         heights.forEachIndexed { slot, height ->
+            if (isGlass && goal != null) {
+                val y = plot.y(goal)
+                drawRoundRect(glassColor, Offset(plot.x(slot) - width / 2, y), Size(width, plot.area.bottom - y), corner)
+            }
             if (height <= 0f) return@forEachIndexed
             val left = plot.x(slot) - width / 2
             val top = plot.area.bottom - plot.area.height * height
@@ -220,6 +228,10 @@ internal fun BarChart(
             val isFaded = selected != null && selected != slot
             val fill = Brush.verticalGradient(listOf(color, color.copy(alpha = 0.55f)), top, plot.area.bottom)
             drawPath(Path().apply { addRoundRect(bar) }, fill, alpha = if (isFaded) 0.4f else 1f)
+            if (isGlass && goal != null && (values[slot] ?: 0.0) >= goal) {
+                val radius = minOf(4.dp.toPx(), plot.slotWidth * 0.35f)
+                drawCircle(reachedColor, radius, Offset(plot.x(slot), top - radius - 3.dp.toPx()))
+            }
         }
         if (goal != null) goalLine(plot, goal, goalColor)
     }
@@ -266,9 +278,9 @@ internal fun WeightChart(
             close()
         }
         clipRect(right = plot.area.left + plot.area.width * grown) {
-            val glow = listOf(color.copy(alpha = 0.28f), color.copy(alpha = 0f))
+            val glow = listOf(color.copy(alpha = 0.36f), color.copy(alpha = 0f))
             drawPath(area, Brush.verticalGradient(glow, points.minOf { it.y }, plot.area.bottom))
-            drawPath(line, color, style = Stroke(3.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(line, color, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
         // Where the trend is now.
         drawCircle(surface, 7.dp.toPx() * grown, points.last())

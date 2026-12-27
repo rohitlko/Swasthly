@@ -32,6 +32,18 @@ fun periodOf(range: ProgressRange, today: LocalDate, back: Int): Dates = when (r
     }
 }
 
+/**
+ * The period before, to compare with. Three months have none, because every food is one read.
+ * @param back as in [periodOf]
+ */
+fun periodBefore(range: ProgressRange, today: LocalDate, back: Int): Dates? =
+    if (range == ProgressRange.ThreeMonths) null else periodOf(range, today, back + 1)
+
+/** Only as many days as [current] has had until [today], so that half a week isn't compared with a whole one. */
+fun Dates.upToSamePoint(current: Dates, today: LocalDate): Dates =
+    if (today !in current) this
+    else Dates(from, minOf(to, from.plusDays(ChronoUnit.DAYS.between(current.from, today))))
+
 /** What one bar stands for. Three months of days would be too thin to read, so those are weeks. */
 fun Dates.slots(range: ProgressRange): List<Dates> =
     if (range == ProgressRange.ThreeMonths) weeks else days.map { Dates(it, it) }
@@ -84,6 +96,12 @@ fun Habit.statusOf(day: LocalDate, today: LocalDate): HabitDay {
         day >= today -> HabitDay.Open
         else -> HabitDay.Missed
     }
+}
+
+/** On how many of its planned days the habit was done. An open today isn't counted. */
+fun Habit.shareIn(dates: Dates, today: LocalDate): DayShare {
+    val done = dates.days.count { it in doneDates && it.dayOfWeek in weekdays }
+    return DayShare(done, done + dates.days.count { statusOf(it, today) == HabitDay.Missed })
 }
 
 /** Any past day the habit is for, also from before it was added. Something already ticked can always be unticked. */

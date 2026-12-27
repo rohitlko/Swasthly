@@ -196,7 +196,7 @@ private fun CalorieRing(calories: CaloriesLeft, size: Dp, alpha: Float, modifier
 }
 
 @Composable
-private fun Macros(eaten: Nutrients, modifier: Modifier = Modifier) {
+internal fun Macros(eaten: Nutrients, modifier: Modifier = Modifier) {
     val colors = macroColors()
     val shares = eaten.macroShares()
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {

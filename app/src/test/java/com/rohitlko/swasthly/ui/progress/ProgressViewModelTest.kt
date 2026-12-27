@@ -64,7 +64,7 @@ class ProgressViewModelTest {
         open()
         val state = viewModel.state.value
         assertEquals(Load.Ready(listOf(testDalEntry)), state.food)
-        assertEquals(Load.Ready(WaterRecord(mapOf(today to 500), null)), state.water)
+        assertEquals(Load.Ready(WaterRecord(mapOf(today to 500, today.minusWeeks(1) to 700), null)), state.water)
         viewModel.goForward()
         viewModel.goBack()
         runCurrent()
@@ -75,6 +75,21 @@ class ProgressViewModelTest {
         runCurrent()
         assertEquals(0, viewModel.state.value.period.back)
         assertEquals(2, (viewModel.state.value.water as Load.Ready).data.mlPerDay.size)
+    }
+
+    @Test
+    fun `the overview counts only its own days`() = runTest {
+        water.add("me", today.minusDays(1), 500)
+        water.add("me", today.minusWeeks(1), 700)
+        open()
+        val overview = viewModel.state.value.overview()!!
+        // Water yesterday, and food on the day of the entry.
+        assertEquals(setOf(today.minusDays(1), testDalEntry.day).size, overview.loggedDays)
+        assertEquals(6, overview.days)
+        assertEquals(0, overview.workouts)
+        weights.entries.value = null
+        runCurrent()
+        assertEquals(null, viewModel.state.value.overview()!!.loggedDays)
     }
 
     @Test

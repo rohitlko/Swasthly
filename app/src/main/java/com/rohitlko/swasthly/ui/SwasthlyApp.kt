@@ -63,6 +63,7 @@ import com.rohitlko.swasthly.ui.home.TilesSection
 import com.rohitlko.swasthly.ui.profile.ProfileFormScreen
 import com.rohitlko.swasthly.ui.profile.ProfileFormViewModel
 import com.rohitlko.swasthly.ui.profile.ProfileScreen
+import com.rohitlko.swasthly.ui.progress.ProgressLinks
 import com.rohitlko.swasthly.ui.progress.ProgressScreen
 import com.rohitlko.swasthly.ui.reminders.RemindersScreen
 import com.rohitlko.swasthly.ui.water.WaterScreen
@@ -290,7 +291,13 @@ private fun Pages(
         composable(PROGRESS) {
             ProgressScreen(
                 profile = session.profile,
-                onOpenCalendar = openCalendar,
+                links = ProgressLinks(
+                    onWeight = openCalendar,
+                    onFood = { navController.openTab(MenuTab.Diary) },
+                    onGym = { navController.openTab(MenuTab.Gym) },
+                    onWater = { navController.navigate(WATER) { launchSingleTop = true } },
+                    onHabits = { navController.navigate(HABITS) { launchSingleTop = true } },
+                ),
                 onBack = null,
             )
         }

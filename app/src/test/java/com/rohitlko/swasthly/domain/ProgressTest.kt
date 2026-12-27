@@ -26,6 +26,29 @@ class ProgressTest {
     }
 
     @Test
+    fun `half a week is compared with half a week`() {
+        val week = periodOf(ProgressRange.Week, today, 0)
+        val before = periodBefore(ProgressRange.Week, today, 0)!!
+        assertEquals(Dates(day(14), day(20)), before)
+        assertEquals(Dates(day(14), day(16)), before.upToSamePoint(week, today))
+        // A period that's over is compared with a whole one.
+        val older = periodBefore(ProgressRange.Week, today, 1)!!
+        assertEquals(older, older.upToSamePoint(before, today))
+        // February ends before the 31st.
+        val march = LocalDate.of(2027, 3, 31)
+        val february = periodBefore(ProgressRange.Month, march, 0)!!
+        assertEquals(february, february.upToSamePoint(periodOf(ProgressRange.Month, march, 0), march))
+        assertNull(periodBefore(ProgressRange.ThreeMonths, today, 0))
+    }
+
+    @Test
+    fun `a habit's share leaves out an open today and the future`() {
+        val habit = Habit("1", "Walk", DayOfWeek.entries.toSet(), setOf(day(21)), day(20))
+        assertEquals(DayShare(1, 2), habit.shareIn(Dates(day(21), day(27)), today))
+        assertEquals(DayShare(2, 3), habit.copy(doneDates = setOf(day(21), today)).shareIn(Dates(day(21), day(27)), today))
+    }
+
+    @Test
     fun `weeks cover every day exactly once and stay inside`() {
         val dates = periodOf(ProgressRange.ThreeMonths, today, 0)
         val weeks = dates.slots(ProgressRange.ThreeMonths)

@@ -1,10 +1,14 @@
 package com.rohitlko.swasthly.ui.progress
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -48,6 +52,8 @@ class ProgressScreenTest {
         Units.Metric,
     )
     private var range: ProgressRange? = null
+    private val moves = mutableListOf<String>()
+    private val links = ProgressLinks({ moves += "weight" }, { moves += "food" }, { moves += "gym" }, { moves += "water" }, { moves += "habits" })
 
     private fun food(daysAgo: Long, calories: Double) = FoodEntry(
         "$daysAgo", today.minusDays(daysAgo), Meal.Lunch, "usda:1", "Dal", null, 1.0, 1.0,
@@ -55,7 +61,7 @@ class ProgressScreenTest {
     )
 
     private fun show(state: ProgressState) = compose.setContent {
-        SwasthlyTheme { ProgressContent(state, profile, { range = it }, {}, {}, {}, {}, {}) }
+        SwasthlyTheme { ProgressContent(state, profile, { range = it }, { moves += "back" }, { moves += "next" }, {}, links, {}) }
     }
 
     @Test
@@ -64,7 +70,7 @@ class ProgressScreenTest {
             ProgressState(
                 ProgressPeriod(today),
                 weights = Load.Ready((0L..6L).map { WeightEntry(today.minusDays(it), 69.0 + it * 0.2) }),
-                food = Load.Ready(listOf(food(0, 300.0), food(1, 1_400.0), food(2, 1_600.0))),
+                food = Load.Ready(listOf(food(0, 300.0), food(1, 1_400.0), food(2, 1_600.0), food(8, 1_350.0))),
                 workouts = Load.Ready(emptyList()),
                 water = Load.Ready(WaterRecord(mapOf(today.minusDays(1) to 3_000, today.minusDays(2) to 500), 2_000)),
                 habits = Load.Ready(
@@ -74,8 +80,11 @@ class ProgressScreenTest {
         )
         compose.onNodeWithText("Next").assertDoesNotExist()
         compose.onNodeWithContentDescription("Next").assertIsNotEnabled()
-        compose.onNodeWithText("Trend: 0.6 kg less").assertIsDisplayed()
+        compose.onNodeWithText("Something logged on 7 of 7 days").assertIsDisplayed()
+        compose.onNodeWithText("−0.6 kg").assertIsDisplayed()
+        compose.onNodeWithText("Trend: 0.6 kg less").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Average 1,500 calories a day").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("150 calories more than last week").performScrollTo().assertIsDisplayed()
         val chart = compose.onNodeWithContentDescription("Average 1,500 calories a day", substring = true)
         chart.performScrollTo()
         // The last bar is today.
@@ -87,15 +96,34 @@ class ProgressScreenTest {
         chart.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "1,400 calories\nSat, 26 Dec"))
         compose.onNodeWithText("Goal reached on 1 of 2 logged days").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("No workouts in this period.").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Done on 1 of 2 planned days", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText("Walk") and hasText("Done on 1 of 2 planned days")).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Streak 1 · best 1", substring = true).assertExists()
+        compose.onNodeWithText("Water").performScrollTo().performClick()
+        assertEquals(listOf("water"), moves)
         compose.onNodeWithText("3 months").performScrollTo().performClick()
         assertEquals(ProgressRange.ThreeMonths, range)
     }
 
     @Test
+    fun swipingTheOverviewGoesThroughTimeButNotIntoTheFuture() {
+        var state by mutableStateOf(ProgressState(ProgressPeriod(today)))
+        compose.setContent {
+            SwasthlyTheme { ProgressContent(state, profile, {}, { moves += "back" }, { moves += "next" }, {}, links, {}) }
+        }
+        val card = compose.onNodeWithText("weight trend", useUnmergedTree = true)
+        card.performTouchInput { swipe(center, center.copy(x = center.x - 500f), 200) }
+        assertEquals(emptyList<String>(), moves)
+        card.performTouchInput { swipe(center, center.copy(x = center.x + 500f), 200) }
+        assertEquals(listOf("back"), moves)
+        compose.runOnIdle { state = ProgressState(ProgressPeriod(today, back = 1)) }
+        card.performTouchInput { swipe(center, center.copy(x = center.x - 500f), 200) }
+        assertEquals(listOf("back", "next"), moves)
+    }
+
+    @Test
     fun emptyAndFailedCardsSaySo() {
         show(ProgressState(ProgressPeriod(today), Load.Failed, Load.Ready(emptyList()), Load.Loading))
-        compose.onNodeWithText("Couldn't load this right now. Please try again later.").assertIsDisplayed()
+        compose.onNodeWithText("Couldn't load this right now. Please try again later.").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Calories eaten").performScrollTo().assertIsDisplayed()
     }
 

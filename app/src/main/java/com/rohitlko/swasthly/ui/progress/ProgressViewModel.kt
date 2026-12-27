@@ -14,6 +14,7 @@ import com.rohitlko.swasthly.domain.Dates
 import com.rohitlko.swasthly.domain.ProgressRange
 import com.rohitlko.swasthly.domain.SavedDay
 import com.rohitlko.swasthly.domain.WeightEntry
+import com.rohitlko.swasthly.domain.periodBefore
 import com.rohitlko.swasthly.domain.periodOf
 import com.rohitlko.swasthly.domain.withTrendDays
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -43,14 +44,15 @@ sealed interface Load<out T> {
 
 data class ProgressPeriod(val today: LocalDate, val range: ProgressRange = ProgressRange.Week, val back: Int = 0) {
     val dates: Dates get() = periodOf(range, today, back)
+    val before: Dates? get() = periodBefore(range, today, back)
 }
 
 /** Without a [customGoalMl], the suggested goal counts. */
 data class WaterRecord(val mlPerDay: Map<LocalDate, Int>, val customGoalMl: Int?)
 
+/** Everything except habits also includes the period before, and weights a few days more for the trend. */
 data class ProgressState(
     val period: ProgressPeriod,
-    /** Includes a few days more on both sides, for the trend. */
     val weights: Load<List<WeightEntry>> = Load.Loading,
     val food: Load<List<FoodEntry>> = Load.Loading,
     val workouts: Load<List<SavedDay>> = Load.Loading,
@@ -81,7 +83,7 @@ class ProgressViewModel @Inject constructor(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProgressState(period.value))
 
     private fun load(userId: String, period: ProgressPeriod): Flow<ProgressState> {
-        val dates = period.dates
+        val dates = period.dates.let { Dates(period.before?.from ?: it.from, it.to) }
         val trendDates = dates.withTrendDays()
         val water = combine(
             waterRepository.observeTotals(userId, dates.from, dates.to),

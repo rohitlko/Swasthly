@@ -1,21 +1,30 @@
 package com.rohitlko.swasthly.ui.progress
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -23,9 +32,14 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -40,16 +54,31 @@ import com.rohitlko.swasthly.ui.auth.FormError
 import com.rohitlko.swasthly.ui.components.AppCard
 import com.rohitlko.swasthly.ui.components.AppPage
 import com.rohitlko.swasthly.ui.components.CardTitle
+import com.rohitlko.swasthly.ui.components.Entering
 import com.rohitlko.swasthly.ui.components.PeriodHeader
 import com.rohitlko.swasthly.ui.gym.locale
+import com.rohitlko.swasthly.ui.theme.DarkTiles
+import com.rohitlko.swasthly.ui.theme.LightTiles
+import com.rohitlko.swasthly.ui.theme.TileColors
+import com.rohitlko.swasthly.ui.theme.isDarkTheme
 import java.time.LocalDate
+import java.time.Month
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
+
+/** The pages that the cards open. */
+class ProgressLinks(
+    val onWeight: () -> Unit,
+    val onFood: () -> Unit,
+    val onGym: () -> Unit,
+    val onWater: () -> Unit,
+    val onHabits: () -> Unit,
+)
 
 @Composable
 fun ProgressScreen(
     profile: Profile,
-    onOpenCalendar: () -> Unit,
+    links: ProgressLinks,
     onBack: (() -> Unit)?,
     viewModel: ProgressViewModel = hiltViewModel(),
 ) {
@@ -65,7 +94,7 @@ fun ProgressScreen(
         onPrevious = viewModel::goBack,
         onNext = viewModel::goForward,
         onToday = viewModel::goToToday,
-        onOpenCalendar = onOpenCalendar,
+        links = links,
         onBack = onBack,
     )
 }
@@ -78,7 +107,7 @@ fun ProgressContent(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onToday: () -> Unit,
-    onOpenCalendar: () -> Unit,
+    links: ProgressLinks,
     onBack: (() -> Unit)?,
 ) {
     val period = state.period
@@ -99,16 +128,41 @@ fun ProgressContent(
                 onNext = onNext.takeIf { period.back > 0 },
                 onToday = onToday.takeIf { period.back > 0 },
             )
-            LoadCard(R.string.progress_weight, state.weights) { WeightProgress(it, period, profile, onOpenCalendar) }
-            LoadCard(R.string.progress_calories, state.food) {
-                CaloriesProgress(it, period, calculateCaloriePlan(profile, period.today).target)
+            Entering(0) {
+                OverviewCard(state, profile.units, onPrevious, onNext.takeIf { period.back > 0 })
             }
-            LoadCard(R.string.progress_macros, state.food) { MacrosProgress(it, period) }
-            LoadCard(R.string.progress_workouts, state.workouts) { WorkoutsProgress(it, period) }
-            LoadCard(R.string.progress_water, state.water) {
-                WaterProgress(it, period, it.customGoalMl ?: suggestedWaterGoalMl(profile.weightKg), profile.units)
+            val tiles = if (isDarkTheme()) DarkTiles else LightTiles
+            val teal = MaterialTheme.colorScheme.run { TileColors(secondaryContainer, primary) }
+            Entering(1) {
+                TopicCard(R.string.progress_weight, R.drawable.ic_scale, tiles.weight, links.onWeight, state.weights, period) { data, shown ->
+                    WeightProgress(data, shown, profile, links.onWeight)
+                }
             }
-            LoadCard(R.string.progress_habits, state.habits) { HabitsProgress(it, period) }
+            Entering(2) {
+                TopicCard(R.string.progress_calories, R.drawable.ic_lunch, teal, links.onFood, state.food, period) { data, shown ->
+                    CaloriesProgress(data, shown, calculateCaloriePlan(profile, shown.today).target)
+                }
+            }
+            Entering(3) {
+                TopicCard(R.string.progress_macros, R.drawable.ic_chart, teal, links.onFood, state.food, period) { data, shown ->
+                    MacrosProgress(data, shown)
+                }
+            }
+            Entering(4) {
+                TopicCard(R.string.progress_workouts, R.drawable.ic_gym, tiles.workout, links.onGym, state.workouts, period) { data, shown ->
+                    WorkoutsProgress(data, shown, profile.units)
+                }
+            }
+            Entering(5) {
+                TopicCard(R.string.progress_water, R.drawable.ic_habit_water, tiles.water, links.onWater, state.water, period) { data, shown ->
+                    WaterProgress(data, shown, data.customGoalMl ?: suggestedWaterGoalMl(profile.weightKg), profile.units)
+                }
+            }
+            Entering(6) {
+                TopicCard(R.string.progress_habits, R.drawable.ic_habit, tiles.habits, links.onHabits, state.habits, period) { data, shown ->
+                    HabitsProgress(data, shown)
+                }
+            }
             Muted(stringResource(R.string.progress_note))
         }
     }
@@ -145,24 +199,80 @@ private fun RangePicker(range: ProgressRange, onChange: (ProgressRange) -> Unit)
     }
 }
 
+/** One topic in its own colour. The title opens its page. */
 @Composable
-private fun <T> LoadCard(@StringRes title: Int, load: Load<T>, content: @Composable ColumnScope.(T) -> Unit) = AppCard {
-    Column(
-        modifier = Modifier
+private fun <T> TopicCard(
+    @StringRes title: Int,
+    @DrawableRes icon: Int,
+    colors: TileColors,
+    onOpen: () -> Unit,
+    load: Load<T>,
+    period: ProgressPeriod,
+    content: @Composable ColumnScope.(T, ProgressPeriod) -> Unit,
+) = AppCard {
+    // While another period loads, the old one stays, so the charts can glide to the new values.
+    val last = remember { arrayOfNulls<Pair<T, ProgressPeriod>>(1) }
+    when (load) {
+        Load.Loading -> Unit
+        Load.Failed -> last[0] = null
+        is Load.Ready -> last[0] = load.data to period
+    }
+    val shown = last[0]
+    val alpha by animateFloatAsState(
+        targetValue = if (load == Load.Loading) 0.4f else 1f,
+        animationSpec = tween(200, delayMillis = if (load == Load.Loading) 250 else 0),
+        label = "loading",
+    )
+    Row(
+        Modifier
             .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onOpen)
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        CardTitle(title)
-        when (load) {
-            Load.Loading -> Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(120.dp),
-                contentAlignment = Alignment.Center,
-            ) { CircularProgressIndicator() }
-            Load.Failed -> FormError(R.string.progress_error_load)
-            is Load.Ready -> content(load.data)
+        Box(
+            Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(colors.background),
+            contentAlignment = Alignment.Center,
+        ) { Icon(painterResource(icon), contentDescription = null, Modifier.size(24.dp), colors.content) }
+        CardTitle(title, Modifier.weight(1f))
+        Icon(
+            painterResource(R.drawable.ic_chevron_right),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    val scheme = MaterialTheme.colorScheme
+    MaterialTheme(
+        scheme.copy(
+            primary = colors.content,
+            primaryContainer = colors.background,
+            onPrimaryContainer = colors.content,
+            secondaryContainer = colors.background,
+            onSecondaryContainer = colors.content,
+        ),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .alpha(if (shown == null) 1f else alpha)
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            when {
+                shown != null -> content(shown.first, shown.second)
+                load == Load.Failed -> FormError(R.string.progress_error_load)
+                else -> Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(120.dp),
+                    contentAlignment = Alignment.Center,
+                ) { CircularProgressIndicator() }
+            }
         }
     }
 }

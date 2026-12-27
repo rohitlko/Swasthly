@@ -857,6 +857,33 @@
     <string name="progress_habit_legend_done">Done</string>
     <string name="progress_habit_legend_missed">Not done</string>
     <string name="progress_habit_legend_free">Not planned</string>
+    <string name="progress_logged">logged</string>
+    <plurals name="progress_of_days">
+        <item quantity="one">of %1$d day</item>
+        <item quantity="other">of %1$d days</item>
+    </plurals>
+    <plurals name="progress_logged_spoken">
+        <item quantity="one">Something logged on %1$d of %2$d day</item>
+        <item quantity="other">Something logged on %1$d of %2$d days</item>
+    </plurals>
+    <string name="progress_weight_trend">weight trend</string>
+    <string name="progress_habits_done">habits done</string>
+    <string name="progress_a_day">a day on average</string>
+    <string name="progress_of_planned">of what you planned</string>
+    <string name="progress_streaks">Streak %1$d · best %2$d</string>
+    <string name="progress_goal_reached">Goal reached</string>
+    <!-- For example "2 workouts more than last week" -->
+    <string name="progress_more_than">%1$s more than %2$s</string>
+    <string name="progress_less_than">%1$s less than %2$s</string>
+    <string name="progress_same_as">The same as %1$s</string>
+    <!-- For example "75% at this point last week" -->
+    <string name="progress_was">%1$s %2$s</string>
+    <string name="progress_last_week">last week</string>
+    <string name="progress_last_month">last month</string>
+    <string name="progress_last_week_so_far">at this point last week</string>
+    <string name="progress_last_month_so_far">at this point last month</string>
+    <string name="progress_week_before">the week before</string>
+    <string name="progress_month_before">the month before</string>
     <string name="progress_note">Averages leave out today and days without anything logged. Past days are compared with your target and goal of today.</string>
 
     <string name="privacy_title">Privacy and data</string>

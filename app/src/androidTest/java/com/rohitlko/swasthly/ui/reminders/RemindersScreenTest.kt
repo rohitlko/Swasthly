@@ -17,6 +17,7 @@ import com.rohitlko.swasthly.ui.theme.SwasthlyTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import java.time.LocalDateTime
 
 class RemindersScreenTest {
 
@@ -25,15 +26,16 @@ class RemindersScreenTest {
 
     private var settings by mutableStateOf(ReminderSettings())
     private var openedSettings = false
+    private val now = LocalDateTime.of(2026, 12, 27, 11, 45)
 
     private fun show(canNotify: Boolean) = compose.setContent {
-        SwasthlyTheme { RemindersContent(settings, canNotify, { settings = it }, { openedSettings = true }, {}) }
+        SwasthlyTheme { RemindersContent(settings, now, canNotify, { settings = it }, { openedSettings = true }, {}) }
     }
 
     @Test
     fun remindersCanBeTurnedOnAndMoved() {
         show(canNotify = true)
-        compose.onNodeWithContentDescription("Weigh-in").assertIsOff().performClick().assertIsOn()
+        compose.onNodeWithContentDescription("Weigh-in").performScrollTo().assertIsOff().performClick().assertIsOn()
         assertEquals(setOf(ReminderKind.Weight), settings.on)
         compose.onNodeWithContentDescription("Weigh-in: ", substring = true).performClick()
         compose.onNodeWithText("OK").performClick()
@@ -51,5 +53,21 @@ class RemindersScreenTest {
         compose.onNodeWithText("Notifications are off", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Open settings").performClick()
         assertEquals(true, openedSettings)
+        // Nothing is promised that can't come.
+        compose.onNodeWithText("Next reminder").assertDoesNotExist()
+    }
+
+    @Test
+    fun theCardSuggestsAStartAndShowsWhatComesNext() {
+        show(canNotify = true)
+        compose.onNodeWithText("Remind me to weigh in").performClick()
+        assertEquals(setOf(ReminderKind.Weight), settings.on)
+        compose.onNodeWithText("Weigh-in at", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("in 19 h 15 min").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Lunch").performScrollTo().performClick()
+        compose.onNodeWithText("in 1 h 45 min").performScrollTo().assertIsDisplayed()
+        // The switch shows it's on, and turning it off brings the weigh-in back.
+        compose.onNodeWithContentDescription("Lunch").performScrollTo().assertIsOn().performClick()
+        compose.onNodeWithText("in 19 h 15 min").performScrollTo().assertIsDisplayed()
     }
 }

@@ -49,4 +49,21 @@ class ReminderTimesTest {
         assertFalse(isTooLate(at(9), at(9, 20)))
         assertTrue(isTooLate(at(9), at(11)))
     }
+
+    @Test
+    fun `the day in order, and what comes next`() {
+        val day = java.time.LocalDate.of(2026, 12, 27)
+        val settings = ReminderSettings(
+            on = setOf(ReminderKind.Habits, ReminderKind.Water, ReminderKind.Weight),
+            waterUntil = LocalTime.of(14, 0),
+        )
+        assertEquals(
+            listOf("weight 07:00", "water 10:00", "water 12:00", "water 14:00", "habits 21:00"),
+            settings.timeline().map { "${it.kind.key} ${it.time}" },
+        )
+        assertEquals(ReminderKind.Water to day.atTime(12, 0), settings.nextReminder(day.atTime(10, 0)))
+        // After the last one, tomorrow's first.
+        assertEquals(ReminderKind.Weight to day.plusDays(1).atTime(7, 0), settings.nextReminder(day.atTime(22, 0)))
+        assertEquals(null, ReminderSettings().nextReminder(day.atTime(10, 0)))
+    }
 }

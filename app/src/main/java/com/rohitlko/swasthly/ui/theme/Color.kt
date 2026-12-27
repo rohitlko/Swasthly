@@ -105,6 +105,15 @@ internal val DarkTiles = HomeTileColors(
     weight = TileColors(Color(0xFF153428), Color(0xFF8ADDB7)),
 )
 
+/** Dots on the teal gradient. The names are written below them. */
+internal object HeroDots {
+    val water = Color(0xFF7CC4F8)
+    val habits = Color(0xFFC9B5FF)
+    val workout = Color(0xFFFFC266)
+    val weight = Color(0xFF7FE3B3)
+    val meals = Color.White
+}
+
 /** Body parts in groups, because thirteen colours couldn't be told apart. The name is always next to the colour. */
 internal data class BodyColors(
     val chest: TileColors,

@@ -47,5 +47,16 @@ internal fun ReminderSettings.waterTimes(): List<LocalTime> {
     return (0..count).map { from.plusHours(it * step) }
 }
 
+data class PlannedReminder(val kind: ReminderKind, val time: LocalTime)
+
+/** Everything that is on, in the order of the day. Each one may still stay quiet when it's already done. */
+fun ReminderSettings.timeline(): List<PlannedReminder> = on.flatMap { kind ->
+    (if (kind == ReminderKind.Water) waterTimes() else listOf(timeOf(kind))).map { PlannedReminder(kind, it) }
+}.sortedWith(compareBy({ it.time }, { it.kind }))
+
+/** The one that comes first after [now]. Null if everything is off. */
+fun ReminderSettings.nextReminder(now: LocalDateTime): Pair<ReminderKind, LocalDateTime>? =
+    on.sorted().mapNotNull { kind -> next(kind, now)?.let { kind to it } }.minByOrNull { it.second }
+
 /** A phone that was off or asleep may deliver a reminder much later, when it no longer helps. */
 fun isTooLate(planned: LocalDateTime, now: LocalDateTime): Boolean = Duration.between(planned, now).toMinutes() > 90

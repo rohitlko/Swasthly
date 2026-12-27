@@ -784,6 +784,16 @@
 
     <string name="reminders_title">Reminders</string>
     <string name="reminders_note">Reminders can come a few minutes late, because Android groups them to save battery. They are only set on this phone.</string>
+    <string name="reminders_none">No reminders yet</string>
+    <string name="reminders_none_text">A daily weigh-in is a good start. You can choose more below.</string>
+    <string name="reminders_start">Remind me to weigh in</string>
+    <string name="reminders_next">Next reminder</string>
+    <string name="reminders_next_at">%1$s at %2$s</string>
+    <string name="reminders_in_minutes">in %1$d min</string>
+    <string name="reminders_in_hours">in %1$d h</string>
+    <string name="reminders_in_both">in %1$d h %2$d min</string>
+    <string name="reminders_quiet">It stays quiet if you\'ve already done it.</string>
+    <string name="reminder_meals">Meals</string>
     <string name="reminders_blocked">Notifications are off for Swasthly, so reminders can\'t be shown. You can allow them in your phone\'s settings.</string>
     <string name="reminders_open_settings">Open settings</string>
     <string name="reminder_change_time">%1$s: %2$s. Change time</string>

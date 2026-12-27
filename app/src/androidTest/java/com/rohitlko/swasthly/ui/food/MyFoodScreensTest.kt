@@ -3,6 +3,8 @@ package com.rohitlko.swasthly.ui.food
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -14,6 +16,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeUp
+import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.food.Dish
 import com.rohitlko.swasthly.data.food.FoodAmount
 import com.rohitlko.swasthly.data.food.SavedMeal
@@ -34,6 +40,8 @@ class MyFoodScreensTest {
     private val ghee = FoodAmount("usda:2", "Ghee", "1 tablespoon", 1.0, 13.0, Nutrients(100.0, 0.0, 0.0, 12.0))
     private val dish = Dish("d1", "My dal", listOf(lentils), 4.0, null, Nutrients(800.0, 48.0, 120.0, 14.0), 1)
     private val meal = SavedMeal("m1", "Usual lunch", listOf(lentils, ghee), 1)
+
+    private val hasVerticalScroll = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
 
     @Test
     fun dishShowsOneServingAndCanSwitchToTypedNumbers() {
@@ -58,12 +66,29 @@ class MyFoodScreensTest {
         compose.onNodeWithText("Pick by name").performClick()
         compose.runOnIdle { assertEquals(null, state.form.picture) }
 
-        compose.onNodeWithText("How many servings does it make?").performScrollTo().performTextInput("4")
-        compose.onNodeWithText("200 calories").performScrollTo().assertIsDisplayed()
+        // Without servings, the card shows the whole dish.
+        compose.onNodeWithText("800 calories", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Servings").performScrollTo().performTextInput("3")
+        compose.onNodeWithContentDescription("More: Servings").performClick()
+        compose.runOnIdle { assertEquals("4", state.form.servings) }
+        compose.onNodeWithText("200 calories", substring = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Remove Ghee").performScrollTo().performClick()
-        compose.onNodeWithText("175 calories").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("175 calories", substring = true).performScrollTo().assertIsDisplayed()
+        // Undo brings it back to its place, and keeps what was typed in the meantime.
+        compose.onNodeWithText("Name").performScrollTo().performTextInput("Best ")
+        compose.onNodeWithText("Undo").performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(lentils, ghee), state.form.ingredients)
+            assertTrue("Best" in state.form.name)
+        }
+        compose.onNodeWithText("Ghee").performScrollTo().performTouchInput { swipeLeft() }
+        compose.waitUntil(5_000) { state.form.ingredients == listOf(lentils) }
 
-        compose.onNodeWithText("Delete").performScrollTo().performClick()
+        // Also while the undo message is there.
+        compose.onNodeWithText("Ghee removed").assertIsDisplayed()
+        compose.onNodeWithText("Type the numbers").performScrollTo()
+        compose.onNode(hasVerticalScroll).performTouchInput { repeat(3) { swipeUp() } }
+        compose.onNodeWithText("Delete").performClick()
         compose.onNodeWithText("Yes, delete").performClick()
         assertTrue(deleted)
 
@@ -101,7 +126,49 @@ class MyFoodScreensTest {
         }
         compose.onNodeWithText("My dal").performClick()
         compose.onNodeWithText("New dish").performClick()
-        compose.onNodeWithText("Usual lunch").performScrollTo().performClick()
-        assertEquals(listOf("d1", null, "m1"), opened)
+        compose.onNodeWithText("Meals").performClick()
+        compose.onNodeWithText("Usual lunch").performClick()
+        compose.onNodeWithText("New saved meal").performClick()
+        assertEquals(listOf("d1", null, "m1", null), opened)
+    }
+
+    @Test
+    fun savingComesBackToTheFirstMistake() {
+        var state by mutableStateOf(DishEditorState(form = DishForm(ingredients = List(8) { lentils.copy(name = "Lentils $it") })))
+        compose.setContent {
+            SwasthlyTheme {
+                DishEditorContent(
+                    state, { state = state.copy(form = it) }, {}, { _, _ -> },
+                    { state = state.copy(errors = DishErrors(name = R.string.my_food_error_name, weight = R.string.dish_error_weight)) }, {}, {},
+                )
+            }
+        }
+        compose.onNodeWithText("Cooked weight, optional").performScrollTo()
+        compose.onNodeWithText("Save").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Enter a name").assertIsDisplayed()
+        // The folded card opened, so its mistake can be seen too.
+        compose.onNodeWithText("Cooked weight (g)").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun aSavedMealShowsItsTotalAndCanLoseFoods() {
+        var state by mutableStateOf(MealEditorState(isEditing = true, name = "Usual lunch", items = listOf(lentils, ghee)))
+        var edited = -1
+        compose.setContent {
+            SwasthlyTheme {
+                MealEditorContent(
+                    state, {}, {}, { index, _ -> edited = index },
+                    { gone -> state = state.copy(items = state.items.filterIndexed { i, _ -> i != gone }) },
+                    { food, index -> state = state.copy(items = state.items.withRestored(food, index)) }, {}, {}, {},
+                )
+            }
+        }
+        compose.onNodeWithText("800 calories", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Ghee").performScrollTo().performClick()
+        assertEquals(1, edited)
+        compose.onNodeWithContentDescription("Remove Lentils").performScrollTo().performClick()
+        compose.onNodeWithText("100 calories", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Undo").performClick()
+        compose.runOnIdle { assertEquals(listOf(lentils, ghee), state.items) }
     }
 }

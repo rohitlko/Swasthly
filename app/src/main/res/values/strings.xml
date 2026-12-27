@@ -195,6 +195,10 @@
 
     <string name="my_food_short">My food</string>
     <string name="my_food_title">My dishes and meals</string>
+    <string name="my_food_dishes">Dishes</string>
+    <string name="my_food_meals">Meals</string>
+    <string name="my_food_removed">%1$s removed</string>
+    <string name="my_food_macro">%1$s %2$,d g</string>
     <string name="my_food_name">Name</string>
     <string name="my_food_remove">Remove</string>
     <string name="my_food_remove_named">Remove %1$s</string>
@@ -262,8 +266,14 @@
     <string name="dish_type_numbers">Type the numbers</string>
     <string name="dish_ingredients">Ingredients for the whole dish</string>
     <string name="dish_add_ingredient">Add ingredient</string>
+    <string name="dish_whole">In the whole dish</string>
+    <string name="dish_whole_help">Enter the servings below to see one serving.</string>
+    <string name="dish_servings_short">Servings</string>
+    <string name="dish_cooked_title">Cooked weight, optional</string>
+    <string name="meal_whole">In this meal</string>
+    <string name="meal_foods">Foods in this meal</string>
     <string name="dish_servings">How many servings does it make?</string>
-    <string name="dish_cooked_weight">Cooked weight (g), optional</string>
+    <string name="dish_cooked_weight">Cooked weight (g)</string>
     <string name="dish_cooked_weight_help">Weigh the whole cooked dish, without the pot, if you want to log it in grams.</string>
     <string name="dish_one_serving">In one serving</string>
     <string name="dish_calories">Calories</string>

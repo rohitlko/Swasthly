@@ -52,6 +52,15 @@ data class DishForm(
 ) {
     val total: Nutrients get() = ingredients.map { it.nutrients }.total()
 
+    /** What the user typed so far, for one serving. */
+    val typed: Nutrients
+        get() = Nutrients(
+            calories = parseNumber(calories) ?: 0.0,
+            protein = parseNumber(protein) ?: 0.0,
+            carbs = parseNumber(carbs) ?: 0.0,
+            fat = parseNumber(fat) ?: 0.0,
+        )
+
     /** Null until the number of servings is usable. */
     val perServing: Nutrients?
         get() = parseNumber(servings)?.takeIf { it > 0 && it <= MAX_DISH_SERVINGS }?.let { total * (1 / it) }
@@ -182,12 +191,7 @@ private fun DishForm.toDish(id: String, createdAtMillis: Long) = Dish(
     nutrients = if (usesIngredients) {
         total.rounded()
     } else {
-        Nutrients(
-            calories = parseNumber(calories) ?: 0.0,
-            protein = parseNumber(protein) ?: 0.0,
-            carbs = parseNumber(carbs) ?: 0.0,
-            fat = parseNumber(fat) ?: 0.0,
-        )
+        typed
     },
     createdAtMillis = createdAtMillis,
     picture = picture,

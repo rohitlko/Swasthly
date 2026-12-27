@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -137,27 +138,8 @@ internal class MealActions(
 /** Tap to change it, or swipe to the left to delete it. */
 @Composable
 private fun FoodLine(food: FoodEntry, picture: String?, actions: MealActions) {
-    val swipe = rememberSwipeToDismissBoxState()
-    LaunchedEffect(actions.refusals) { if (actions.refusals != null) swipe.reset() }
     val delete = stringResource(R.string.food_delete)
-    SwipeToDismissBox(
-        state = swipe,
-        enableDismissFromStartToEnd = false,
-        onDismiss = { actions.onDelete(food) },
-        modifier = Modifier.clip(RoundedCornerShape(12.dp)),
-        backgroundContent = {
-            // Only drawn while swiping, or its edge would shine through.
-            if (swipe.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.errorContainer)
-                        .padding(horizontal = 16.dp),
-                    contentAlignment = Alignment.CenterEnd,
-                ) { Text(delete, color = MaterialTheme.colorScheme.onErrorContainer, fontWeight = FontWeight.SemiBold) }
-            }
-        },
-    ) {
+    SwipeAway(delete, onSwiped = { actions.onDelete(food) }, actions.refusals) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -179,4 +161,36 @@ private fun FoodLine(food: FoodEntry, picture: String?, actions: MealActions) {
             Text(stringResource(R.string.calories_number, food.nutrients.calories.roundToInt()))
         }
     }
+}
+
+/** Swipe to the left. There must always be another way too, for everyone who can't swipe. */
+@Composable
+internal fun SwipeAway(
+    text: String,
+    onSwiped: () -> Unit,
+    /** Changes when it was refused, so the row slides back. */
+    refusals: Any? = null,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val swipe = rememberSwipeToDismissBoxState()
+    LaunchedEffect(refusals) { if (refusals != null) swipe.reset() }
+    SwipeToDismissBox(
+        state = swipe,
+        enableDismissFromStartToEnd = false,
+        onDismiss = { onSwiped() },
+        modifier = Modifier.clip(RoundedCornerShape(12.dp)),
+        backgroundContent = {
+            // Only drawn while swiping, or its edge would shine through.
+            if (swipe.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.errorContainer)
+                        .padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.CenterEnd,
+                ) { Text(text, color = MaterialTheme.colorScheme.onErrorContainer, fontWeight = FontWeight.SemiBold) }
+            }
+        },
+        content = content,
+    )
 }

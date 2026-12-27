@@ -26,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -223,10 +224,12 @@ internal fun <T : Any> UndoMessage(
 ) {
     val host = remember { SnackbarHostState() }
     val undo = stringResource(R.string.water_undo)
+    // The page can change while the message is shown.
+    val latestUndo by rememberUpdatedState(onUndo)
     LaunchedEffect(change) {
         if (change == null) return@LaunchedEffect
         val answer = host.showSnackbar(text, undo, duration = SnackbarDuration.Short)
-        if (answer == SnackbarResult.ActionPerformed) onUndo() else onOver(change)
+        if (answer == SnackbarResult.ActionPerformed) latestUndo() else onOver(change)
     }
     SnackbarHost(host, modifier)
 }

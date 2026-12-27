@@ -174,6 +174,10 @@ class MyFoodViewModelsTest {
         val viewModel = mealEditor(repository, FakeFoodLogRepository(), ARG_ID to "m1")
         advanceUntilIdle()
         assertEquals(600.0, viewModel.state.items[1].nutrients.calories, 0.001)
+        val before = viewModel.state.items
+        viewModel.remove(0)
+        viewModel.restore(before[0], 0)
+        assertEquals(before, viewModel.state.items)
         viewModel.remove(0)
         viewModel.save()
         advanceUntilIdle()

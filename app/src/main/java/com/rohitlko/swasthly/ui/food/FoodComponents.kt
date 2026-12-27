@@ -2,12 +2,7 @@ package com.rohitlko.swasthly.ui.food
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -19,55 +14,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.food.FoodAmount
 import com.rohitlko.swasthly.data.food.MAX_MY_FOOD_NAME
-import kotlin.math.roundToInt
-
-/** The foods in a dish or saved meal. Tap one to change its amount. */
-@Composable
-internal fun FoodAmountList(
-    foods: List<FoodAmount>,
-    pictures: Map<String, String> = emptyMap(),
-    onEdit: (Int, FoodAmount) -> Unit,
-    onRemove: (Int) -> Unit,
-) {
-    foods.forEachIndexed { index, food ->
-        val removeText = stringResource(R.string.my_food_remove_named, food.name)
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable { onEdit(index, food) }
-                    .padding(vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                FoodImage(pictureOf(food.name, food.foodKey, pictures[food.foodKey]))
-                Column(Modifier.weight(1f)) {
-                    Text(food.name)
-                    Text(amountText(food), style = MaterialTheme.typography.bodySmall)
-                }
-                Text(stringResource(R.string.calories_number, food.nutrients.calories.roundToInt()))
-            }
-            TextButton(
-                onClick = { onRemove(index) },
-                modifier = Modifier.semantics { contentDescription = removeText },
-            ) {
-                Text(stringResource(R.string.my_food_remove))
-            }
-        }
-    }
-}
 
 @Composable
 internal fun amountText(food: FoodAmount): String {

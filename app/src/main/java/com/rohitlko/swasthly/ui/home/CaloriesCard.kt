@@ -308,7 +308,7 @@ private fun HeroRow(action: String, onClick: () -> Unit, content: @Composable Co
 
 /** Protein, carbs and fat, each with its share of the calories. */
 @Composable
-private fun MacroStrip(eaten: Nutrients, onClick: () -> Unit) {
+internal fun MacroStrip(eaten: Nutrients, onClick: (() -> Unit)? = null) {
     val scheme = MaterialTheme.colorScheme
     val colors = macroColors()
     val shares = eaten.macroShares()
@@ -317,7 +317,7 @@ private fun MacroStrip(eaten: Nutrients, onClick: () -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
             .background(if (isDarkTheme()) scheme.surfaceContainerHigh else scheme.surfaceContainerLowest)
-            .clickable(onClickLabel = stringResource(R.string.nutrition_all), onClick = onClick)
+            .then(if (onClick == null) Modifier else Modifier.clickable(onClickLabel = stringResource(R.string.nutrition_all), onClick = onClick))
             .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {

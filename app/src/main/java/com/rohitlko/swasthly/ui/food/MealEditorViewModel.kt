@@ -104,6 +104,9 @@ class MealEditorViewModel @Inject constructor(
 
     fun remove(index: Int) = setItems(state.items.filterIndexed { i, _ -> i != index })
 
+    /** Undoes [remove]. */
+    fun restore(food: FoodAmount, index: Int) = setItems(state.items.withRestored(food, index))
+
     private fun setItems(items: List<FoodAmount>) {
         state = state.copy(items = items, hasChanges = true, itemsError = null)
     }

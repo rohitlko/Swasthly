@@ -178,7 +178,7 @@ private fun canShow(emoji: String): Boolean = Paint().hasGlyph(emoji)
 
 /** Shows the dish's picture. Tapping it opens all of them. */
 @Composable
-internal fun PictureButton(name: String, chosen: String?, onChoose: (String?) -> Unit) {
+internal fun PictureButton(name: String, chosen: String?, size: Dp, onChoose: (String?) -> Unit) {
     var isOpen by rememberSaveable { mutableStateOf(false) }
     val label = stringResource(R.string.dish_picture)
     Box {
@@ -187,16 +187,16 @@ internal fun PictureButton(name: String, chosen: String?, onChoose: (String?) ->
                 .clip(CircleShape)
                 .clickable(role = Role.Button) { isOpen = true }
                 .semantics { contentDescription = label },
-        ) { FoodImage(pictureOf(name, "", chosen), 56.dp, MaterialTheme.colorScheme.surfaceContainer) }
+        ) { FoodImage(pictureOf(name, "", chosen), size, MaterialTheme.colorScheme.surfaceContainer) }
         Icon(
             painterResource(R.drawable.ic_edit),
             contentDescription = null,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .size(20.dp)
+                .size(if (size > 80.dp) 32.dp else 24.dp)
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.primary)
-                .padding(4.dp),
+                .padding(if (size > 80.dp) 7.dp else 5.dp),
             tint = MaterialTheme.colorScheme.onPrimary,
         )
     }

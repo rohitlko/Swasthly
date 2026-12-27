@@ -949,6 +949,12 @@
     <string name="progress_note">Averages leave out today and days without anything logged. Past days are compared with your target and goal of today.</string>
 
     <string name="privacy_title">Privacy and data</string>
+    <string name="privacy_yours">Your data belongs to you</string>
+    <string name="privacy_control">You can download or delete it at any time.</string>
+    <string name="crash_details">What is sent?</string>
+    <string name="crash_sent">Sent: what went wrong and where in the app, the app version, phone model, Android version, free memory and storage, the time, and random numbers for this installation.</string>
+    <string name="crash_never">Not added: your name, your email and your health data.</string>
+    <string name="crash_where">Google receives the reports and can handle them in the US.</string>
     <string name="download_title">Download my data</string>
     <string name="download_text">Save a copy of everything in your account as one file. It contains health data, so keep it somewhere only you can open.</string>
     <string name="download_button">Download</string>
@@ -977,7 +983,9 @@
     <string name="delete_item_gym">Your workouts, plans, exercises and gym history</string>
     <string name="delete_item_rest">Your water, habits, settings and reminders</string>
     <string name="delete_item_login">Your login</string>
-    <string name="delete_forever">This happens right away and can\'t be undone. Nobody can bring your data back, not even us.</string>
+    <string name="delete_copy">Download a copy first</string>
+    <string name="delete_forever_title">This can\'t be undone</string>
+    <string name="delete_forever">Deleting happens right away. Nobody can bring your data back, not even us.</string>
     <string name="delete_understand">I understand that everything will be deleted for good.</string>
     <string name="delete_password_hint">Enter your password, so we know it\'s you.</string>
     <string name="delete_wrong_password">That password isn\'t right</string>

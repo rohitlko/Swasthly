@@ -301,12 +301,16 @@ private fun Pages(
             PhotoCreditsScreen(onBack = { navController.popBackStack(PHOTO_CREDITS, inclusive = true) })
         }
         composable(PRIVACY) {
-            PrivacyScreen(onBack = { navController.popBackStack(PRIVACY, inclusive = true) })
+            PrivacyScreen(
+                onDeleteAccount = { navController.backOrOpen(DELETE_ACCOUNT) },
+                onBack = { navController.popBackStack(PRIVACY, inclusive = true) },
+            )
         }
         composable(DELETE_ACCOUNT) {
             DeleteAccountScreen(
                 userId = session.user.id,
                 onBack = { navController.popBackStack(DELETE_ACCOUNT, inclusive = true) },
+                onDownload = { navController.backOrOpen(PRIVACY) },
             )
         }
         composable(PROGRESS) {
@@ -422,4 +426,9 @@ private fun LoggedOutNavigation() {
             )
         }
     }
+}
+
+/** For two pages that lead to each other, so they don't pile up. */
+private fun NavHostController.backOrOpen(route: String) {
+    if (!popBackStack(route, inclusive = false)) navigate(route) { launchSingleTop = true }
 }

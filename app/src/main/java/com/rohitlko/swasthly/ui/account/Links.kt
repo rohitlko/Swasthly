@@ -20,7 +20,7 @@ internal fun PrivacyPolicyButton() {
     TextButton({ context.openPrivacyPolicy() }) { Text(stringResource(R.string.privacy_policy)) }
 }
 
-private fun Context.openPrivacyPolicy() = try {
+internal fun Context.openPrivacyPolicy() = try {
     startActivity(Intent(Intent.ACTION_VIEW, PRIVACY_POLICY.toUri()))
 } catch (_: ActivityNotFoundException) {
     // A phone without any browser: nothing to open it with.

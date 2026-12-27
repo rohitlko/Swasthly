@@ -188,6 +188,14 @@ internal fun TickMark(
     }
 }
 
+/** A tick that draws itself as soon as it's shown. */
+@Composable
+internal fun DrawnTick(modifier: Modifier = Modifier) {
+    var isTicked by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { isTicked = true }
+    TickMark(if (isTicked) HabitDay.Done else HabitDay.Missed, modifier)
+}
+
 private fun DrawScope.drawTick(progress: Float, color: Color) {
     val side = size.minDimension
     fun at(x: Float, y: Float) = Offset(center.x + (x - 0.5f) * side, center.y + (y - 0.5f) * side)

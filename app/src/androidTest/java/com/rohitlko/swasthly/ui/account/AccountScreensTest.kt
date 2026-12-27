@@ -32,10 +32,12 @@ class AccountScreensTest {
             SwasthlyTheme {
                 DeleteAccountContent(
                     state, { state = state.copy(understands = it) }, { state = state.copy(password = it) },
-                    { pressed = "password" }, { pressed = "google" }, {},
+                    { pressed = "password" }, { pressed = "google" }, { pressed = "download" }, {},
                 )
             }
         }
+        compose.onNodeWithText("Download a copy first").performScrollTo().performClick()
+        assertEquals("download", pressed)
         compose.onNodeWithText("Delete everything").performScrollTo().assertIsNotEnabled()
         compose.onNodeWithText("Continue with Google").performScrollTo().assertIsNotEnabled()
         compose.onNodeWithText("I understand that everything will be deleted for good.").performScrollTo().performClick()
@@ -71,11 +73,15 @@ class AccountScreensTest {
             SwasthlyTheme {
                 PrivacyContent(
                     privacy, { privacy = privacy.copy(sendsCrashReports = it) },
-                    { privacy = privacy.copy(download = Download.Loading) }, {},
+                    { privacy = privacy.copy(download = Download.Loading) }, { pressed = "delete" }, {},
                 )
             }
         }
         compose.onNodeWithText("Send crash reports").performScrollTo().assertIsOff().performClick().assertIsOn()
+        compose.onNodeWithText("What is sent?").performScrollTo().performClick()
+        compose.onNodeWithText("Not added: your name, your email and your health data.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Delete account").performScrollTo().performClick()
+        assertEquals("delete", pressed)
         compose.onNodeWithText("Download").performScrollTo().performClick()
         compose.onNodeWithText("Working on it…").assertIsNotEnabled()
         privacy = privacy.copy(download = Download.Saved)

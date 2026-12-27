@@ -13,8 +13,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -32,9 +30,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.rohitlko.swasthly.R
 import com.rohitlko.swasthly.data.auth.AuthUser
-import com.rohitlko.swasthly.domain.HabitDay
+import com.rohitlko.swasthly.ui.components.DrawnTick
 import com.rohitlko.swasthly.ui.components.RoundIcon
-import com.rohitlko.swasthly.ui.components.TickMark
 import com.rohitlko.swasthly.ui.components.shakeWhen
 import kotlinx.coroutines.delay
 
@@ -109,14 +106,12 @@ private const val CONFIRMED_MILLIS = 1_300L
 /** A short tick after the email is confirmed. The app already loads behind it. */
 @Composable
 fun EmailConfirmedScreen(onDone: () -> Unit) {
-    var isTicked by remember { mutableStateOf(false) }
     val done by rememberUpdatedState(onDone)
     LaunchedEffect(Unit) {
-        isTicked = true
         delay(CONFIRMED_MILLIS)
         done()
     }
     AuthFormLayout(title = R.string.verify_confirmed) {
-        TickMark(if (isTicked) HabitDay.Done else HabitDay.Missed, Modifier.size(96.dp))
+        DrawnTick(Modifier.size(96.dp))
     }
 }

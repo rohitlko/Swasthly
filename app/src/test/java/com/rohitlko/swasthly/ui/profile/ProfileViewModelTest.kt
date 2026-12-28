@@ -8,6 +8,7 @@ import com.rohitlko.swasthly.data.profile.Units
 import com.rohitlko.swasthly.data.profile.testProfile
 import com.rohitlko.swasthly.data.settings.Appearance
 import com.rohitlko.swasthly.data.settings.AppearanceSettings
+import com.rohitlko.swasthly.data.steps.FakeStepsSource
 import com.rohitlko.swasthly.data.weight.FakeWeightRepository
 import com.rohitlko.swasthly.domain.WeightEntry
 import kotlinx.coroutines.Dispatchers
@@ -42,7 +43,7 @@ class ProfileViewModelTest {
     }
     private val viewModel by lazy {
         ProfileViewModel(
-            FakeAuthRepository(AuthUser("me", "me@example.com", isEmailVerified = true)), weights, profiles, settings,
+            FakeAuthRepository(AuthUser("me", "me@example.com", isEmailVerified = true)), weights, profiles, settings, FakeStepsSource(),
             Clock.fixed(Instant.parse("2026-12-27T12:00:00Z"), ZoneOffset.UTC),
         )
     }

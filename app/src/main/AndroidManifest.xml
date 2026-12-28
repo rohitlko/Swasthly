@@ -16,6 +16,15 @@
         android:name="android.permission.SCHEDULE_EXACT_ALARM"
         android:maxSdkVersion="32" />
 
+    <!-- Only reads steps, and only after the user allowed it in Health Connect. -->
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
+
+    <!-- To see whether Health Connect is there, or could be installed (built in since Android 14). -->
+    <queries>
+        <package android:name="com.google.android.apps.healthdata" />
+        <package android:name="com.android.vending" />
+    </queries>
+
     <application
         android:name=".SwasthlyApplication"
         android:allowBackup="false"
@@ -38,6 +47,28 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Health Connect opens this when someone asks why the app wants to read steps. -->
+        <activity
+            android:name=".StepsReasonActivity"
+            android:exported="true"
+            android:label="@string/steps_reason_title"
+            android:theme="@style/Theme.Swasthly">
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
+        </activity>
+        <!-- The same for Android 14 and later. -->
+        <activity-alias
+            android:name=".StepsUsageActivity"
+            android:exported="true"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE"
+            android:targetActivity=".StepsReasonActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
         <receiver
             android:name=".reminders.ReminderReceiver"
             android:exported="false" />

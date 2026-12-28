@@ -10,7 +10,8 @@ Play Console → App content. The questions can change: if one doesn't match, do
 | Target audience | 18 and over only |
 | Content rating | Category: utility or other app. No violence, sex, drugs or gambling; users can't talk to each other or share content; no location shared |
 | Government app, financial features, news | No |
-| Health apps | Activity and fitness; Nutrition and weight management. No medical features, no research, no Health Connect |
+| Health apps | Activity and fitness; Nutrition and weight management. No medical features, no research |
+| Health Connect | Reads `READ_STEPS` only, writes nothing (see below) |
 | Advertising ID | Not used |
 
 ## Data safety
@@ -36,6 +37,14 @@ Play Console → App content. The questions can change: if one doesn't match, do
 | Everything else (location, contacts, photos, messages, payments, browsing) | No | | |
 
 Barcodes go to Open Food Facts without any account data, and only when the user looks up a product.
+
+Steps from Health Connect are only read and shown on the phone. They never leave it, so they aren't "collected" here.
+
+## Health Connect
+
+Google has to approve this before the app can go online. Only one permission: read steps.
+
+> Swasthly shows the user's steps for each day, the last seven days and the month, and how close they are to the daily goal they set. Steps are read only after the user taps "Connect steps" and agrees in Health Connect, and only while the app is open. They are shown on the phone, never uploaded, never shared and never used for advertising. The user can turn this off in the app or in Health Connect.
 
 ## Test account for Google's reviewers
 

@@ -72,6 +72,8 @@ import com.rohitlko.swasthly.ui.profile.ProfileScreen
 import com.rohitlko.swasthly.ui.progress.ProgressLinks
 import com.rohitlko.swasthly.ui.progress.ProgressScreen
 import com.rohitlko.swasthly.ui.reminders.RemindersScreen
+import com.rohitlko.swasthly.ui.steps.StepsScreen
+import com.rohitlko.swasthly.ui.steps.StepsSection
 import com.rohitlko.swasthly.ui.water.WaterScreen
 import com.rohitlko.swasthly.ui.weight.WeighIn
 import com.rohitlko.swasthly.ui.weight.WeightCalendarScreen
@@ -86,6 +88,7 @@ private const val HABITS = "habits"
 private const val HABIT_FORM = "habits/form"
 private const val HABIT_STATS = "habits/stats"
 private const val WATER = "water"
+private const val STEPS = "steps"
 private const val REMINDERS = "reminders"
 private const val PROGRESS = "progress"
 private const val DELETE_ACCOUNT = "delete_account"
@@ -257,6 +260,7 @@ private fun Pages(
                 links = ProfileLinks(
                     onEdit = editProfile,
                     onWater = { navController.navigate(WATER) { launchSingleTop = true } },
+                    onSteps = { navController.navigate(STEPS) { launchSingleTop = true } },
                     onReminders = openReminders,
                     onPrivacy = { navController.navigate(PRIVACY) { launchSingleTop = true } },
                     onPhotoCredits = { navController.navigate(PHOTO_CREDITS) { launchSingleTop = true } },
@@ -296,6 +300,9 @@ private fun Pages(
         }
         composable(WATER) {
             WaterScreen(session.profile, onBack = { navController.popBackStack(WATER, inclusive = true) })
+        }
+        composable(STEPS) {
+            StepsScreen(onBack = { navController.popBackStack(STEPS, inclusive = true) })
         }
         composable(PHOTO_CREDITS) {
             PhotoCreditsScreen(onBack = { navController.popBackStack(PHOTO_CREDITS, inclusive = true) })
@@ -379,13 +386,17 @@ private fun homeCards(
             )
         },
         {
-            TilesSection(
-                profile = profile,
-                onOpenWater = { navController.navigate(WATER) { launchSingleTop = true } },
-                onOpenHabits = openHabits,
-                onOpenGym = { navController.openTab(MenuTab.Gym) },
-                onOpenWeight = openWeight,
-            )
+            // Together, because steps may not be there at all.
+            Column {
+                StepsSection(onOpen = { navController.navigate(STEPS) { launchSingleTop = true } })
+                TilesSection(
+                    profile = profile,
+                    onOpenWater = { navController.navigate(WATER) { launchSingleTop = true } },
+                    onOpenHabits = openHabits,
+                    onOpenGym = { navController.openTab(MenuTab.Gym) },
+                    onOpenWeight = openWeight,
+                )
+            }
         },
         {
             MealsSection(

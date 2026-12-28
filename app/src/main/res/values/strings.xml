@@ -1003,4 +1003,44 @@
     <string name="delete_failed_title">Not everything is deleted yet</string>
     <string name="delete_failed_text">Some of your data may already be gone, but your login still works. Please check your internet connection and try again.</string>
 
+    <!-- Steps, from Health Connect -->
+    <string name="steps_title">Steps</string>
+    <string name="steps_number">%1$,d</string>
+    <string name="steps_count">%1$,d steps</string>
+    <string name="steps_unknown">no steps counted</string>
+    <string name="steps_of_goal">of %1$,d steps</string>
+    <string name="steps_to_go">%1$,d to go</string>
+    <string name="steps_percent">%1$d%% of your goal</string>
+    <string name="steps_none_today">No steps counted yet today</string>
+    <string name="steps_none_day">No steps were counted on this day</string>
+    <string name="steps_too_old">Health Connect shares your steps from %1$s on</string>
+    <string name="steps_week">Seven days</string>
+    <string name="steps_chart_help">Tap a bar to see the number. A dot means you reached your goal.</string>
+    <string name="steps_goal">Daily goal</string>
+    <string name="steps_goal_help">Pick a number that fits your day. You can change it any time.</string>
+    <string name="steps_month_empty">No steps in this month</string>
+    <plurals name="steps_month_average">
+        <item quantity="one">%1$,d steps on %2$d day</item>
+        <item quantity="other">%1$,d steps a day, on average over %2$d days</item>
+    </plurals>
+    <string name="steps_source">Counted by your phone, watch or other apps, and read from Health Connect. Swasthly keeps no copy.</string>
+    <string name="steps_open">Open Health Connect</string>
+    <string name="steps_turn_off">Turn off steps</string>
+    <string name="steps_connect_title">See your steps here</string>
+    <string name="steps_connect_text">Swasthly can show the steps your phone or watch already counts. It only reads steps, nothing else.</string>
+    <string name="steps_connect">Connect steps</string>
+    <string name="steps_not_now">Not now</string>
+    <string name="steps_install_text">Your phone needs Health Connect, a free app from Google. You also need an app that counts steps and shares them with it, such as Google Fit or Samsung Health.</string>
+    <string name="steps_install">Install Health Connect</string>
+    <string name="steps_refused_text">Swasthly may not read your steps. If you change your mind, open Health Connect, tap App permissions, then Swasthly, and turn on Steps.</string>
+    <string name="steps_taken_back_text">Swasthly can\'t read your steps any more, because access was turned off in Health Connect. Connect again to see them.</string>
+    <string name="steps_impossible">Steps come from Health Connect, which isn\'t available on this phone.</string>
+    <string name="steps_none_title">No steps yet</string>
+    <string name="steps_none_phone_counts">Your phone counts from now on. Take it for a walk and look again a few minutes later. Do you use Samsung Health or a watch? Turn on sharing with Health Connect in its app to see those steps too.</string>
+    <string name="steps_none_needs_app">No app shares steps with Health Connect yet. Open your health app, such as Google Fit or Samsung Health, and turn on Health Connect in its settings.</string>
+    <string name="steps_error">Couldn\'t read your steps from Health Connect. Please try again later.</string>
+    <string name="steps_error_short">Couldn\'t read your steps</string>
+    <string name="steps_reason_title">Why Swasthly reads steps</string>
+    <string name="steps_reason_text">Swasthly shows your steps of each day and how close you are to your goal. It only reads steps, and only while the app is open.\n\nYour steps stay on this phone: Swasthly doesn\'t copy them to your account, and shares them with nobody. You can turn this off at any time, in Swasthly or in Health Connect.</string>
+
 </resources>

@@ -90,19 +90,27 @@ internal val HeroMint = Color(0xFF8FF0DC)
 /** A tile on Home: a soft background, and a strong colour of the same kind for its icon and name. */
 internal data class TileColors(val background: Color, val content: Color)
 
-internal data class HomeTileColors(val water: TileColors, val habits: TileColors, val workout: TileColors, val weight: TileColors)
+internal data class HomeTileColors(
+    val water: TileColors,
+    val habits: TileColors,
+    val workout: TileColors,
+    val weight: TileColors,
+    val steps: TileColors,
+)
 
 internal val LightTiles = HomeTileColors(
     water = TileColors(Color(0xFFD9ECFB), Color(0xFF0B5A8C)),
     habits = TileColors(Color(0xFFE9E2FB), Color(0xFF5A3BBF)),
     workout = TileColors(Color(0xFFFDEACC), Color(0xFF854500)),
     weight = TileColors(Color(0xFFD3F1E2), Color(0xFF0A6646)),
+    steps = TileColors(Color(0xFFFBE0EC), Color(0xFF9C2560)),
 )
 internal val DarkTiles = HomeTileColors(
     water = TileColors(Color(0xFF14303F), Color(0xFF93CEF5)),
     habits = TileColors(Color(0xFF2A2444), Color(0xFFC9BAFB)),
     workout = TileColors(Color(0xFF3A2A12), Color(0xFFF7C680)),
     weight = TileColors(Color(0xFF153428), Color(0xFF8ADDB7)),
+    steps = TileColors(Color(0xFF40202F), Color(0xFFF6AECB)),
 )
 
 /** Dots on the teal gradient. The names are written below them. */
@@ -130,7 +138,7 @@ internal val LightBody = BodyColors(
     chest = LightTiles.water,
     back = LightTiles.habits,
     shoulders = LightTiles.workout,
-    arms = TileColors(Color(0xFFFBE0EC), Color(0xFF9C2560)),
+    arms = LightTiles.steps,
     core = TileColors(Color(0xFFE9EDC9), Color(0xFF4F5D12)),
     legs = LightTiles.weight,
     other = TileColors(Color(0xFFCDEBEC), Color(0xFF00585C)),
@@ -139,7 +147,7 @@ internal val DarkBody = BodyColors(
     chest = DarkTiles.water,
     back = DarkTiles.habits,
     shoulders = DarkTiles.workout,
-    arms = TileColors(Color(0xFF40202F), Color(0xFFF6AECB)),
+    arms = DarkTiles.steps,
     core = TileColors(Color(0xFF2C3115), Color(0xFFCCD98A)),
     legs = DarkTiles.weight,
     other = TileColors(Color(0xFF153738), Color(0xFF8CDCE0)),

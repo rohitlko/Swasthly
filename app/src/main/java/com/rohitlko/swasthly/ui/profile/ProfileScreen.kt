@@ -86,6 +86,7 @@ import java.time.temporal.ChronoUnit
 class ProfileLinks(
     val onEdit: (ProfilePage) -> Unit,
     val onWater: () -> Unit,
+    val onSteps: () -> Unit,
     val onReminders: () -> Unit,
     val onPrivacy: () -> Unit,
     val onPhotoCredits: () -> Unit,
@@ -161,6 +162,7 @@ fun ProfileContent(
             }
             Entering(3) {
                 Group(R.string.profile_group_app) {
+                    if (state.hasSteps) Line(R.drawable.ic_habit_walk, R.string.steps_title, tiles.steps, onClick = links.onSteps)
                     Line(R.drawable.ic_habit_alarm, R.string.reminders_title, tiles.workout, onClick = links.onReminders)
                     Line(
                         R.drawable.ic_appearance, R.string.profile_line_appearance, tiles.habits,

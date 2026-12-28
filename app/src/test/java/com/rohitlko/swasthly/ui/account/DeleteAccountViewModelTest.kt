@@ -8,6 +8,7 @@ import com.rohitlko.swasthly.data.auth.AuthUser
 import com.rohitlko.swasthly.data.auth.FakeAuthRepository
 import com.rohitlko.swasthly.data.auth.FakeGoogleSignIn
 import com.rohitlko.swasthly.data.settings.FakeCrashReports
+import com.rohitlko.swasthly.data.steps.FakeStepsStore
 import com.rohitlko.swasthly.reminders.FakeReminderAlarms
 import com.rohitlko.swasthly.reminders.FakeReminderStore
 import com.rohitlko.swasthly.reminders.Reminders
@@ -41,7 +42,7 @@ class DeleteAccountViewModelTest {
 
     private fun TestScope.viewModel(): DeleteAccountViewModel {
         val reminders = Reminders(auth, FakeReminderStore(), FakeReminderAlarms(), Clock.systemUTC())
-        return DeleteAccountViewModel(auth, google, AccountDeletion(auth, data, reminders, google, FakeCrashReports(), this))
+        return DeleteAccountViewModel(auth, google, AccountDeletion(auth, data, reminders, google, FakeCrashReports(), FakeStepsStore(), this))
     }
 
     @Test

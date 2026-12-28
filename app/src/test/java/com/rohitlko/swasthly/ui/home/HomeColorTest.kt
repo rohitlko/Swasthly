@@ -32,7 +32,7 @@ class HomeColorTest {
     fun `text on the tiles and the gradient is easy to read`() {
         for (hero in listOf(LightHero, DarkHero)) listOf(hero.top, hero.bottom).forEach { check("$hero", Color.White, it) }
         for ((tiles, scheme) in listOf(LightTiles to LightColors, DarkTiles to DarkColors)) {
-            for (tile in listOf(tiles.water, tiles.habits, tiles.workout, tiles.weight)) {
+            for (tile in listOf(tiles.water, tiles.habits, tiles.workout, tiles.weight, tiles.steps)) {
                 check("name on $tile", tile.content, tile.background)
                 check("number on $tile", scheme.onSurface, tile.background)
                 check("small text on $tile", scheme.onSurfaceVariant, tile.background)

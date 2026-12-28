@@ -11,6 +11,7 @@ import com.rohitlko.swasthly.data.profile.FakeProfileRepository
 import com.rohitlko.swasthly.data.profile.ProfileStatus
 import com.rohitlko.swasthly.data.profile.testProfile
 import com.rohitlko.swasthly.data.settings.FakeCrashReports
+import com.rohitlko.swasthly.data.steps.FakeStepsStore
 import com.rohitlko.swasthly.domain.ReminderKind
 import com.rohitlko.swasthly.domain.ReminderSettings
 import com.rohitlko.swasthly.reminders.FakeReminderAlarms
@@ -45,6 +46,7 @@ class SessionViewModelTest {
     private val reminderStore = FakeReminderStore()
     private val alarms = FakeReminderAlarms()
     private val crashes = FakeCrashReports()
+    private val steps = FakeStepsStore()
 
     @Before
     fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
@@ -54,7 +56,7 @@ class SessionViewModelTest {
 
     private fun session(user: AuthUser?) = FakeAuthRepository(user).let {
         val reminders = Reminders(it, reminderStore, alarms, Clock.systemUTC())
-        val deletion = AccountDeletion(it, accountData, reminders, googleSignIn, crashes, deletionScope)
+        val deletion = AccountDeletion(it, accountData, reminders, googleSignIn, crashes, steps, deletionScope)
         it to SessionViewModel(it, googleSignIn, profiles, reminders, accountData, deletion, crashes)
     }
 
@@ -103,7 +105,7 @@ class SessionViewModelTest {
     fun `while deleting, nothing else is shown`() = runTest {
         val auth = FakeAuthRepository(me).apply { linkOpened = true }
         val reminders = Reminders(auth, reminderStore, alarms, Clock.systemUTC())
-        val deletion = AccountDeletion(auth, accountData, reminders, googleSignIn, crashes, deletionScope)
+        val deletion = AccountDeletion(auth, accountData, reminders, googleSignIn, crashes, steps, deletionScope)
         val viewModel = SessionViewModel(auth, googleSignIn, profiles, reminders, accountData, deletion, crashes)
         profiles.status.emit(ProfileStatus.Found(testProfile))
         advanceUntilIdle()

@@ -4,6 +4,7 @@ import com.rohitlko.swasthly.data.auth.AuthRepository
 import com.rohitlko.swasthly.data.auth.AuthUser
 import com.rohitlko.swasthly.data.auth.GoogleSignIn
 import com.rohitlko.swasthly.data.settings.CrashReports
+import com.rohitlko.swasthly.data.steps.StepsStore
 import com.rohitlko.swasthly.reminders.Reminders
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +30,7 @@ class AccountDeletion @Inject constructor(
     private val reminders: Reminders,
     private val googleSignIn: GoogleSignIn,
     private val crashReports: CrashReports,
+    private val stepsStore: StepsStore,
     @AppScope private val scope: CoroutineScope,
 ) {
     private val _state = MutableStateFlow(DeletionState.Idle)
@@ -57,6 +59,7 @@ class AccountDeletion @Inject constructor(
         if (authRepository.deleteUser() != null) return false
         reminders.turnOff()
         crashReports.turn(on = false)
+        stepsStore.clear()
         googleSignIn.forgetAccount()
         return true
     }

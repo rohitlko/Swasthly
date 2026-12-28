@@ -234,19 +234,19 @@ class HomeScreenTest {
         var appearance by mutableStateOf(Appearance.System)
         var units = profile.units
         val links = ProfileLinks(
-            { opened = it.name }, { opened = "water" }, { opened = "reminders" }, { opened = "privacy" },
+            { opened = it.name }, { opened = "water" }, { opened = "steps" }, { opened = "reminders" }, { opened = "privacy" },
             { opened = "photos" }, { opened = "delete" }, { opened = "log out" }, { opened = "back" },
         )
         val weights = WeightEnds(WeightEntry(today.minusDays(20), 72.0), WeightEntry(today, 70.0))
         compose.setContent {
             SwasthlyTheme {
-                ProfileContent(ProfileState(today, weights, appearance), "asha@example.com", profile, links, { appearance = it }, { units = it })
+                ProfileContent(ProfileState(today, weights, appearance, hasSteps = true), "asha@example.com", profile, links, { appearance = it }, { units = it })
             }
         }
         listOf("Asha", "asha@example.com", "8 kg to go", "72 kg", "62 kg").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
         for ((text, page) in listOf(
             "Height" to "Body", "Age" to "AboutYou", "Activity" to "Goal", "Name, birthday and sex" to "AboutYou",
-            "Height and weight" to "Body", "Goal and activity" to "Goal", "Water goal" to "water", "Reminders" to "reminders",
+            "Height and weight" to "Body", "Goal and activity" to "Goal", "Water goal" to "water", "Steps" to "steps", "Reminders" to "reminders",
             "Privacy and data" to "privacy", "Photo credits" to "photos", "Delete account" to "delete",
         )) {
             compose.onNodeWithText(text).performScrollTo().performClick()

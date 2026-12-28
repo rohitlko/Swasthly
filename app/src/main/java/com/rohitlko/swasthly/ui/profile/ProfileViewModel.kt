@@ -10,6 +10,8 @@ import com.rohitlko.swasthly.data.profile.ProfileRepository
 import com.rohitlko.swasthly.data.profile.Units
 import com.rohitlko.swasthly.data.settings.Appearance
 import com.rohitlko.swasthly.data.settings.AppearanceSettings
+import com.rohitlko.swasthly.data.steps.StepsAvailability
+import com.rohitlko.swasthly.data.steps.StepsSource
 import com.rohitlko.swasthly.data.weight.WeightRepository
 import com.rohitlko.swasthly.domain.WeightEnds
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -34,6 +36,8 @@ data class ProfileState(
     /** Null without a weigh-in. */
     val weights: WeightEnds? = null,
     val appearance: Appearance = Appearance.System,
+    /** False on a phone that can't have Health Connect. */
+    val hasSteps: Boolean = false,
     @StringRes val error: Int? = null,
 )
 
@@ -44,20 +48,22 @@ class ProfileViewModel @Inject constructor(
     weightRepository: WeightRepository,
     private val profileRepository: ProfileRepository,
     private val appearanceSettings: AppearanceSettings,
+    stepsSource: StepsSource,
     private val clock: Clock,
 ) : ViewModel() {
 
     private val error = MutableStateFlow<Int?>(null)
+    private val hasSteps = stepsSource.availability != StepsAvailability.Impossible
 
     val state: StateFlow<ProfileState> = combine(
         authRepository.user.map { it?.id }.distinctUntilChanged()
             .flatMapLatest { if (it == null) flowOf(null) else weightRepository.observeEnds(it) },
         appearanceSettings.appearance,
         error,
-    ) { weights, appearance, error -> ProfileState(LocalDate.now(clock), weights, appearance, error) }
+    ) { weights, appearance, error -> ProfileState(LocalDate.now(clock), weights, appearance, hasSteps, error) }
         .stateIn(
             viewModelScope, SharingStarted.WhileSubscribed(5_000),
-            ProfileState(LocalDate.now(clock), appearance = appearanceSettings.appearance.value),
+            ProfileState(LocalDate.now(clock), appearance = appearanceSettings.appearance.value, hasSteps = hasSteps),
         )
 
     fun setAppearance(appearance: Appearance) = appearanceSettings.set(appearance)

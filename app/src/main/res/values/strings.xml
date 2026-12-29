@@ -906,6 +906,11 @@
         <item quantity="one">Goal reached on %1$d of %2$d logged day</item>
         <item quantity="other">Goal reached on %1$d of %2$d logged days</item>
     </plurals>
+    <plurals name="progress_steps_reached">
+        <item quantity="one">Goal reached on %1$d of %2$d day</item>
+        <item quantity="other">Goal reached on %1$d of %2$d days</item>
+    </plurals>
+    <string name="progress_no_steps">No steps counted in this period.</string>
     <string name="progress_no_workouts">No workouts in this period.</string>
     <string name="progress_no_workout">no workout</string>
     <plurals name="progress_workout_count">

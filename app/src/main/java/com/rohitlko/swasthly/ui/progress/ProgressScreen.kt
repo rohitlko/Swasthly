@@ -73,6 +73,7 @@ class ProgressLinks(
     val onGym: () -> Unit,
     val onWater: () -> Unit,
     val onHabits: () -> Unit,
+    val onSteps: () -> Unit,
 )
 
 @Composable
@@ -138,27 +139,34 @@ fun ProgressContent(
                     WeightProgress(data, shown, profile, links.onWeight)
                 }
             }
-            Entering(2) {
+            state.steps?.let { steps ->
+                Entering(2) {
+                    TopicCard(R.string.steps_title, R.drawable.ic_habit_walk, tiles.steps, links.onSteps, steps, period) { data, shown ->
+                        StepsProgress(data, shown)
+                    }
+                }
+            }
+            Entering(3) {
                 TopicCard(R.string.progress_calories, R.drawable.ic_lunch, teal, links.onFood, state.food, period) { data, shown ->
                     CaloriesProgress(data, shown, calculateCaloriePlan(profile, shown.today).target)
                 }
             }
-            Entering(3) {
+            Entering(4) {
                 TopicCard(R.string.progress_macros, R.drawable.ic_chart, teal, links.onFood, state.food, period) { data, shown ->
                     MacrosProgress(data, shown)
                 }
             }
-            Entering(4) {
+            Entering(5) {
                 TopicCard(R.string.progress_workouts, R.drawable.ic_gym, tiles.workout, links.onGym, state.workouts, period) { data, shown ->
                     WorkoutsProgress(data, shown, profile.units)
                 }
             }
-            Entering(5) {
+            Entering(6) {
                 TopicCard(R.string.progress_water, R.drawable.ic_habit_water, tiles.water, links.onWater, state.water, period) { data, shown ->
                     WaterProgress(data, shown, data.customGoalMl ?: suggestedWaterGoalMl(profile.weightKg), profile.units)
                 }
             }
-            Entering(6) {
+            Entering(7) {
                 TopicCard(R.string.progress_habits, R.drawable.ic_habit, tiles.habits, links.onHabits, state.habits, period) { data, shown ->
                     HabitsProgress(data, shown)
                 }

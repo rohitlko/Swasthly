@@ -158,7 +158,7 @@ fun SwasthlyApp(
                 onDelete = onDelete,
             )
         }
-        is SessionState.Ready -> 
+        is SessionState.Ready ->
             LoggedInNavigation(current, tappedReminder, onReminderOpened, onLogOut = viewModel::logOut)
     }
 }
@@ -329,6 +329,7 @@ private fun Pages(
                     onGym = { navController.openTab(MenuTab.Gym) },
                     onWater = { navController.navigate(WATER) { launchSingleTop = true } },
                     onHabits = { navController.navigate(HABITS) { launchSingleTop = true } },
+                    onSteps = { navController.navigate(STEPS) { launchSingleTop = true } },
                 ),
                 onBack = null,
             )

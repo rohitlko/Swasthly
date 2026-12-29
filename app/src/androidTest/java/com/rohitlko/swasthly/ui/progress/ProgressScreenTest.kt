@@ -53,7 +53,7 @@ class ProgressScreenTest {
     )
     private var range: ProgressRange? = null
     private val moves = mutableListOf<String>()
-    private val links = ProgressLinks({ moves += "weight" }, { moves += "food" }, { moves += "gym" }, { moves += "water" }, { moves += "habits" })
+    private val links = ProgressLinks({ moves += "weight" }, { moves += "food" }, { moves += "gym" }, { moves += "water" }, { moves += "habits" }, { moves += "steps" })
 
     private fun food(daysAgo: Long, calories: Double) = FoodEntry(
         "$daysAgo", today.minusDays(daysAgo), Meal.Lunch, "usda:1", "Dal", null, 1.0, 1.0,
@@ -118,6 +118,26 @@ class ProgressScreenTest {
         compose.runOnIdle { state = ProgressState(ProgressPeriod(today, back = 1)) }
         card.performTouchInput { swipe(center, center.copy(x = center.x - 500f), 200) }
         assertEquals(listOf("back", "next"), moves)
+    }
+
+    @Test
+    fun stepsShowUpOnceConnected() {
+        var state by mutableStateOf(ProgressState(ProgressPeriod(today)))
+        compose.setContent { SwasthlyTheme { ProgressContent(state, profile, {}, {}, {}, {}, links, {}) } }
+        compose.onNodeWithText("Steps").assertDoesNotExist()
+        val days = mapOf(today to 700, today.minusDays(1) to 8_200, today.minusDays(3) to 5_800, today.minusDays(8) to 4_000)
+        state = state.copy(steps = Load.Ready(StepsHistory(days, 8_000, today.minusDays(29))))
+        compose.onNodeWithText("Goal reached on 1 of 2 days").performScrollTo().assertIsDisplayed()
+        // Nobody knows whether counting had started a week earlier.
+        compose.onNodeWithText("steps more than", substring = true).assertDoesNotExist()
+        val more = days + (today.minusDays(15) to 100)
+        state = state.copy(steps = Load.Ready(StepsHistory(more, 8_000, today.minusDays(29))))
+        compose.onNodeWithText("3,000 steps more than last week").performScrollTo().assertIsDisplayed()
+        state = state.copy(steps = Load.Ready(StepsHistory(emptyMap(), 8_000, today.minusDays(1))))
+        compose.onNodeWithText("No steps counted in this period.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Health Connect shares your steps from", substring = true).assertExists()
+        compose.onNodeWithText("Steps").performScrollTo().performClick()
+        assertEquals(listOf("steps"), moves)
     }
 
     @Test

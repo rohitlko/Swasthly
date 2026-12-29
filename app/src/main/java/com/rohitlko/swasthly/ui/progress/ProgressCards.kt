@@ -62,6 +62,7 @@ import com.rohitlko.swasthly.domain.SavedDay
 import com.rohitlko.swasthly.domain.WeightEntry
 import com.rohitlko.swasthly.domain.averageIn
 import com.rohitlko.swasthly.domain.calculateStreaks
+import com.rohitlko.swasthly.domain.isCountedBefore
 import com.rohitlko.swasthly.domain.liftedKg
 import com.rohitlko.swasthly.domain.macroShares
 import com.rohitlko.swasthly.domain.mlToShown
@@ -92,6 +93,7 @@ import com.rohitlko.swasthly.ui.profile.showWeight
 import com.rohitlko.swasthly.ui.water.amountText
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
@@ -275,6 +277,36 @@ internal fun WaterProgress(record: WaterRecord, period: ProgressPeriod, goalMl: 
     )
 }
 
+/** Steps come from Health Connect: a day without any is unknown, and very old days aren't shared. */
+@Composable
+internal fun StepsProgress(history: StepsHistory, period: ProgressPeriod) {
+    val steps = @Composable { count: Int -> stringResource(R.string.steps_count, count) }
+    // Today only counts once it's reached.
+    val counted = history.perDay.filter { (day, count) -> day in period.dates && (day < period.today || count >= history.goal) }
+    if (period.dates.from < history.firstDay) {
+        val firstDay = history.firstDay.format(DateTimeFormatter.ofPattern("d MMMM", locale()))
+        Muted(stringResource(R.string.steps_too_old, firstDay))
+    }
+    DailyBars(
+        values = history.perDay.mapValues { it.value.toDouble() },
+        period = period,
+        goal = history.goal.toDouble(),
+        goalText = stringResource(R.string.progress_goal_water, steps(history.goal)),
+        amountText = { steps(it.roundToInt()) },
+        extra = if (counted.isEmpty()) {
+            null
+        } else {
+            pluralStringResource(
+                R.plurals.progress_steps_reached, counted.size, counted.count { it.value >= history.goal }, counted.size,
+            )
+        },
+        isGlass = true,
+        before = period.before?.takeIf(history.perDay::isCountedBefore),
+        nothing = R.string.steps_unknown,
+        empty = R.string.progress_no_steps,
+    )
+}
+
 /** The average, a bar for each day or week, and the number of the bar that was tapped. */
 @Composable
 private fun DailyBars(
@@ -286,8 +318,12 @@ private fun DailyBars(
     extra: String? = null,
     /** Bars fill up to the goal, and reaching it is marked. Not for calories: that isn't a success. */
     isGlass: Boolean = false,
+    /** What to compare the average with. */
+    before: Dates? = period.before,
+    @StringRes nothing: Int = R.string.progress_nothing,
+    @StringRes empty: Int = R.string.progress_empty,
 ) {
-    if (values.keys.none { it in period.dates }) return EmptyNote(R.drawable.ic_chart, stringResource(R.string.progress_empty))
+    if (values.keys.none { it in period.dates }) return EmptyNote(R.drawable.ic_chart, stringResource(empty))
     val slots = period.dates.slots(period.range)
     val isWeekly = period.range == ProgressRange.ThreeMonths
     val average = values.averageIn(period.dates, period.today)
@@ -298,9 +334,9 @@ private fun DailyBars(
     } else {
         val shown = countingTo(average.roundToInt(), startsAtZero = true)
         BigNumber(amountText(shown.toDouble()), stringResource(R.string.progress_a_day), summary)
-        val before = period.before?.let { values.averageIn(it, period.today) }
-        if (before != null) {
-            val difference = average.roundToInt() - before.roundToInt()
+        val averageBefore = before?.let { values.averageIn(it, period.today) }
+        if (averageBefore != null) {
+            val difference = average.roundToInt() - averageBefore.roundToInt()
             Compared(difference, amountText(difference.absoluteValue.toDouble()), beforeText(period, isSamePoint = false))
         }
     }
@@ -311,7 +347,7 @@ private fun DailyBars(
     val text = selected?.let { slot ->
         val value = bars[slot]?.let { amountText(it) }
         val shown = when {
-            value == null -> stringResource(R.string.progress_nothing)
+            value == null -> stringResource(nothing)
             isWeekly -> stringResource(R.string.progress_per_day, value)
             else -> value
         }

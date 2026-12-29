@@ -9,10 +9,15 @@ import com.rohitlko.swasthly.data.gym.FakeGymRepository
 import com.rohitlko.swasthly.data.habits.FakeHabitsRepository
 import com.rohitlko.swasthly.data.profile.Goal
 import com.rohitlko.swasthly.data.profile.testProfile
+import com.rohitlko.swasthly.data.steps.FakeStepsSource
+import com.rohitlko.swasthly.data.steps.FakeStepsStore
+import com.rohitlko.swasthly.data.steps.StepsSettings
 import com.rohitlko.swasthly.data.water.FakeWaterRepository
 import com.rohitlko.swasthly.data.weight.FakeWeightRepository
+import com.rohitlko.swasthly.domain.Dates
 import com.rohitlko.swasthly.domain.ProgressRange
 import com.rohitlko.swasthly.domain.WeightEntry
+import com.rohitlko.swasthly.domain.isCountedBefore
 import com.rohitlko.swasthly.ui.weight.WeightCalendarViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -25,6 +30,9 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.Instant
@@ -39,10 +47,12 @@ class ProgressViewModelTest {
     private val auth = FakeAuthRepository(AuthUser("me", "me@example.com", isEmailVerified = true))
     private val weights = FakeWeightRepository()
     private val water = FakeWaterRepository()
+    private val steps = FakeStepsSource()
+    private val stepsStore = FakeStepsStore()
     private val profile = testProfile.copy(goal = Goal.Lose, weightKg = 70.0, targetWeightKg = 62.0, weeklyPaceKg = 0.5)
     private val viewModel by lazy {
         ProgressViewModel(
-            auth, weights, FakeFoodLogRepository(testDalEntry), FakeGymRepository(), water, FakeHabitsRepository(), clock,
+            auth, weights, FakeFoodLogRepository(testDalEntry), FakeGymRepository(), water, FakeHabitsRepository(), steps, stepsStore, clock,
         )
     }
 
@@ -98,6 +108,50 @@ class ProgressViewModelTest {
         open()
         assertEquals(Load.Failed, viewModel.state.value.weights)
         assertEquals(Load.Ready(listOf(testDalEntry)), viewModel.state.value.food)
+    }
+
+    @Test
+    fun `steps are only there when connected, and never ask for too old days`() = runTest {
+        open()
+        assertNull(viewModel.state.value.steps)
+        assertTrue(steps.asked.isEmpty())
+        val firstDay = LocalDate.of(2026, 11, 27)
+        stepsStore.save("me", StepsSettings(connectedOn = today, goal = 6_000))
+        steps.steps = mapOf(today to 700)
+        // Connected on another page, and then back here.
+        viewModel.refreshDay()
+        runCurrent()
+        assertEquals(Load.Ready(StepsHistory(mapOf(today to 700), 6_000, firstDay)), viewModel.state.value.steps)
+        steps.steps = mapOf(today to 900)
+        viewModel.refreshDay()
+        runCurrent()
+        assertEquals(900, (viewModel.state.value.steps as Load.Ready).data.perDay[today])
+        viewModel.setRange(ProgressRange.ThreeMonths)
+        runCurrent()
+        val asked = steps.asked.size
+        viewModel.goBack()
+        runCurrent()
+        assertEquals(Load.Ready(StepsHistory(emptyMap(), 6_000, firstDay)), viewModel.state.value.steps)
+        assertEquals(asked, steps.asked.size)
+        assertTrue(steps.asked.all { it.start >= firstDay && it.endInclusive <= today })
+        viewModel.goToToday()
+        steps.steps = null
+        viewModel.refreshDay()
+        runCurrent()
+        assertEquals(Load.Failed, viewModel.state.value.steps)
+        steps.allowed = false
+        viewModel.refreshDay()
+        runCurrent()
+        assertNull(viewModel.state.value.steps)
+    }
+
+    @Test
+    fun `compares only with a time in which steps were counted from the start`() {
+        val before = Dates(LocalDate.of(2026, 12, 14), LocalDate.of(2026, 12, 20))
+        assertTrue(mapOf(before.from.minusDays(1) to 5, before.from to 5).isCountedBefore(before))
+        // Connected that morning, or later in the week.
+        assertFalse(mapOf(before.from to 5, before.to to 5).isCountedBefore(before))
+        assertFalse(mapOf(before.to to 5).isCountedBefore(before))
     }
 
     private fun TestScope.calendar() = WeightCalendarViewModel(auth, weights, clock).also {

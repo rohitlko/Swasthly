@@ -14,6 +14,22 @@ val STEP_GOALS = 1_000..40_000
  */
 fun firstStepsDay(allowedOn: LocalDate): LocalDate = allowedOn.minusDays(29)
 
+/** How much earlier to look, to see whether steps were already counted before a period. */
+private const val LOOK_BACK_DAYS = 7L
+
+/** The days to read for a chart, or null if Health Connect shares none of them. */
+fun stepsToRead(dates: Dates, before: Dates?, firstDay: LocalDate, today: LocalDate): Dates? {
+    val from = maxOf((before ?: dates).from.minusDays(LOOK_BACK_DAYS), firstDay)
+    val to = minOf(dates.to, today)
+    return if (from > to) null else Dates(from, to)
+}
+
+/**
+ * Whether [dates] can be compared with. If counting only started somewhere in between, or on the first
+ * day, it would look as if the user suddenly walked more.
+ */
+fun Map<LocalDate, Int>.isCountedBefore(dates: Dates): Boolean = keys.any { it < dates.from }
+
 /** How many days had steps in a month, and how many steps on average. Today isn't over, so it doesn't count. */
 data class StepsAverage(val steps: Int, val days: Int)
 

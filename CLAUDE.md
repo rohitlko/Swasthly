@@ -15,7 +15,7 @@ Kotlin, Jetpack Compose, Material 3, MVVM, Hilt, Firebase Auth, Firestore (EU re
 - Target the API level Play currently requires.
 
 ## Steps (strictly one at a time)
-Current: step 17c (Play Store) is PAUSED: the user wants to change the app and its look first, and does not want to publish now. Ask what should change, show a plan and wait for the OK. When launch is on again: retake the store pictures, check `store/` texts, forms and the privacy policy against the app, build a new signed file, then continue with Play support answer, test account, upload, Play signing SHA-1 in Firebase, support contact for Open Food Facts, testers, launch.
+Current: step 17c (Play Store) is on again: the user wants a public launch. Pictures, texts, forms and the signed file (version code 2) are ready. Next, with the user: Play support answer about the account type, check the old developer account, create the app, upload, Play signing SHA-1 in Firebase, install once through the internal test link, test account, forms, review. After launch: hiding habits (plan shown, not approved yet).
 
 1. Email login: sign up, log in, log out (include only the setup this needs: Git, Hilt, Firebase, basic theme)
 2. Password reset and email verification
@@ -108,4 +108,4 @@ Home screen widget, Claude meal logging through a server, Home Assistant, paid t
 - Signing: `tools/create_upload_key.sh` (the user runs it) puts the upload key and its password in `~/Swasthly-private`, outside the project. Never read, print or copy `upload-key.properties` or the key. With the key, `./gradlew :app:bundleRelease` makes the signed file for Play; without it, release builds are unsigned.
 - `~/Swasthly-private` also has private GDPR drafts (data record, risk assessment, leak plan). Keep them out of Git and update them when the app saves or sends something new.
 - Raise `versionCode` for every upload to Play.
-- Play Store: `store/` has the page texts, pictures, form answers (`forms.md`) and the message to Play support. Update `forms.md` together with the privacy policy. Store pictures use real screens with made-up data and never show RepDB's exercise pictures. The user has a personal developer account; when it was made isn't known yet, so plan for the 12 testers for 14 days.
+- Play Store: `store/` has the page texts, pictures, form answers (`forms.md`) and the message to Play support. Update `forms.md` together with the privacy policy. Store pictures use real screens with made-up data, never show RepDB's exercise pictures, and only show food photos in the public domain or CC0 (no room for a credit). The user has a personal developer account made before 2023, so Google's rule of 12 testers for 14 days (accounts made after 13 November 2023) doesn't apply. Still open: whether Google accepts this app from a personal account (`store/play-support-message.md`). First comes an internal test.

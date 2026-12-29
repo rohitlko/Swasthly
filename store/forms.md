@@ -13,6 +13,7 @@ Play Console → App content. The questions can change: if one doesn't match, do
 | Health apps | Activity and fitness; Nutrition and weight management. No medical features, no research |
 | Health Connect | Reads `READ_STEPS` only, writes nothing (see below) |
 | Advertising ID | Not used |
+| Trader status (EU) | Your own legal decision, so read Google's explanation there. As a trader, your address, email and phone number are shown on the store page in the EU |
 
 ## Data safety
 
@@ -52,7 +53,7 @@ Never write the password in this file: this repository is public. Type it into P
 
 1. In the app, sign up with an extra email address of yours and a new password. Don't use Google login: it can ask reviewers for a code.
 2. Open the verification email, agree to the consent, and fill in a made-up profile.
-3. Add a few foods, a workout and a habit, so reviewers see something.
+3. Add a few foods, a workout, a habit, water and a weight, so reviewers see something.
 4. In Play Console, enter that email and password, with this note:
 
-> Log in with email and password. The account is verified and has sample data. All features are available after login. There are no payments.
+> Log in with email and password. The account is verified and has sample data. All features are available after login. There are no payments. Steps are optional: tap "Connect steps" on Home. This needs Health Connect.

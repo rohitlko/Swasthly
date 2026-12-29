@@ -10,7 +10,6 @@ Play Console → Help (question mark) → Contact us.
 >
 > My app lets adults log food, water, weight, habits and gym workouts, and shows a general calorie estimate. It has no medical features, doesn't diagnose or treat anything and does no research. If the user agrees, it reads their number of steps from Health Connect to show it on the phone; it reads nothing else there, writes nothing, and never uploads the steps. In the Health apps declaration, I would choose only "Activity and fitness" and "Nutrition and weight management".
 >
-> 1. May I publish this app from my personal account, or do I need an organization account?
-> 2. Does the closed test with 12 testers for 14 days apply to my account?
+> May I publish this app from my personal account, or do I need an organization account?
 >
 > Thank you!

@@ -21,6 +21,7 @@ Play Console → App content. The questions can change: if one doesn't match, do
 - All data encrypted in transit: **Yes**
 - Users can create an account: **Yes**, with email and password, or Google
 - Delete account link: https://swasthly.web.app/delete-account
+- Delete some data without deleting the account: **Yes**, link https://swasthly.web.app/delete-data
 - Shared with others: **No** for every type. Google Firebase only stores and handles data for us (a service provider)
 
 | Data type | Collected | Required or optional | Purpose |

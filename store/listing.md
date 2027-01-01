@@ -62,4 +62,4 @@ Welcome to the first version of Swasthly! Log food, water, habits, weight and wo
 
 The screenshots show real screens with made-up data. Exercise pictures are left out on purpose: their licence forbids republishing them. The food photos shown are all in the public domain, because there is no room here for a credit.
 
-**Category:** Health & Fitness · **Privacy policy:** https://swasthly.web.app/privacy
+**Category:** Health & Fitness · **Privacy policy:** https://swasthly.web.app/privacy · **Website:** https://swasthly.web.app · **Contact email:** the one in the privacy policy

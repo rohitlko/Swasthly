@@ -16,16 +16,16 @@ val uploadKey = File(System.getProperty("user.home"), "Swasthly-private/upload-k
     ?.let { file -> Properties().apply { file.inputStream().use { load(it) } } }
 
 android {
-    namespace = "com.rohitlko.swasthly"
+    namespace = "com.ramishi.swasthly"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.rohitlko.swasthly"
+        applicationId = "com.ramishi.swasthly"
         minSdk = 28
         targetSdk = 37
-        versionCode = 2
+        versionCode = 3
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

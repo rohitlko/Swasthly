@@ -15,7 +15,7 @@ Kotlin, Jetpack Compose, Material 3, MVVM, Hilt, Firebase Auth, Firestore (EU re
 - Target the API level Play currently requires.
 
 ## Steps (strictly one at a time)
-Current: step 17c (Play Store) is on again: the user wants a public launch. Pictures, texts, forms and the signed file (version code 2) are ready. Next, with the user: Play support answer about the account type, upload to the internal test, Play signing SHA-1 in Firebase, install through the link, test account, store page and forms, closed test with 12 testers for 14 days, apply for production access, launch. After launch: hiding habits (plan shown, not approved yet).
+Current: step 17c (Play Store) is on again: the user wants a public launch. Pictures, texts, forms and the signed file (version code 3) are ready. Next, with the user: Play support answer about the account type, upload to the internal test, Play signing SHA-1 in Firebase, install through the link, test account, store page and forms, closed test with 12 testers for 14 days, apply for production access, launch. After launch: hiding habits (plan shown, not approved yet).
 
 1. Email login: sign up, log in, log out (include only the setup this needs: Git, Hilt, Firebase, basic theme)
 2. Password reset and email verification
@@ -39,7 +39,7 @@ Current: step 17c (Play Store) is on again: the user wants a public launch. Pict
 Home screen widget, Claude meal logging through a server, Home Assistant, paid tier.
 
 ## Project notes
-- App ID: `com.rohitlko.swasthly` (permanent once published).
+- App ID: `com.ramishi.swasthly` (permanent once published).
 - `app/google-services.json` is not in Git; download it from the Firebase console.
 - Kotlin stays on 2.4.x until Hilt supports 2.5.
 - Hold text field values in Compose state, not StateFlow, or fast typing can lose letters.

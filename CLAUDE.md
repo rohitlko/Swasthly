@@ -15,7 +15,7 @@ Kotlin, Jetpack Compose, Material 3, MVVM, Hilt, Firebase Auth, Firestore (EU re
 - Target the API level Play currently requires.
 
 ## Steps (strictly one at a time)
-Current: step 17c (Play Store) is on again: the user wants a public launch. Pictures, texts, forms and the signed file (version code 3) are ready. Next, with the user: Play support answer about the account type, upload to the internal test, Play signing SHA-1 in Firebase, install through the link, test account, store page and forms, closed test with 12 testers for 14 days, apply for production access, launch. After launch: hiding habits (plan shown, not approved yet).
+Current: step 17c (Play Store). Done: new personal account (Ramishi), version code 3 in the internal test and checked by the user on their phone, all seven Firebase fingerprints, app information and store page. Next, with the user: check the Data safety preview, closed test with at least 12 testers for 14 days in a row (they have 12 and want more), apply for production access, launch. Version code 3 is used up: raise it for the next upload. Ideas for an update during the test: hiding habits (plan shown, not approved yet), email field keeps only the first line when too much is pasted, debug symbols for native code.
 
 1. Email login: sign up, log in, log out (include only the setup this needs: Git, Hilt, Firebase, basic theme)
 2. Password reset and email verification
